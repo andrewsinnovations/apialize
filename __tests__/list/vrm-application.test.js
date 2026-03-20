@@ -58,12 +58,10 @@ describe('VRM Multi-Tenant Application', () => {
       try {
         const { username, password } = req.body;
         if (!username || !password) {
-          return res
-            .status(400)
-            .json({
-              success: false,
-              error: 'Username and password are required',
-            });
+          return res.status(400).json({
+            success: false,
+            error: 'Username and password are required',
+          });
         }
         const user = await User.findOne({
           where: { username },
@@ -277,12 +275,10 @@ describe('VRM Multi-Tenant Application', () => {
     app.use('/api/parts', destroy(Part, partsOptions));
 
     app.use((err, req, res, next) => {
-      res
-        .status(500)
-        .json({
-          success: false,
-          error: err.message || 'Internal server error',
-        });
+      res.status(500).json({
+        success: false,
+        error: err.message || 'Internal server error',
+      });
     });
     return app;
   }

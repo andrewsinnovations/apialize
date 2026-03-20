@@ -19,55 +19,9 @@ function validateDataNotEmpty(data, isPartial = false) {
 }
 
 /**
- * Validates enum fields in the data
- */
-function validateEnumFields(model, data) {
-  if (!model.rawAttributes) {
-    return;
-  }
-
-  const items = Array.isArray(data) ? data : [data];
-
-  for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
-    const item = items[itemIndex];
-    if (!item || typeof item !== 'object') {
-      continue;
-    }
-
-    for (const fieldName in item) {
-      if (!item.hasOwnProperty(fieldName)) {
-        continue;
-      }
-
-      const attribute = model.rawAttributes[fieldName];
-      if (!attribute) {
-        continue;
-      }
-
-      // Check if this is an enum field
-      if (
-        attribute.type &&
-        attribute.type.values &&
-        Array.isArray(attribute.type.values)
-      ) {
-        const value = item[fieldName];
-        if (value !== null && value !== undefined) {
-          if (!attribute.type.values.includes(value)) {
-            const error = new Error(
-              `Validation error: Field '${fieldName}' must be one of: ${attribute.type.values.join(', ')}`
-            );
-            error.name = 'ValidationError';
-            error.statusCode = 400;
-            throw error;
-          }
-        }
-      }
-    }
-  }
-}
-
-/**
  * Validates data types for INTEGER and DECIMAL fields
+ * Note: Enum validation is handled by Sequelize's built-in validators
+ * during instance.validate(), so it is not duplicated here.
  */
 function validateDataTypes(model, data) {
   if (!model.rawAttributes) {
@@ -149,10 +103,7 @@ async function validateData(model, data, options = {}) {
     // Check that data is not empty (allow empty for partial updates)
     validateDataNotEmpty(data, isPartial);
 
-    // Validate enum fields
-    validateEnumFields(model, data);
-
-    // Validate data types
+    // Validate data types (INTEGER, DECIMAL, FLOAT)
     validateDataTypes(model, data);
 
     // Handle bulk operations (arrays)
