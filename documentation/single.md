@@ -20,7 +20,7 @@ const { single } = require('apialize');
 app.use('/users', single(User));
 ```
 
-This creates a `GET /users/:id` endpoint.
+This creates a `GET /users/:id` endpoint and an optimized `HEAD /users/:id` endpoint.
 
 ## Default Usage (No Configuration)
 
@@ -441,6 +441,19 @@ Common model options:
 ```
 
 HTTP Status: `404 Not Found`
+
+## HEAD Requests
+
+Every single endpoint automatically registers an optimized `HEAD` route alongside the `GET` route, as required by the HTTP specification (RFC 9110). The `HEAD` endpoint checks for record existence using a lightweight `COUNT` query instead of loading the full record.
+
+```http
+HEAD /users/1
+```
+
+- **200** (no body) if the record exists
+- **404** (no body) if it does not
+
+The `HEAD` route respects the same scoping as `GET`: `id_mapping`, `param_name`, `modelOptions.where`, middleware, and `pre`/`post` hooks all apply. Pre hooks can add filters via `apply_where()` or cancel the operation via `cancel_operation()`. Post hooks receive `context.payload` with `{ exists: true }` or `{ exists: false }`.
 
 ## Examples
 

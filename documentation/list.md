@@ -145,6 +145,7 @@ list(model, options, modelOptions);
 | `default_order_by`         | `string`                        | `'id'`  | Default field to order by                                                                     |
 | `default_order_dir`        | `'ASC'` \| `'DESC'`             | `'ASC'` | Default sort direction                                                                        |
 | `default_page_size`        | `number`                        | `100`   | Default number of records per page                                                            |
+| `max_page_size`            | `number`                        | `1000`  | Maximum allowed page size                                                                     |
 | `id_mapping`               | `string`                        | `'id'`  | Field to use as the resource identifier                                                       |
 | `meta_show_filters`        | `boolean`                       | `false` | Include applied filters in response metadata                                                  |
 | `meta_show_ordering`       | `boolean`                       | `false` | Include ordering info in response metadata                                                    |
@@ -305,6 +306,23 @@ app.use(
     default_page_size: 25,
   })
 );
+```
+
+##### `max_page_size`
+
+- **Type:** `number`
+- **Default:** `1000`
+- **Description:** Maximum allowed page size. Client-requested `api:page_size` values are capped to this limit.
+
+```javascript
+app.use(
+  '/items',
+  list(Item, {
+    max_page_size: 200,
+  })
+);
+
+// GET /items?api:page_size=500 → page size capped to 200
 ```
 
 #### ID Mapping

@@ -159,6 +159,7 @@ search(model, options, modelOptions);
 | `default_order_by`         | `string`                        | `'id'`      | Default field to order by                                                                     |
 | `default_order_dir`        | `'ASC'` \| `'DESC'`             | `'ASC'`     | Default sort direction                                                                        |
 | `default_page_size`        | `number`                        | `100`       | Default number of records per page                                                            |
+| `max_page_size`            | `number`                        | `1000`      | Maximum allowed page size                                                                     |
 | `id_mapping`               | `string`                        | `'id'`      | Field to use as the resource identifier                                                       |
 | `meta_show_ordering`       | `boolean`                       | `false`     | Include ordering info in response metadata                                                    |
 | `middleware`               | `Array<Function>`               | `[]`        | Express middleware functions to run before the operation                                      |
@@ -286,6 +287,21 @@ app.use(
   '/items',
   search(Item, {
     default_page_size: 25,
+  })
+);
+```
+
+##### `max_page_size`
+
+- **Type:** `number`
+- **Default:** `1000`
+- **Description:** Maximum allowed page size. Client-requested `paging.size` values are capped to this limit.
+
+```javascript
+app.use(
+  '/items',
+  search(Item, {
+    max_page_size: 200,
   })
 );
 ```
