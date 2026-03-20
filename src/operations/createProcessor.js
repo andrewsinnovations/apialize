@@ -157,10 +157,29 @@ async function processCreateRequest(context, config, req, res) {
     return;
   }
 
+  // Validate that all items are plain objects
+  if (Array.isArray(rawBody)) {
+    for (const item of rawBody) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        context.res.status(400).json({
+          success: false,
+          error: 'Each item in bulk create must be an object',
+        });
+        return;
+      }
+    }
+  } else if (rawBody != null && (typeof rawBody !== 'object' || Array.isArray(rawBody))) {
+    context.res.status(400).json({
+      success: false,
+      error: 'Request body must be an object',
+    });
+    return;
+  }
+
   // Validate allowed/blocked fields on request body BEFORE mapping (using external names)
   if (config.aliases) {
     const { checkFieldAllowed } = require('../fieldAliasUtils');
-    
+
     const itemsToValidate = Array.isArray(rawBody) ? rawBody : [rawBody];
     
     for (const item of itemsToValidate) {
