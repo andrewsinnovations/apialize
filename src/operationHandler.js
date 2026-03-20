@@ -589,9 +589,9 @@ function single(model, options, modelOptions) {
     modelOptions
   );
 
-  router.get(`/:${config.param_name}`, ...handlers);
-
-  // Register an optimized HEAD route that checks existence via COUNT
+  // Register the optimized HEAD route BEFORE GET, because Express
+  // matches HEAD requests against GET routes. Registering HEAD first
+  // ensures it takes priority over the GET handler.
   // instead of loading the full record. HEAD is required by HTTP spec
   // (RFC 9110 §9.1) whenever GET is supported.
   const {
@@ -600,36 +600,63 @@ function single(model, options, modelOptions) {
     buildHandlers,
   } = require('./utils');
 
-  const context = options ? options.apialize_context || 'default' : 'default';
-  const effectiveModelOptions = mergeModelAndUserModelOptions(
+  const headContext = options ? options.apialize_context || 'default' : 'default';
+  const headModelOptions = mergeModelAndUserModelOptions(
     model,
     modelOptions,
     OPERATION_TYPES.SINGLE,
-    context
+    headContext
   );
 
   const headHandlers = buildHandlers(config.middleware, async (req, res) => {
     try {
       const effectiveModel = applyEndpointConfiguration(
         model,
-        effectiveModelOptions
+        headModelOptions
       );
 
-      const paramValue = req.params[config.param_name];
-      const ownershipWhere = getOwnershipWhere(req);
-      const where = buildWhereClause(ownershipWhere, config.id_mapping, paramValue);
+      const effectiveOptions = {
+        ...options,
+        pre: config.pre,
+        post: config.post,
+      };
 
-      const modelWhere = (effectiveModelOptions && effectiveModelOptions.where) || {};
-      const reqOptionsWhere =
-        (req.apialize && req.apialize.options && req.apialize.options.where) || {};
-      const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, where);
+      const payload = await withHooksOnly(
+        {
+          model: effectiveModel,
+          options: effectiveOptions,
+          req,
+          res,
+          modelOptions: headModelOptions,
+          idMapping: config.id_mapping,
+        },
+        async (context) => {
+          const paramValue = req.params[config.param_name];
+          const ownershipWhere = getOwnershipWhere(req);
+          const where = buildWhereClause(ownershipWhere, config.id_mapping, paramValue);
 
-      const count = await effectiveModel.count({ where: fullWhere });
+          const modelWhere = (headModelOptions && headModelOptions.where) || {};
+          const reqOptionsWhere =
+            (req.apialize && req.apialize.options && req.apialize.options.where) || {};
+          const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, where);
 
-      if (count > 0) {
-        res.status(200).end();
-      } else {
-        res.status(404).end();
+          const count = await effectiveModel.count({ where: fullWhere });
+
+          context.exists = count > 0;
+          context.payload = { exists: context.exists };
+          return context.payload;
+        }
+      );
+
+      if (!res.headersSent) {
+        if (payload && payload._apializeCancelled) {
+          const statusCode = payload._cancelStatusCode || 400;
+          res.status(statusCode).end();
+        } else if (payload && payload.exists) {
+          res.status(200).end();
+        } else {
+          res.status(404).end();
+        }
       }
     } catch (error) {
       console.error('[Apialize single HEAD] Error:', error);
@@ -641,6 +668,7 @@ function single(model, options, modelOptions) {
   });
 
   router.head(`/:${config.param_name}`, ...headHandlers);
+  router.get(`/:${config.param_name}`, ...handlers);
 
   router.apialize = {};
   return router;

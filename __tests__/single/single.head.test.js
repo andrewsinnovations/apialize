@@ -167,4 +167,69 @@ describe('single HEAD endpoint', () => {
     const miss = await request(app).head('/users/999');
     expect(miss.status).toBe(404);
   });
+
+  test('HEAD runs pre hooks that add where conditions', async () => {
+    const { sequelize: s, app } = await build({
+      singleOptions: {
+        pre: async (context) => {
+          context.req.apialize.apply_where({ name: 'Alice' });
+        },
+      },
+    });
+    sequelize = s;
+
+    const alice = await request(app)
+      .post('/users')
+      .send({ external_id: 'pre1', name: 'Alice' });
+    const bob = await request(app)
+      .post('/users')
+      .send({ external_id: 'pre2', name: 'Bob' });
+
+    const aliceHead = await request(app).head(`/users/${alice.body.id}`);
+    expect(aliceHead.status).toBe(200);
+
+    const bobHead = await request(app).head(`/users/${bob.body.id}`);
+    expect(bobHead.status).toBe(404);
+  });
+
+  test('HEAD runs pre hooks that cancel the operation', async () => {
+    const { sequelize: s, app } = await build({
+      singleOptions: {
+        pre: async (context) => {
+          context.cancel_operation(403);
+        },
+      },
+    });
+    sequelize = s;
+
+    const created = await request(app)
+      .post('/users')
+      .send({ external_id: 'cancel1', name: 'Cancelled' });
+
+    const res = await request(app).head(`/users/${created.body.id}`);
+    expect(res.status).toBe(403);
+  });
+
+  test('HEAD runs post hooks', async () => {
+    let postHookRan = false;
+    let payloadInPostHook = null;
+
+    const { sequelize: s, app } = await build({
+      singleOptions: {
+        post: async (context) => {
+          postHookRan = true;
+          payloadInPostHook = context.payload;
+        },
+      },
+    });
+    sequelize = s;
+
+    const created = await request(app)
+      .post('/users')
+      .send({ external_id: 'post1', name: 'PostHook' });
+
+    await request(app).head(`/users/${created.body.id}`);
+    expect(postHookRan).toBe(true);
+    expect(payloadInPostHook).toEqual({ exists: true });
+  });
 });
