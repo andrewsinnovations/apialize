@@ -451,18 +451,22 @@ function getOperatorMapping(Op, operators) {
   };
 }
 
+function escapeLikeValue(value) {
+  return String(value).replace(/[%_\\]/g, '\\$&');
+}
+
 function transformOperatorValue(operatorKey, value) {
   if (operatorKey === 'contains' || operatorKey === 'not_contains') {
-    return `%${value}%`;
+    return `%${escapeLikeValue(value)}%`;
   }
   if (operatorKey === 'icontains' || operatorKey === 'not_icontains') {
-    return `%${value}%`;
+    return `%${escapeLikeValue(value)}%`;
   }
   if (operatorKey === 'starts_with' || operatorKey === 'not_starts_with') {
-    return `${value}%`;
+    return `${escapeLikeValue(value)}%`;
   }
   if (operatorKey === 'ends_with' || operatorKey === 'not_ends_with') {
-    return `%${value}`;
+    return `%${escapeLikeValue(value)}`;
   }
   if (operatorKey === 'is_true') {
     return true;
