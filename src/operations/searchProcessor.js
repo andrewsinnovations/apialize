@@ -1424,6 +1424,28 @@ async function processSearchRequest(context, config, req, res) {
     }
   }
 
+  // Count-only mode: skip ordering, pagination, and row fetching
+  if (body.count_only) {
+    const countOptions = {};
+    if (req.apialize.options.where) {
+      countOptions.where = req.apialize.options.where;
+    }
+    if (req.apialize.options.include) {
+      countOptions.include = req.apialize.options.include;
+    }
+
+    const count = await context.model.count(countOptions);
+
+    return {
+      success: true,
+      meta: {
+        paging: {
+          count: count,
+        },
+      },
+    };
+  }
+
   const orderArray = buildOrdering(
     context.model,
     ordering,

@@ -587,6 +587,30 @@ GET /items?api:order_by=category,name&api:order_dir=ASC
 GET /items?api:page=1&api:page_size=25
 ```
 
+### Count Only
+
+Return only the total count of matching records without fetching any data. This is useful for displaying counts in UI elements (badges, tabs) without the overhead of loading and serializing full records.
+
+```
+GET /items?api:count_only=true
+GET /items?category=electronics&api:count_only=true
+```
+
+Accepts `true` or `1`. The response contains only the count in the `meta.paging` block, with no `data` array:
+
+```json
+{
+  "success": true,
+  "meta": {
+    "paging": {
+      "count": 42
+    }
+  }
+}
+```
+
+All filters (query string filters, `modelOptions.where`, middleware-applied conditions) are respected. Ordering and pagination parameters are ignored since they don't affect the count.
+
 ## Response Format
 
 ```json

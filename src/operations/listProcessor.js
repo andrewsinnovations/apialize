@@ -234,6 +234,15 @@ function setupFilteringParameters(query, allowFiltering) {
   return filtering;
 }
 
+function isCountOnly(query) {
+  const value = query['api:count_only'];
+  if (!value) {
+    return false;
+  }
+  const normalized = String(value).toLowerCase();
+  return normalized === 'true' || normalized === '1';
+}
+
 function convertListQueryToSearchBody(query, modelCfg, listOptions) {
   const searchBody = {
     filtering: {},
@@ -247,6 +256,10 @@ function convertListQueryToSearchBody(query, modelCfg, listOptions) {
     query,
     listOptions.allowFiltering
   );
+
+  if (isCountOnly(query)) {
+    searchBody.count_only = true;
+  }
 
   return searchBody;
 }

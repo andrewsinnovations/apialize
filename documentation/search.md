@@ -544,6 +544,34 @@ Use `and` and `or` arrays for complex boolean logic:
 }
 ```
 
+### Count Only
+
+Return only the total count of matching records without fetching any data. Set `count_only: true` at the top level of the request body:
+
+```json
+{
+  "count_only": true,
+  "filtering": {
+    "category": "electronics"
+  }
+}
+```
+
+The response contains only the count in the `meta.paging` block, with no `data` array:
+
+```json
+{
+  "success": true,
+  "meta": {
+    "paging": {
+      "count": 42
+    }
+  }
+}
+```
+
+All filters are respected. Ordering and paging parameters are ignored since they don't affect the count. This is useful for displaying counts in UI elements without the overhead of loading full records.
+
 ## Response Format
 
 ```json
