@@ -1,8 +1,12 @@
-const { validateAllowedFields } = require('../utils');
+const { getProvidedValues, validateAllowedFields } = require('../utils');
 const {
   checkFieldAllowed,
   mapFieldsToInternal,
 } = require('../fieldAliasUtils');
+const {
+  reverseMapForeignKeys,
+  reverseMapForeignKeysInBulk,
+} = require('../operationUtils');
 
 /**
  * Sends a standardized error response.
@@ -80,8 +84,58 @@ function applyAliasMapping(req, aliases) {
   return req.body;
 }
 
+/**
+ * Shared pre-processing for all write operations (create, update, patch).
+ * Validates allowed/blocked fields, applies alias mapping, and reverse-maps
+ * foreign key fields from external IDs to internal IDs.
+ *
+ * @param {Object} req - Express request object
+ * @param {Object} context - Operation context with model, transaction, res
+ * @param {Object} config - Operation config with aliases, relation_id_mapping,
+ *                          allowedFields, blockedFields
+ * @param {Object|Array} data - Request body to validate (before alias mapping)
+ * @returns {Promise<boolean>} true if pre-processing succeeded, false if an
+ *                             error response was sent
+ */
+async function prepareWriteRequest(req, context, config, data) {
+  if (!validateFields(data, config, context)) {
+    return false;
+  }
+
+  applyAliasMapping(req, config.aliases);
+
+  try {
+    if (Array.isArray(req.body)) {
+      await reverseMapForeignKeysInBulk(
+        req.body,
+        context.model,
+        config.relation_id_mapping,
+        context.transaction
+      );
+    } else {
+      const provided = getProvidedValues(req);
+      await reverseMapForeignKeys(
+        provided,
+        context.model,
+        config.relation_id_mapping,
+        context.transaction
+      );
+    }
+  } catch (error) {
+    respondWithError(
+      context,
+      400,
+      error.message || 'Invalid foreign key reference'
+    );
+    return false;
+  }
+
+  return true;
+}
+
 module.exports = {
   respondWithError,
   validateFields,
   applyAliasMapping,
+  prepareWriteRequest,
 };

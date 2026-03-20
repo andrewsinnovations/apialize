@@ -2,22 +2,16 @@ const {
   getProvidedValues,
   getIdFromInstance,
   mergeReqOptionsIntoModelOptions,
-  convertInstanceToPlainObject,
   ensureFn,
   copyOwnProperties,
   extractRequestBody,
   handleValidationError,
 } = require('../utils');
 const { validateData } = require('../validationMiddleware');
-const {
-  optionsWithTransaction,
-  reverseMapForeignKeys,
-  reverseMapForeignKeysInBulk,
-} = require('../operationUtils');
+const { optionsWithTransaction } = require('../operationUtils');
 const {
   respondWithError,
-  validateFields,
-  applyAliasMapping,
+  prepareWriteRequest,
 } = require('./validateAndMapFields');
 
 /**
@@ -178,40 +172,12 @@ async function processCreateRequest(context, config, req, res) {
     return;
   }
 
-  // Validate allowed/blocked fields on request body BEFORE mapping (using external names)
-  if (!validateFields(rawBody, config, context)) {
+  const prepared = await prepareWriteRequest(req, context, config, rawBody);
+  if (!prepared) {
     return;
   }
 
-  // Map external field names to internal names if aliases are configured
-  let mappedBody = applyAliasMapping(req, config.aliases) || rawBody;
-
-  // Reverse-map foreign key fields from external IDs to internal IDs
-  try {
-    if (Array.isArray(mappedBody)) {
-      await reverseMapForeignKeysInBulk(
-        mappedBody,
-        context.model,
-        config.relation_id_mapping,
-        context.transaction
-      );
-    } else {
-      const provided = getProvidedValues(req);
-      await reverseMapForeignKeys(
-        provided,
-        context.model,
-        config.relation_id_mapping,
-        context.transaction
-      );
-    }
-  } catch (error) {
-    respondWithError(
-      context,
-      400,
-      error.message || 'Invalid foreign key reference'
-    );
-    return;
-  }
+  let mappedBody = req.body || rawBody;
 
   if (config.validate) {
     const validationResult = await performCreateValidation(
