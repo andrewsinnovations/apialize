@@ -616,15 +616,14 @@ async function performSingleModelLookup(lookup, modelKey) {
 }
 
 async function performBulkLookups(lookupsNeeded) {
-  const lookupResults = {};
   const modelKeys = Object.keys(lookupsNeeded);
-
+  const results = await Promise.all(
+    modelKeys.map((key) => performSingleModelLookup(lookupsNeeded[key], key))
+  );
+  const lookupResults = {};
   for (let i = 0; i < modelKeys.length; i++) {
-    const modelKey = modelKeys[i];
-    const lookup = lookupsNeeded[modelKey];
-    lookupResults[modelKey] = await performSingleModelLookup(lookup, modelKey);
+    lookupResults[modelKeys[i]] = results[i];
   }
-
   return lookupResults;
 }
 
