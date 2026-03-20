@@ -362,7 +362,7 @@ function validateAllowedFields(data, allowedFields, blockedFields) {
       if (!allowedFields.includes(field)) {
         return {
           valid: false,
-          error: `Field '${field}' is not allowed`,
+          error: `Field '${sanitizeForError(field)}' is not allowed`,
         };
       }
     }
@@ -374,13 +374,17 @@ function validateAllowedFields(data, allowedFields, blockedFields) {
       if (blockedFields.includes(field)) {
         return {
           valid: false,
-          error: `Field '${field}' is not allowed`,
+          error: `Field '${sanitizeForError(field)}' is not allowed`,
         };
       }
     }
   }
 
   return { valid: true };
+}
+
+function sanitizeForError(value) {
+  return String(value).slice(0, 100).replace(/[<>&"']/g, '');
 }
 
 module.exports.filterMiddlewareFns = filterMiddlewareFns;
@@ -402,3 +406,4 @@ module.exports.handleValidationError = handleValidationError;
 module.exports.extractRawAttributes = extractRawAttributes;
 module.exports.extractAffectedCount = extractAffectedCount;
 module.exports.validateAllowedFields = validateAllowedFields;
+module.exports.sanitizeForError = sanitizeForError;

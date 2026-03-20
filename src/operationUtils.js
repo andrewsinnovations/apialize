@@ -1252,7 +1252,7 @@ async function reverseMapForeignKeys(
     for (const result of results) {
       if (result.internalId === null) {
         throw new Error(
-          `Related record not found for ${result.key} = '${result.value}'`
+          `Related record not found for ${utils.sanitizeForError(result.key)} = '${utils.sanitizeForError(result.value)}'`
         );
       }
       provided[result.key] = result.internalId;

@@ -1,4 +1,4 @@
-const { mergeReqOptionsIntoModelOptions } = require('../utils');
+const { mergeReqOptionsIntoModelOptions, sanitizeForError } = require('../utils');
 const { normalizeRowsWithForeignKeys } = require('../operationUtils');
 const {
   validateColumnExists,
@@ -120,7 +120,7 @@ function buildAliasPath(resolved, actualColumn) {
 function resolveIncludedModelColumn(model, includes, key, relationIdMapping) {
   const resolved = resolveIncludedAttribute(model, includes, key);
   if (!resolved) {
-    return { error: `Invalid column '${key}'` };
+    return { error: `Invalid column '${sanitizeForError(key)}'` };
   }
 
   const parts = key.split('.');
@@ -488,7 +488,7 @@ function buildObjectPredicate(
   operators
 ) {
   if (!validateColumnExists(validateModel, validateColumn)) {
-    return { error: `Invalid column '${key}'` };
+    return { error: `Invalid column '${sanitizeForError(key)}'` };
   }
 
   const operatorMapping = getOperatorMapping(Op, operators);
@@ -513,7 +513,7 @@ function buildObjectPredicate(
   if (!Array.isArray(rawVal.in) && rawVal.in !== undefined) {
     const valueToValidate = (rawVal && rawVal.in && rawVal.in[0]) || rawVal.in;
     if (!validateDataType(validateModel, validateColumn, valueToValidate)) {
-      return { error: `Invalid value for '${key}'` };
+      return { error: `Invalid value for '${sanitizeForError(key)}'` };
     }
   }
 
@@ -541,11 +541,11 @@ function buildEqualityPredicate(
   operators
 ) {
   if (!validateColumnExists(validateModel, validateColumn)) {
-    return { error: `Invalid column '${key}'` };
+    return { error: `Invalid column '${sanitizeForError(key)}'` };
   }
 
   if (!validateDataType(validateModel, validateColumn, rawVal)) {
-    return { error: `Invalid value for '${key}'` };
+    return { error: `Invalid value for '${sanitizeForError(key)}'` };
   }
 
   if (isStringType(attribute)) {
@@ -853,7 +853,7 @@ function processIncludedOrderColumn(
 ) {
   const resolved = resolveIncludedAttribute(model, includes || [], columnName);
   if (!resolved) {
-    return { error: `Invalid order column '${columnName}'` };
+    return { error: `Invalid order column '${sanitizeForError(columnName)}'` };
   }
 
   const parts = columnName.split('.');
@@ -1007,7 +1007,7 @@ function buildOrdering(
     }
 
     if (!validateColumnExists(model, internalColumn)) {
-      return { error: `Invalid order column '${column}'` };
+      return { error: `Invalid order column '${sanitizeForError(column)}'` };
     }
     orderClauses.push([internalColumn, direction]);
   }

@@ -11,6 +11,8 @@
  * @param {Object} aliases - Map of external names to internal names
  * @returns {string} The internal column name or the original if no alias exists
  */
+const { sanitizeForError } = require('./utils');
+
 function resolveAliasToInternal(externalName, aliases) {
   if (!aliases || typeof aliases !== 'object') {
     return externalName;
@@ -141,7 +143,7 @@ function checkFieldAllowed(fieldName, allowedFields, blockedFields, aliases) {
     if (blockedFields.includes(fieldName) || 
         blockedFields.includes(internalName) || 
         blockedFields.includes(externalName)) {
-      return { allowed: false, error: `Field '${fieldName}' is not allowed` };
+      return { allowed: false, error: `Field '${sanitizeForError(fieldName)}' is not allowed` };
     }
   }
 
@@ -150,7 +152,7 @@ function checkFieldAllowed(fieldName, allowedFields, blockedFields, aliases) {
     if (!allowedFields.includes(fieldName) && 
         !allowedFields.includes(internalName) && 
         !allowedFields.includes(externalName)) {
-      return { allowed: false, error: `Field '${fieldName}' is not allowed` };
+      return { allowed: false, error: `Field '${sanitizeForError(fieldName)}' is not allowed` };
     }
   }
 
