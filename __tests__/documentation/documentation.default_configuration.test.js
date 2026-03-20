@@ -9,7 +9,15 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, search, single, create, update, patch, destroy } = require('../../src');
+const {
+  list,
+  search,
+  single,
+  create,
+  update,
+  patch,
+  destroy,
+} = require('../../src');
 
 describe('Documentation: Default Configuration Table', () => {
   let sequelize;
@@ -126,7 +134,9 @@ describe('Documentation: Default Configuration Table', () => {
 
       const res = await request(app).get('/items?status=active');
       expect(res.status).toBe(200);
-      expect(res.body.data.every((item) => item.status === 'active')).toBe(true);
+      expect(res.body.data.every((item) => item.status === 'active')).toBe(
+        true
+      );
     });
 
     test('allow_ordering: true (ordering works by default)', async () => {
@@ -304,11 +314,15 @@ describe('Documentation: Default Configuration Table', () => {
       app.use(bodyParser.json());
       app.use('/items', search(Item));
 
-      const res = await request(app).post('/items/search').send({
-        filtering: { status: 'active' },
-      });
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          filtering: { status: 'active' },
+        });
       expect(res.status).toBe(200);
-      expect(res.body.data.every((item) => item.status === 'active')).toBe(true);
+      expect(res.body.data.every((item) => item.status === 'active')).toBe(
+        true
+      );
     });
 
     test('allow_ordering_on: null (all fields orderable)', async () => {
@@ -318,14 +332,18 @@ describe('Documentation: Default Configuration Table', () => {
       app.use('/items', search(Item));
 
       // Should be able to order by any field
-      const res1 = await request(app).post('/items/search').send({
-        ordering: [{ order_by: 'name', direction: 'ASC' }],
-      });
+      const res1 = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [{ order_by: 'name', direction: 'ASC' }],
+        });
       expect(res1.status).toBe(200);
 
-      const res2 = await request(app).post('/items/search').send({
-        ordering: [{ order_by: 'price', direction: 'DESC' }],
-      });
+      const res2 = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [{ order_by: 'price', direction: 'DESC' }],
+        });
       expect(res2.status).toBe(200);
     });
 
@@ -335,9 +353,11 @@ describe('Documentation: Default Configuration Table', () => {
       app.use(bodyParser.json());
       app.use('/items', search(Item));
 
-      const res = await request(app).post('/items/search').send({
-        filtering: { status: 'active' },
-      });
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          filtering: { status: 'active' },
+        });
       expect(res.status).toBe(200);
       expect(res.body.meta.filters).toBeUndefined();
     });
@@ -348,9 +368,11 @@ describe('Documentation: Default Configuration Table', () => {
       app.use(bodyParser.json());
       app.use('/items', search(Item));
 
-      const res = await request(app).post('/items/search').send({
-        ordering: [{ order_by: 'name', direction: 'ASC' }],
-      });
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [{ order_by: 'name', direction: 'ASC' }],
+        });
       expect(res.status).toBe(200);
       expect(res.body.meta.ordering).toBeUndefined();
     });
@@ -743,7 +765,11 @@ describe('Documentation: Default Configuration Table', () => {
     });
 
     test('blocked_fields: null (no fields blocked by default)', async () => {
-      const item = await Item.create({ name: 'Test Item', price: 50, status: 'active' });
+      const item = await Item.create({
+        name: 'Test Item',
+        price: 50,
+        status: 'active',
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -839,7 +865,11 @@ describe('Documentation: Default Configuration Table', () => {
     });
 
     test('aliases: null (no field aliasing by default)', async () => {
-      const item = await Item.create({ name: 'Test Item', price: 50, status: 'active' });
+      const item = await Item.create({
+        name: 'Test Item',
+        price: 50,
+        status: 'active',
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -856,7 +886,11 @@ describe('Documentation: Default Configuration Table', () => {
     });
 
     test('blocked_fields: null (no fields blocked by default)', async () => {
-      const item = await Item.create({ name: 'Test Item', price: 50, status: 'active' });
+      const item = await Item.create({
+        name: 'Test Item',
+        price: 50,
+        status: 'active',
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -1065,9 +1099,11 @@ describe('Documentation: Default Configuration Table', () => {
       );
 
       // With disable_subquery: true (default), pagination with includes should work correctly
-      const res = await request(app).post('/items/search').send({
-        paging: { page: 1, size: 10 },
-      });
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          paging: { page: 1, size: 10 },
+        });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(10);
       // Each item should have its category included

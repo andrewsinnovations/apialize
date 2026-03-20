@@ -384,7 +384,9 @@ function validateAllowedFields(data, allowedFields, blockedFields) {
 }
 
 function sanitizeForError(value) {
-  return String(value).slice(0, 100).replace(/[<>&"']/g, '');
+  return String(value)
+    .slice(0, 100)
+    .replace(/[<>&"']/g, '');
 }
 
 module.exports.filterMiddlewareFns = filterMiddlewareFns;

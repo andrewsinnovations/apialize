@@ -309,8 +309,7 @@ function buildOperationConfig(model, options = {}, operationType) {
 
   // Apply auto_relation_id_mapping if enabled and no manual relation_id_mapping provided
   const shouldAutoGenerateMapping =
-    config.auto_relation_id_mapping === true &&
-    !config.relation_id_mapping;
+    config.auto_relation_id_mapping === true && !config.relation_id_mapping;
 
   if (shouldAutoGenerateMapping) {
     const autoMapping = generateAutoRelationIdMapping(model);
@@ -605,4 +604,3 @@ module.exports = {
   list,
   single,
 };
-

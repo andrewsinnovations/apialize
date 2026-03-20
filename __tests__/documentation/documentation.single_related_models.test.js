@@ -24,7 +24,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -32,7 +36,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -59,8 +67,12 @@ describe('Documentation: single_related_models.md examples', () => {
       const userRes = await request(app).post('/users').send({ name: 'John' });
       const userId = userRes.body.id;
 
-      await request(app).post('/posts').send({ user_id: userId, title: 'First Post' });
-      await request(app).post('/posts').send({ user_id: userId, title: 'Second Post' });
+      await request(app)
+        .post('/posts')
+        .send({ user_id: userId, title: 'First Post' });
+      await request(app)
+        .post('/posts')
+        .send({ user_id: userId, title: 'Second Post' });
 
       // GET /users/:id - single user
       const singleRes = await request(app).get(`/users/${userId}`);
@@ -85,7 +97,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -93,7 +109,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
           content: { type: DataTypes.TEXT, allowNull: true },
@@ -115,7 +135,15 @@ describe('Documentation: single_related_models.md examples', () => {
           related: [
             {
               model: Post,
-              operations: ['list', 'search', 'get', 'post', 'put', 'patch', 'delete'],
+              operations: [
+                'list',
+                'search',
+                'get',
+                'post',
+                'put',
+                'patch',
+                'delete',
+              ],
             },
           ],
         })
@@ -162,11 +190,15 @@ describe('Documentation: single_related_models.md examples', () => {
       expect(patchRes.status).toBe(200);
 
       // Verify patch
-      const verifyRes = await request(app).get(`/users/${userId}/posts/${postId}`);
+      const verifyRes = await request(app).get(
+        `/users/${userId}/posts/${postId}`
+      );
       expect(verifyRes.body.record.title).toBe('Patched');
 
       // DELETE
-      const deleteRes = await request(app).delete(`/users/${userId}/posts/${postId}`);
+      const deleteRes = await request(app).delete(
+        `/users/${userId}/posts/${postId}`
+      );
       expect(deleteRes.status).toBe(200);
 
       // Verify deletion
@@ -181,7 +213,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -189,7 +225,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const RelatedThing = sequelize.define(
         'RelatedThing',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -222,7 +262,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -230,7 +274,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -271,7 +319,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -279,7 +331,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           author_id: { type: DataTypes.INTEGER, allowNull: false }, // Custom FK name
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -320,7 +376,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -328,7 +388,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -377,7 +441,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -385,7 +453,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -394,7 +466,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Comment = sequelize.define(
         'Comment',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           post_id: { type: DataTypes.INTEGER, allowNull: false },
           text: { type: DataTypes.TEXT, allowNull: false },
         },
@@ -438,7 +514,9 @@ describe('Documentation: single_related_models.md examples', () => {
       expect(postsRes.body.data).toHaveLength(1);
 
       // GET /users/:userId/posts/:postId
-      const postRes = await request(app).get(`/users/${user.id}/posts/${post.id}`);
+      const postRes = await request(app).get(
+        `/users/${user.id}/posts/${post.id}`
+      );
       expect(postRes.status).toBe(200);
 
       // GET /users/:userId/posts/:postId/comments
@@ -473,8 +551,16 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-          external_id: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(64),
+            allowNull: false,
+            unique: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -482,7 +568,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -492,7 +582,10 @@ describe('Documentation: single_related_models.md examples', () => {
       User.hasMany(Post, { foreignKey: 'user_id' });
 
       await sequelize.sync({ force: true });
-      const user = await User.create({ name: 'John', external_id: 'uuid-abc-123' });
+      const user = await User.create({
+        name: 'John',
+        external_id: 'uuid-abc-123',
+      });
       await Post.create({ user_id: user.id, title: 'Post 1' });
 
       const app = express();
@@ -533,7 +626,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -541,7 +638,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -585,7 +686,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -593,8 +698,16 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-          external_id: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(64),
+            allowNull: false,
+            unique: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -605,7 +718,11 @@ describe('Documentation: single_related_models.md examples', () => {
 
       await sequelize.sync({ force: true });
       const user = await User.create({ name: 'John' });
-      await Post.create({ user_id: user.id, external_id: 'post-uuid-123', title: 'Post 1' });
+      await Post.create({
+        user_id: user.id,
+        external_id: 'post-uuid-123',
+        title: 'Post 1',
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -624,7 +741,9 @@ describe('Documentation: single_related_models.md examples', () => {
       );
 
       // GET post by external_id
-      const res = await request(app).get(`/users/${user.id}/posts/post-uuid-123`);
+      const res = await request(app).get(
+        `/users/${user.id}/posts/post-uuid-123`
+      );
       expect(res.status).toBe(200);
       expect(res.body.record.title).toBe('Post 1');
     });
@@ -636,7 +755,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -644,7 +767,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -656,7 +783,10 @@ describe('Documentation: single_related_models.md examples', () => {
       await sequelize.sync({ force: true });
       const user1 = await User.create({ name: 'Alice' });
       const user2 = await User.create({ name: 'Bob' });
-      const post1 = await Post.create({ user_id: user1.id, title: 'Alice Post' });
+      const post1 = await Post.create({
+        user_id: user1.id,
+        title: 'Alice Post',
+      });
       const post2 = await Post.create({ user_id: user2.id, title: 'Bob Post' });
 
       const app = express();
@@ -669,11 +799,15 @@ describe('Documentation: single_related_models.md examples', () => {
       );
 
       // User 1's post - should work
-      const res1 = await request(app).get(`/users/${user1.id}/posts/${post1.id}`);
+      const res1 = await request(app).get(
+        `/users/${user1.id}/posts/${post1.id}`
+      );
       expect(res1.status).toBe(200);
 
       // User 2's post through User 1's endpoint - should 404
-      const res2 = await request(app).get(`/users/${user1.id}/posts/${post2.id}`);
+      const res2 = await request(app).get(
+        `/users/${user1.id}/posts/${post2.id}`
+      );
       expect(res2.status).toBe(404);
     });
   });
@@ -684,7 +818,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -692,7 +830,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -701,7 +843,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Comment = sequelize.define(
         'Comment',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           text: { type: DataTypes.TEXT, allowNull: false },
         },
@@ -710,7 +856,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const Notification = sequelize.define(
         'Notification',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           message: { type: DataTypes.STRING(255), allowNull: false },
         },
@@ -725,7 +875,10 @@ describe('Documentation: single_related_models.md examples', () => {
       const user = await User.create({ name: 'John' });
       await Post.create({ user_id: user.id, title: 'Post 1' });
       await Comment.create({ user_id: user.id, text: 'Comment 1' });
-      await Notification.create({ user_id: user.id, message: 'Notification 1' });
+      await Notification.create({
+        user_id: user.id,
+        message: 'Notification 1',
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -756,7 +909,9 @@ describe('Documentation: single_related_models.md examples', () => {
       expect(commentsRes.body.data).toHaveLength(1);
 
       // GET /users/:id/notifications (custom path)
-      const notificationsRes = await request(app).get(`/users/${user.id}/notifications`);
+      const notificationsRes = await request(app).get(
+        `/users/${user.id}/notifications`
+      );
       expect(notificationsRes.status).toBe(200);
       expect(notificationsRes.body.data).toHaveLength(1);
       expect(notificationsRes.body.meta.paging.size).toBe(20);
@@ -769,7 +924,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -777,7 +936,11 @@ describe('Documentation: single_related_models.md examples', () => {
       const AuditLog = sequelize.define(
         'AuditLog',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           action: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -816,7 +979,9 @@ describe('Documentation: single_related_models.md examples', () => {
       expect(postRes.status).toBe(404);
 
       // DELETE should not exist (404)
-      const deleteRes = await request(app).delete(`/users/${user.id}/activity/1`);
+      const deleteRes = await request(app).delete(
+        `/users/${user.id}/activity/1`
+      );
       expect(deleteRes.status).toBe(404);
     });
   });

@@ -75,10 +75,12 @@ describe('Field Aliases', () => {
 
       app.use('/persons', search(Person, { aliases, path: '/' }));
 
-      const response = await request(app).post('/persons').send({
-        filtering: {},
-        paging: { page: 1, size: 10 },
-      });
+      const response = await request(app)
+        .post('/persons')
+        .send({
+          filtering: {},
+          paging: { page: 1, size: 10 },
+        });
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -99,10 +101,12 @@ describe('Field Aliases', () => {
 
       app.use('/persons', search(Person, { aliases, path: '/' }));
 
-      const response = await request(app).post('/persons').send({
-        filtering: { name: 'Jane Smith' },
-        paging: { page: 1, size: 10 },
-      });
+      const response = await request(app)
+        .post('/persons')
+        .send({
+          filtering: { name: 'Jane Smith' },
+          paging: { page: 1, size: 10 },
+        });
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -120,10 +124,12 @@ describe('Field Aliases', () => {
 
       app.use('/persons', search(Person, { aliases, path: '/' }));
 
-      const response = await request(app).post('/persons').send({
-        filtering: { age: { gte: 30 } },
-        paging: { page: 1, size: 10 },
-      });
+      const response = await request(app)
+        .post('/persons')
+        .send({
+          filtering: { age: { gte: 30 } },
+          paging: { page: 1, size: 10 },
+        });
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -141,11 +147,13 @@ describe('Field Aliases', () => {
 
       app.use('/persons', search(Person, { aliases, path: '/' }));
 
-      const response = await request(app).post('/persons').send({
-        filtering: {},
-        ordering: [{ order_by: 'age', direction: 'DESC' }],
-        paging: { page: 1, size: 10 },
-      });
+      const response = await request(app)
+        .post('/persons')
+        .send({
+          filtering: {},
+          ordering: [{ order_by: 'age', direction: 'DESC' }],
+          paging: { page: 1, size: 10 },
+        });
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -168,10 +176,12 @@ describe('Field Aliases', () => {
         search(Person, { aliases, default_order_by: 'age', path: '/' })
       );
 
-      const response = await request(app).post('/persons').send({
-        filtering: {},
-        paging: { page: 1, size: 10 },
-      });
+      const response = await request(app)
+        .post('/persons')
+        .send({
+          filtering: {},
+          paging: { page: 1, size: 10 },
+        });
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -200,18 +210,22 @@ describe('Field Aliases', () => {
         })
       );
 
-      const response1 = await request(app).post('/persons').send({
-        filtering: {},
-        ordering: [{ order_by: 'name', direction: 'ASC' }],
-        paging: { page: 1, size: 10 },
-      });
+      const response1 = await request(app)
+        .post('/persons')
+        .send({
+          filtering: {},
+          ordering: [{ order_by: 'name', direction: 'ASC' }],
+          paging: { page: 1, size: 10 },
+        });
       expect(response1.status).toBe(200);
 
-      const response2 = await request(app).post('/persons').send({
-        filtering: {},
-        ordering: [{ order_by: 'age', direction: 'ASC' }],
-        paging: { page: 1, size: 10 },
-      });
+      const response2 = await request(app)
+        .post('/persons')
+        .send({
+          filtering: {},
+          ordering: [{ order_by: 'age', direction: 'ASC' }],
+          paging: { page: 1, size: 10 },
+        });
       expect(response2.status).toBe(400);
     });
 
@@ -232,11 +246,13 @@ describe('Field Aliases', () => {
         })
       );
 
-      const response = await request(app).post('/persons').send({
-        filtering: {},
-        ordering: [{ order_by: 'email', direction: 'ASC' }],
-        paging: { page: 1, size: 10 },
-      });
+      const response = await request(app)
+        .post('/persons')
+        .send({
+          filtering: {},
+          ordering: [{ order_by: 'email', direction: 'ASC' }],
+          paging: { page: 1, size: 10 },
+        });
       expect(response.status).toBe(400);
     });
   });

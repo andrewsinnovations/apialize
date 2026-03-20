@@ -10,7 +10,11 @@ const {
   notFoundWithRollback,
   reverseMapForeignKeys,
 } = require('../operationUtils');
-const { respondWithError, validateFields, applyAliasMapping } = require('./validateAndMapFields');
+const {
+  respondWithError,
+  validateFields,
+  applyAliasMapping,
+} = require('./validateAndMapFields');
 
 /**
  * Gets updatable attributes from model
@@ -167,7 +171,7 @@ function saveUpdatedRecord(
 async function processUpdateRequest(context, config, req, res) {
   const id = req.params.id;
   const requestBody = req.body || {};
-  
+
   // Validate allowed/blocked fields on request body BEFORE mapping (using external names)
   if (!validateFields(requestBody, config, context)) {
     return;
@@ -175,7 +179,7 @@ async function processUpdateRequest(context, config, req, res) {
 
   // Map external field names to internal names if aliases are configured
   applyAliasMapping(req, config.aliases);
-  
+
   const providedValues = getProvidedValues(req);
   const ownershipWhere = getOwnershipWhere(req);
 
@@ -188,7 +192,11 @@ async function processUpdateRequest(context, config, req, res) {
       context.transaction
     );
   } catch (error) {
-    respondWithError(context, 400, error.message || 'Invalid foreign key reference');
+    respondWithError(
+      context,
+      400,
+      error.message || 'Invalid foreign key reference'
+    );
     return;
   }
 
@@ -253,4 +261,3 @@ async function processUpdateRequest(context, config, req, res) {
 module.exports = {
   processUpdateRequest,
 };
-

@@ -62,9 +62,7 @@ describe('context.models - availability across operations', () => {
       })
     );
 
-    const res = await request(app)
-      .post('/users')
-      .send({ name: 'Alice' });
+    const res = await request(app).post('/users').send({ name: 'Alice' });
 
     expect(res.status).toBe(201);
     expect(capturedModels).toBeDefined();
@@ -87,9 +85,7 @@ describe('context.models - availability across operations', () => {
       })
     );
 
-    const res = await request(app)
-      .post('/users')
-      .send({ name: 'Bob' });
+    const res = await request(app).post('/users').send({ name: 'Bob' });
 
     expect(res.status).toBe(201);
     expect(capturedModels).toBeDefined();
@@ -115,9 +111,7 @@ describe('context.models - availability across operations', () => {
       })
     );
 
-    const res = await request(app)
-      .post('/users')
-      .send({ name: 'Dave' });
+    const res = await request(app).post('/users').send({ name: 'Dave' });
 
     expect(res.status).toBe(201);
 
@@ -153,9 +147,7 @@ describe('context.models - availability across operations', () => {
       })
     );
 
-    const res = await request(app)
-      .post('/users')
-      .send({ name: 'Eve' });
+    const res = await request(app).post('/users').send({ name: 'Eve' });
 
     expect(res.status).toBe(201);
     // Models should be available in pre hook (context is built by then)

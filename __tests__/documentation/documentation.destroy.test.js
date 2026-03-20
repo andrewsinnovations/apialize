@@ -25,12 +25,20 @@ async function buildAppAndModel({
       'Item',
       {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-        external_id: { type: DataTypes.STRING(64), allowNull: true, unique: true },
+        external_id: {
+          type: DataTypes.STRING(64),
+          allowNull: true,
+          unique: true,
+        },
         name: { type: DataTypes.STRING(100), allowNull: false },
         category: { type: DataTypes.STRING(50), allowNull: true },
         user_id: { type: DataTypes.INTEGER, allowNull: true },
         parent_id: { type: DataTypes.INTEGER, allowNull: true },
-        archived: { type: DataTypes.BOOLEAN, allowNull: true, defaultValue: false },
+        archived: {
+          type: DataTypes.BOOLEAN,
+          allowNull: true,
+          defaultValue: false,
+        },
       },
       { tableName: 'doc_destroy_items', timestamps: false }
     );
@@ -236,7 +244,9 @@ describe('Documentation Examples: destroy.md', () => {
       expect(matchRes.status).toBe(200);
 
       // Cannot delete item with different parent_id
-      const nonMatchRes = await request(app).delete(`/items/${nonMatchingItem}`);
+      const nonMatchRes = await request(app).delete(
+        `/items/${nonMatchingItem}`
+      );
       expect(nonMatchRes.status).toBe(404);
     });
   });
@@ -729,7 +739,11 @@ describe('Documentation Examples: destroy.md', () => {
           sequelize.define(
             'Item',
             {
-              id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+              id: {
+                type: DataTypes.INTEGER,
+                primaryKey: true,
+                autoIncrement: true,
+              },
               name: { type: DataTypes.STRING(100), allowNull: false },
               category: { type: DataTypes.STRING(50), allowNull: true },
             },
@@ -743,7 +757,10 @@ describe('Documentation Examples: destroy.md', () => {
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
-      const id = await createItem(app, { name: 'Soft Delete Item', category: 'test' });
+      const id = await createItem(app, {
+        name: 'Soft Delete Item',
+        category: 'test',
+      });
 
       // Delete it
       const res = await request(app).delete(`/items/${id}`);

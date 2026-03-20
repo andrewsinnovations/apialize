@@ -32,7 +32,7 @@ const { list, create, patch, single } = require('apialize');
 const aliases = {
   name: 'person_name',
   age: 'person_age',
-  email: 'person_email'
+  email: 'person_email',
 };
 
 app.use('/persons', list(Person, { aliases }));
@@ -44,14 +44,15 @@ app.use('/persons', patch(Person, { aliases }));
 ## How It Works
 
 The alias configuration is an object where:
+
 - **Keys** are the external field names (what API clients see)
 - **Values** are the internal database column names
 
 ```javascript
 const aliases = {
   // External name: Internal column name
-  'name': 'person_name',
-  'category': 'item_category'
+  name: 'person_name',
+  category: 'item_category',
 };
 ```
 
@@ -93,30 +94,34 @@ GET /persons?name=John Doe
 
 Field aliases are supported across all apialize operations:
 
-| Operation | Input Mapping | Output Mapping | Filter/Query Mapping |
-|-----------|---------------|----------------|----------------------|
-| [list](list.md) | N/A | ✓ | ✓ |
-| [search](search.md) | N/A | ✓ | ✓ |
-| [single](single.md) | N/A | ✓ | N/A |
-| [create](create.md) | ✓ | N/A | N/A |
-| [update](update.md) | ✓ | N/A | N/A |
-| [patch](patch.md) | ✓ | N/A | N/A |
+| Operation           | Input Mapping | Output Mapping | Filter/Query Mapping |
+| ------------------- | ------------- | -------------- | -------------------- |
+| [list](list.md)     | N/A           | ✓              | ✓                    |
+| [search](search.md) | N/A           | ✓              | ✓                    |
+| [single](single.md) | N/A           | ✓              | N/A                  |
+| [create](create.md) | ✓             | N/A            | N/A                  |
+| [update](update.md) | ✓             | N/A            | N/A                  |
+| [patch](patch.md)   | ✓             | N/A            | N/A                  |
 
 ## Configuration
 
 ### `aliases`
+
 - **Type:** `Object`
 - **Default:** `null`
 - **Description:** Map of external field names to internal database column names.
 
 ```javascript
-app.use('/items', list(Item, {
-  aliases: {
-    'name': 'item_name',
-    'category': 'item_category',
-    'price': 'unit_price'
-  }
-}));
+app.use(
+  '/items',
+  list(Item, {
+    aliases: {
+      name: 'item_name',
+      category: 'item_category',
+      price: 'unit_price',
+    },
+  })
+);
 ```
 
 ## Use Cases
@@ -130,18 +135,20 @@ Convert database naming conventions (like snake_case with prefixes) to clean cam
 const aliases = {
   firstName: 'user_first_name',
   lastName: 'user_last_name',
-  email: 'user_email_address'
+  email: 'user_email_address',
 };
 
 app.use('/users', list(User, { aliases }));
 ```
 
 **API Request:**
+
 ```
 GET /users?firstName=John
 ```
 
 **API Response:**
+
 ```json
 {
   "success": true,
@@ -163,7 +170,7 @@ Expose logical names without revealing database structure:
 ```javascript
 const aliases = {
   status: 'internal_status_code',
-  createdAt: 'record_creation_timestamp'
+  createdAt: 'record_creation_timestamp',
 };
 ```
 
@@ -175,7 +182,7 @@ When renaming columns, maintain the old API field names:
 // Column renamed from 'title' to 'person_name' in database
 // Keep API using 'title' for backward compatibility
 const aliases = {
-  title: 'person_name'
+  title: 'person_name',
 };
 ```
 
@@ -185,14 +192,17 @@ You can alias the ID field to expose a different primary key:
 
 ```javascript
 const aliases = {
-  personId: 'id'
+  personId: 'id',
 };
 
-app.use('/persons', list(Person, { 
-  aliases,
-  id_mapping: 'id',
-  default_order_by: 'personId'  // Use the aliased name
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    aliases,
+    id_mapping: 'id',
+    default_order_by: 'personId', // Use the aliased name
+  })
+);
 ```
 
 ## Integration with Other Features
@@ -205,14 +215,17 @@ When using `allow_filtering_on`, `block_filtering_on`, or similar field restrict
 const aliases = {
   name: 'person_name',
   age: 'person_age',
-  email: 'person_email'
+  email: 'person_email',
 };
 
-app.use('/persons', list(Person, {
-  aliases,
-  allow_filtering_on: ['name', 'age'],  // Use external names
-  block_filtering_on: ['email']          // Use external names
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    aliases,
+    allow_filtering_on: ['name', 'age'], // Use external names
+    block_filtering_on: ['email'], // Use external names
+  })
+);
 ```
 
 ### With Ordering Options
@@ -220,11 +233,14 @@ app.use('/persons', list(Person, {
 Similarly, `allow_ordering_on`, `block_ordering_on`, and `default_order_by` use external names:
 
 ```javascript
-app.use('/persons', list(Person, {
-  aliases,
-  allow_ordering_on: ['name', 'age'],  // Use external names
-  default_order_by: 'name'              // Use external name
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    aliases,
+    allow_ordering_on: ['name', 'age'], // Use external names
+    default_order_by: 'name', // Use external name
+  })
+);
 ```
 
 ### With Field Control Options
@@ -232,15 +248,18 @@ app.use('/persons', list(Person, {
 `allowed_fields` and `blocked_fields` in create, update, and patch operations use external names:
 
 ```javascript
-app.use('/persons', create(Person, {
-  aliases: {
-    name: 'person_name',
-    age: 'person_age',
-    email: 'person_email'
-  },
-  allowed_fields: ['name', 'age'],  // Use external names
-  blocked_fields: ['email']          // Use external names
-}));
+app.use(
+  '/persons',
+  create(Person, {
+    aliases: {
+      name: 'person_name',
+      age: 'person_age',
+      email: 'person_email',
+    },
+    allowed_fields: ['name', 'age'], // Use external names
+    blocked_fields: ['email'], // Use external names
+  })
+);
 ```
 
 ### With Flattening
@@ -249,22 +268,26 @@ Field aliases work alongside flattening without interference. Each feature handl
 
 ```javascript
 const aliases = {
-  name: 'person_name'
+  name: 'person_name',
 };
 
 const flattening = {
   model: Address,
   as: 'Address',
-  attributes: [['city', 'address_city']]
+  attributes: [['city', 'address_city']],
 };
 
-app.use('/persons', list(Person, {
-  aliases,
-  flattening
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    aliases,
+    flattening,
+  })
+);
 ```
 
 Response includes both aliased fields and flattened fields:
+
 ```json
 {
   "success": true,
@@ -283,17 +306,21 @@ Response includes both aliased fields and flattened fields:
 ### List Operation
 
 ```javascript
-app.use('/persons', list(Person, {
-  aliases: {
-    name: 'person_name',
-    age: 'person_age'
-  }
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    aliases: {
+      name: 'person_name',
+      age: 'person_age',
+    },
+  })
+);
 
 // GET /persons?name=John&age:gte=25&api:order_by=age
 ```
 
 Response:
+
 ```json
 {
   "success": true,
@@ -308,16 +335,20 @@ Response:
 ### Search Operation
 
 ```javascript
-app.use('/persons', search(Person, {
-  aliases: {
-    name: 'person_name',
-    age: 'person_age'
-  },
-  path: '/'
-}));
+app.use(
+  '/persons',
+  search(Person, {
+    aliases: {
+      name: 'person_name',
+      age: 'person_age',
+    },
+    path: '/',
+  })
+);
 ```
 
 Request:
+
 ```http
 POST /persons
 Content-Type: application/json
@@ -332,18 +363,22 @@ Content-Type: application/json
 ### Single Operation
 
 ```javascript
-app.use('/persons', single(Person, {
-  aliases: {
-    name: 'person_name',
-    age: 'person_age',
-    email: 'person_email'
-  }
-}));
+app.use(
+  '/persons',
+  single(Person, {
+    aliases: {
+      name: 'person_name',
+      age: 'person_age',
+      email: 'person_email',
+    },
+  })
+);
 
 // GET /persons/1
 ```
 
 Response:
+
 ```json
 {
   "success": true,
@@ -359,16 +394,20 @@ Response:
 ### Create Operation
 
 ```javascript
-app.use('/persons', create(Person, {
-  aliases: {
-    name: 'person_name',
-    age: 'person_age',
-    email: 'person_email'
-  }
-}));
+app.use(
+  '/persons',
+  create(Person, {
+    aliases: {
+      name: 'person_name',
+      age: 'person_age',
+      email: 'person_email',
+    },
+  })
+);
 ```
 
 Request:
+
 ```http
 POST /persons
 Content-Type: application/json
@@ -385,15 +424,19 @@ The data is automatically mapped to internal column names before saving.
 ### Patch Operation
 
 ```javascript
-app.use('/persons', patch(Person, {
-  aliases: {
-    name: 'person_name',
-    age: 'person_age'
-  }
-}));
+app.use(
+  '/persons',
+  patch(Person, {
+    aliases: {
+      name: 'person_name',
+      age: 'person_age',
+    },
+  })
+);
 ```
 
 Request:
+
 ```http
 PATCH /persons/1
 Content-Type: application/json
@@ -406,16 +449,20 @@ Content-Type: application/json
 ### Bulk Create with Aliases
 
 ```javascript
-app.use('/persons', create(Person, {
-  aliases: {
-    name: 'person_name',
-    age: 'person_age'
-  },
-  allow_bulk_create: true
-}));
+app.use(
+  '/persons',
+  create(Person, {
+    aliases: {
+      name: 'person_name',
+      age: 'person_age',
+    },
+    allow_bulk_create: true,
+  })
+);
 ```
 
 Request:
+
 ```http
 POST /persons
 Content-Type: application/json
@@ -436,7 +483,7 @@ Apply the same aliases across all operations for a resource:
 const personAliases = {
   name: 'person_name',
   age: 'person_age',
-  email: 'person_email'
+  email: 'person_email',
 };
 
 app.use('/persons', list(Person, { aliases: personAliases }));
@@ -452,6 +499,7 @@ When using aliases, document the external field names in your API documentation,
 ### 3. Use External Names in Configuration
 
 Always use external (aliased) names when configuring:
+
 - `allow_filtering_on` / `block_filtering_on`
 - `allow_ordering_on` / `block_ordering_on`
 - `allowed_fields` / `blocked_fields`
@@ -464,7 +512,7 @@ Fields without aliases are passed through unchanged. You don't need to alias eve
 ```javascript
 // Only 'name' is aliased; 'active' uses its column name directly
 const aliases = {
-  name: 'person_name'
+  name: 'person_name',
 };
 
 // Both work:

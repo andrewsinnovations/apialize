@@ -32,7 +32,11 @@ async function buildAppAndModel({
         price: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
         status: { type: DataTypes.STRING(20), allowNull: true },
         score: { type: DataTypes.INTEGER, allowNull: true },
-        active: { type: DataTypes.BOOLEAN, allowNull: true, defaultValue: true },
+        active: {
+          type: DataTypes.BOOLEAN,
+          allowNull: true,
+          defaultValue: true,
+        },
         password: { type: DataTypes.STRING(100), allowNull: true },
         secret_key: { type: DataTypes.STRING(100), allowNull: true },
         created_at: {
@@ -415,9 +419,11 @@ describe('Documentation Examples: search.md', () => {
       );
 
       // Filter using external alias name
-      const res = await request(app).post('/items').send({
-        filtering: { name: 'Widget' },
-      });
+      const res = await request(app)
+        .post('/items')
+        .send({
+          filtering: { name: 'Widget' },
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
@@ -467,9 +473,11 @@ describe('Documentation Examples: search.md', () => {
         })
       );
 
-      const res = await request(app).post('/items').send({
-        filtering: { price: { gte: 100 } },
-      });
+      const res = await request(app)
+        .post('/items')
+        .send({
+          filtering: { price: { gte: 100 } },
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
@@ -516,9 +524,11 @@ describe('Documentation Examples: search.md', () => {
         })
       );
 
-      const res = await request(app).post('/items').send({
-        ordering: [{ order_by: 'name', direction: 'ASC' }],
-      });
+      const res = await request(app)
+        .post('/items')
+        .send({
+          ordering: [{ order_by: 'name', direction: 'ASC' }],
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
@@ -647,9 +657,24 @@ describe('Documentation Examples: search.md', () => {
       const { Item, app } = ctx;
 
       await seed(Item, [
-        { name: 'Budget Display', category: 'electronics', price: 50.0, score: 1 },
-        { name: 'Mid Display', category: 'electronics', price: 250.0, score: 5 },
-        { name: 'Pro Display', category: 'electronics', price: 999.0, score: 10 },
+        {
+          name: 'Budget Display',
+          category: 'electronics',
+          price: 50.0,
+          score: 1,
+        },
+        {
+          name: 'Mid Display',
+          category: 'electronics',
+          price: 250.0,
+          score: 5,
+        },
+        {
+          name: 'Pro Display',
+          category: 'electronics',
+          price: 999.0,
+          score: 10,
+        },
         { name: 'Desk', category: 'furniture', price: 80.0, score: 3 },
       ]);
 
@@ -814,7 +839,10 @@ describe('Documentation Examples: search.md', () => {
       const lteRes = await request(app)
         .post('/items/search')
         .send({ filtering: { price: { lte: 100 } } });
-      expect(lteRes.body.data.map((d) => d.name).sort()).toEqual(['Cheap', 'Mid']);
+      expect(lteRes.body.data.map((d) => d.name).sort()).toEqual([
+        'Cheap',
+        'Mid',
+      ]);
 
       // lt
       const ltRes = await request(app)
@@ -893,9 +921,9 @@ describe('Documentation Examples: search.md', () => {
       // Note: SQLite's LIKE is case-insensitive, so both Phone matches appear
       // In production databases like PostgreSQL, this would be case-sensitive
       expect(containsRes.body.data.length).toBeGreaterThanOrEqual(1);
-      expect(
-        containsRes.body.data.some((d) => d.name.includes('Phone'))
-      ).toBe(true);
+      expect(containsRes.body.data.some((d) => d.name.includes('Phone'))).toBe(
+        true
+      );
     });
 
     // Documentation: icontains (case-insensitive)
@@ -1045,12 +1073,18 @@ describe('Documentation Examples: search.md', () => {
   describe('Filtering on Included Models', () => {
     // Documentation: Filter on included models using dot notation
     test('filter on included model fields using dot notation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', { logging: false });
+      const sequelizeInstance = new Sequelize('sqlite::memory:', {
+        logging: false,
+      });
 
       const Label = sequelizeInstance.define(
         'Label',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'doc_labels', timestamps: false }
@@ -1059,7 +1093,11 @@ describe('Documentation Examples: search.md', () => {
       const Artist = sequelizeInstance.define(
         'Artist',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           label_id: { type: DataTypes.INTEGER, allowNull: false },
         },
@@ -1069,7 +1107,11 @@ describe('Documentation Examples: search.md', () => {
       const Album = sequelizeInstance.define(
         'Album',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           title: { type: DataTypes.STRING(100), allowNull: false },
           artist_id: { type: DataTypes.INTEGER, allowNull: false },
         },
@@ -1316,9 +1358,17 @@ describe('Documentation Examples: search.md', () => {
 
       const now = new Date();
       await seed(Item, [
-        { name: 'Old A', category: 'A', created_at: new Date(now.getTime() - 2000) },
+        {
+          name: 'Old A',
+          category: 'A',
+          created_at: new Date(now.getTime() - 2000),
+        },
         { name: 'New A', category: 'A', created_at: new Date(now.getTime()) },
-        { name: 'B Item', category: 'B', created_at: new Date(now.getTime() - 1000) },
+        {
+          name: 'B Item',
+          category: 'B',
+          created_at: new Date(now.getTime() - 1000),
+        },
       ]);
 
       const res = await request(app).post('/items/search').send({});
@@ -1380,7 +1430,12 @@ describe('Documentation Examples: search.md', () => {
 
       await seed(Item, [
         { name: 'Budget Phone', category: 'electronics', price: 50, score: 5 },
-        { name: 'Premium Phone', category: 'electronics', price: 150, score: 7 },
+        {
+          name: 'Premium Phone',
+          category: 'electronics',
+          price: 150,
+          score: 7,
+        },
         { name: 'Basic Laptop', category: 'electronics', price: 80, score: 6 },
         { name: 'Desk', category: 'furniture', price: 200, score: 8 },
       ]);

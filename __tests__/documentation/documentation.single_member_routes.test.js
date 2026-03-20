@@ -24,8 +24,16 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-          external_id: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(64),
+            allowNull: false,
+            unique: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           email: { type: DataTypes.STRING(100), allowNull: false },
           password: { type: DataTypes.STRING(100), allowNull: false },
@@ -35,12 +43,19 @@ describe('Documentation: single_member_routes.md examples', () => {
       const Department = sequelize.define(
         'Department',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'departments', timestamps: false }
       );
-      User.belongsTo(Department, { foreignKey: 'department_id', as: 'department' });
+      User.belongsTo(Department, {
+        foreignKey: 'department_id',
+        as: 'department',
+      });
 
       await sequelize.sync({ force: true });
       const dept = await Department.create({ name: 'Engineering' });
@@ -99,7 +114,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -136,7 +155,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -184,7 +207,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -219,7 +246,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           viewed_at: { type: DataTypes.DATE, allowNull: true },
         },
@@ -258,7 +289,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -295,7 +330,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           settings: { type: DataTypes.STRING(255), allowNull: true },
           archived: { type: DataTypes.BOOLEAN, defaultValue: false },
@@ -361,17 +400,23 @@ describe('Documentation: single_member_routes.md examples', () => {
       expect(getRes.body).toEqual({ name: 'Alice' });
 
       // POST
-      const postRes = await request(app).post('/users/1/action').send({ action: 'test' });
+      const postRes = await request(app)
+        .post('/users/1/action')
+        .send({ action: 'test' });
       expect(postRes.status).toBe(200);
       expect(postRes.body).toEqual({ success: true, action: 'test' });
 
       // PUT
-      const putRes = await request(app).put('/users/1/replace-settings').send({ key: 'value' });
+      const putRes = await request(app)
+        .put('/users/1/replace-settings')
+        .send({ key: 'value' });
       expect(putRes.status).toBe(200);
       expect(putRes.body).toEqual({ success: true });
 
       // PATCH
-      const patchRes = await request(app).patch('/users/1/update-settings').send({});
+      const patchRes = await request(app)
+        .patch('/users/1/update-settings')
+        .send({});
       expect(patchRes.status).toBe(200);
 
       // DELETE
@@ -391,7 +436,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -430,7 +479,9 @@ describe('Documentation: single_member_routes.md examples', () => {
       expect(res1.status).toBe(401);
 
       // With auth header - should succeed
-      const res2 = await request(app).get('/users/1/profile').set('x-auth', 'token');
+      const res2 = await request(app)
+        .get('/users/1/profile')
+        .set('x-auth', 'token');
       expect(res2.status).toBe(200);
     });
   });
@@ -441,7 +492,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -505,7 +560,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -513,7 +572,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -578,7 +641,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -605,7 +672,9 @@ describe('Documentation: single_member_routes.md examples', () => {
         })
       );
 
-      const res = await request(app).patch('/users/1/rename').send({ newName: 'Bob' });
+      const res = await request(app)
+        .patch('/users/1/rename')
+        .send({ newName: 'Bob' });
       expect(res.status).toBe(200);
       expect(res.body.newName).toBe('Bob');
 
@@ -621,14 +690,21 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           avatar_url: { type: DataTypes.STRING(255), allowNull: true },
         },
         { tableName: 'users', timestamps: true }
       );
       await sequelize.sync({ force: true });
-      await User.create({ name: 'Alice', avatar_url: 'http://example.com/avatar.png' });
+      await User.create({
+        name: 'Alice',
+        avatar_url: 'http://example.com/avatar.png',
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -671,7 +747,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -679,7 +759,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const Post = sequelize.define(
         'Post',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -688,7 +772,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const Comment = sequelize.define(
         'Comment',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           text: { type: DataTypes.STRING(255), allowNull: false },
         },
@@ -715,8 +803,12 @@ describe('Documentation: single_member_routes.md examples', () => {
               async handler(req) {
                 const userId = req.apialize.record.id;
                 // Access models via sequelize instance
-                const postCount = await Post.count({ where: { user_id: userId } });
-                const commentCount = await Comment.count({ where: { user_id: userId } });
+                const postCount = await Post.count({
+                  where: { user_id: userId },
+                });
+                const commentCount = await Comment.count({
+                  where: { user_id: userId },
+                });
 
                 return {
                   success: true,
@@ -747,7 +839,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -786,7 +882,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -822,12 +922,16 @@ describe('Documentation: single_member_routes.md examples', () => {
       );
 
       // Success case
-      const res1 = await request(app).post('/users/1/risky-action').send({ fail: false });
+      const res1 = await request(app)
+        .post('/users/1/risky-action')
+        .send({ fail: false });
       expect(res1.status).toBe(200);
       expect(res1.body.success).toBe(true);
 
       // Error case
-      const res2 = await request(app).post('/users/1/risky-action').send({ fail: true });
+      const res2 = await request(app)
+        .post('/users/1/risky-action')
+        .send({ fail: true });
       expect(res2.status).toBe(400);
       expect(res2.body.success).toBe(false);
       expect(res2.body.error).toBe('Something went wrong');
@@ -840,7 +944,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           deleted_at: { type: DataTypes.DATE, allowNull: true },
           deleted_by: { type: DataTypes.INTEGER, allowNull: true },
@@ -894,7 +1002,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           email_settings: { type: DataTypes.STRING(255), allowNull: true },
         },
@@ -936,7 +1048,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -944,10 +1060,18 @@ describe('Documentation: single_member_routes.md examples', () => {
       const ActivityLog = sequelize.define(
         'ActivityLog',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           action: { type: DataTypes.STRING(100), allowNull: false },
-          created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
+          created_at: {
+            type: DataTypes.DATE,
+            allowNull: false,
+            defaultValue: DataTypes.NOW,
+          },
         },
         { tableName: 'activity_logs', timestamps: false }
       );
@@ -1001,7 +1125,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -1026,7 +1154,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -1040,7 +1172,9 @@ describe('Documentation: single_member_routes.md examples', () => {
         app.use(
           '/users',
           single(User, {
-            member_routes: [{ path: 'test', method: 'OPTIONS', handler: () => {} }],
+            member_routes: [
+              { path: 'test', method: 'OPTIONS', handler: () => {} },
+            ],
           })
         );
       }).toThrow();
@@ -1051,7 +1185,11 @@ describe('Documentation: single_member_routes.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }

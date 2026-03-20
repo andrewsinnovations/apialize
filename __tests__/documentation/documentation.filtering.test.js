@@ -19,14 +19,26 @@ async function buildAppAndModel(listOptions = {}, searchOptions = {}) {
       name: { type: DataTypes.STRING(100), allowNull: false },
       description: { type: DataTypes.STRING(500), allowNull: true },
       category: { type: DataTypes.STRING(50), allowNull: true },
-      status: { type: DataTypes.STRING(50), allowNull: true, defaultValue: 'active' },
+      status: {
+        type: DataTypes.STRING(50),
+        allowNull: true,
+        defaultValue: 'active',
+      },
       type: { type: DataTypes.STRING(50), allowNull: true },
       price: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
       password: { type: DataTypes.STRING, allowNull: true },
       secret_key: { type: DataTypes.STRING, allowNull: true },
       internal_id: { type: DataTypes.STRING, allowNull: true },
-      is_active: { type: DataTypes.BOOLEAN, allowNull: true, defaultValue: false },
-      is_featured: { type: DataTypes.BOOLEAN, allowNull: true, defaultValue: false },
+      is_active: {
+        type: DataTypes.BOOLEAN,
+        allowNull: true,
+        defaultValue: false,
+      },
+      is_featured: {
+        type: DataTypes.BOOLEAN,
+        allowNull: true,
+        defaultValue: false,
+      },
       created_at: { type: DataTypes.DATE, allowNull: true },
       updated_at: { type: DataTypes.DATE, allowNull: true },
     },
@@ -83,7 +95,9 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?category=electronics');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.category === 'electronics')).toBe(true);
+      expect(res.body.data.every((d) => d.category === 'electronics')).toBe(
+        true
+      );
     });
 
     // Documentation: GET /items?status=active&type=product
@@ -170,10 +184,16 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Chair', category: 'furniture', price: 150 },
       ]);
 
-      const res = await request(app).get('/items?category:in=electronics,books,toys');
+      const res = await request(app).get(
+        '/items?category:in=electronics,books,toys'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
-      expect(res.body.data.every((d) => ['electronics', 'books', 'toys'].includes(d.category))).toBe(true);
+      expect(
+        res.body.data.every((d) =>
+          ['electronics', 'books', 'toys'].includes(d.category)
+        )
+      ).toBe(true);
     });
 
     // Documentation: GET /items?status:neq=deleted
@@ -209,7 +229,9 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Chair', category: 'furniture', price: 200 },
       ]);
 
-      const res = await request(app).get('/items?category=electronics&price:gte=100&price:lte=500');
+      const res = await request(app).get(
+        '/items?category=electronics&price:gte=100&price:lte=500'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
       expect(names(res).sort()).toEqual(['Budget Phone', 'Mid Phone']);
@@ -224,8 +246,18 @@ describe('Documentation Examples: filtering.md', () => {
       const { Item, app } = ctx;
 
       await seed(Item, [
-        { name: 'Item1', category: 'electronics', status: 'active', price: 100 },
-        { name: 'Item2', category: 'electronics', status: 'inactive', price: 200 },
+        {
+          name: 'Item1',
+          category: 'electronics',
+          status: 'active',
+          price: 100,
+        },
+        {
+          name: 'Item2',
+          category: 'electronics',
+          status: 'inactive',
+          price: 200,
+        },
         { name: 'Item3', category: 'home', status: 'active', price: 150 },
       ]);
 
@@ -314,8 +346,20 @@ describe('Documentation Examples: filtering.md', () => {
       const { Item, app } = ctx;
 
       await seed(Item, [
-        { name: 'Item1', category: 'A', status: 'active', price: 100, secret_key: 'secret1' },
-        { name: 'Item2', category: 'B', status: 'inactive', price: 200, secret_key: 'secret2' },
+        {
+          name: 'Item1',
+          category: 'A',
+          status: 'active',
+          price: 100,
+          secret_key: 'secret1',
+        },
+        {
+          name: 'Item2',
+          category: 'B',
+          status: 'inactive',
+          price: 200,
+          secret_key: 'secret2',
+        },
       ]);
 
       // Allowed: category is in whitelist
@@ -442,13 +486,27 @@ describe('Documentation Examples: filtering.md', () => {
       const { Item, app } = ctx;
 
       await seed(Item, [
-        { name: 'Gaming Laptop Pro', description: 'A powerful gaming machine', price: 1500 },
+        {
+          name: 'Gaming Laptop Pro',
+          description: 'A powerful gaming machine',
+          price: 1500,
+        },
         { name: 'Office Laptop', description: 'Perfect for work', price: 800 },
-        { name: 'Gaming Desktop', description: 'Ultimate gaming experience', price: 2000 },
-        { name: 'Budget Laptop', description: 'Gaming on a budget', price: 500 },
+        {
+          name: 'Gaming Desktop',
+          description: 'Ultimate gaming experience',
+          price: 2000,
+        },
+        {
+          name: 'Budget Laptop',
+          description: 'Gaming on a budget',
+          price: 500,
+        },
       ]);
 
-      const res = await request(app).get('/items?name:icontains=laptop&description:icontains=gaming');
+      const res = await request(app).get(
+        '/items?name:icontains=laptop&description:icontains=gaming'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
       expect(names(res).sort()).toEqual(['Budget Laptop', 'Gaming Laptop Pro']);
@@ -461,10 +519,22 @@ describe('Documentation Examples: filtering.md', () => {
       const { Item, app } = ctx;
 
       await seed(Item, [
-        { name: 'Gaming Laptop Pro', description: 'A powerful gaming machine', price: 1500 },
+        {
+          name: 'Gaming Laptop Pro',
+          description: 'A powerful gaming machine',
+          price: 1500,
+        },
         { name: 'Office Laptop', description: 'Perfect for work', price: 800 },
-        { name: 'Gaming Desktop', description: 'Ultimate gaming experience', price: 2000 },
-        { name: 'Budget Laptop', description: 'Gaming on a budget', price: 500 },
+        {
+          name: 'Gaming Desktop',
+          description: 'Ultimate gaming experience',
+          price: 2000,
+        },
+        {
+          name: 'Budget Laptop',
+          description: 'Gaming on a budget',
+          price: 500,
+        },
       ]);
 
       const res = await request(app)
@@ -496,10 +566,16 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Desk', category: 'furniture', price: 300 },
       ]);
 
-      const res = await request(app).get('/items?category:in=electronics,computers,accessories');
+      const res = await request(app).get(
+        '/items?category:in=electronics,computers,accessories'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
-      expect(res.body.data.every((d) => ['electronics', 'computers', 'accessories'].includes(d.category))).toBe(true);
+      expect(
+        res.body.data.every((d) =>
+          ['electronics', 'computers', 'accessories'].includes(d.category)
+        )
+      ).toBe(true);
     });
 
     // Documentation: Search category selection
@@ -525,7 +601,11 @@ describe('Documentation Examples: filtering.md', () => {
         });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
-      expect(res.body.data.every((d) => ['electronics', 'computers', 'accessories'].includes(d.category))).toBe(true);
+      expect(
+        res.body.data.every((d) =>
+          ['electronics', 'computers', 'accessories'].includes(d.category)
+        )
+      ).toBe(true);
     });
   });
 
@@ -542,7 +622,9 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Feb Item', category: 'A', created_at: new Date('2025-02-15') },
       ]);
 
-      const res = await request(app).get('/items?created_at:gte=2025-01-01&created_at:lt=2025-02-01');
+      const res = await request(app).get(
+        '/items?created_at:gte=2025-01-01&created_at:lt=2025-02-01'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].name).toBe('Jan Item');
@@ -725,7 +807,9 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Chair', category: 'furniture' },
       ]);
 
-      const res = await request(app).get('/items?category:not_in=electronics,books');
+      const res = await request(app).get(
+        '/items?category:not_in=electronics,books'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].category).toBe('furniture');
@@ -801,7 +885,9 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { category: { not_in: ['electronics', 'books'] } } });
+        .send({
+          filtering: { category: { not_in: ['electronics', 'books'] } },
+        });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].category).toBe('furniture');
@@ -822,7 +908,9 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?name:ieq=laptop');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.name.toLowerCase() === 'laptop')).toBe(true);
+      expect(
+        res.body.data.every((d) => d.name.toLowerCase() === 'laptop')
+      ).toBe(true);
     });
 
     test('search: ieq operator for case-insensitive equality', async () => {
@@ -841,7 +929,9 @@ describe('Documentation Examples: filtering.md', () => {
         .send({ filtering: { name: { ieq: 'laptop' } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.name.toLowerCase() === 'laptop')).toBe(true);
+      expect(
+        res.body.data.every((d) => d.name.toLowerCase() === 'laptop')
+      ).toBe(true);
     });
 
     // Documentation: contains (case-sensitive)
@@ -1070,12 +1160,18 @@ describe('Documentation Examples: filtering.md', () => {
   describe('Filtering on Related Models', () => {
     // Documentation: GET /items?Category.name=Electronics
     test('list: filtering on related model using dot notation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', { logging: false });
+      const sequelizeInstance = new Sequelize('sqlite::memory:', {
+        logging: false,
+      });
 
       const Category = sequelizeInstance.define(
         'Category',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING },
         },
         { tableName: 'doc_filt_categories', timestamps: false }
@@ -1084,7 +1180,11 @@ describe('Documentation Examples: filtering.md', () => {
       const Item = sequelizeInstance.define(
         'Item',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING },
           category_id: { type: DataTypes.INTEGER },
         },
@@ -1117,17 +1217,25 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?Category.name=Electronics');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.Category.name === 'Electronics')).toBe(true);
+      expect(
+        res.body.data.every((d) => d.Category.name === 'Electronics')
+      ).toBe(true);
     });
 
     // Documentation: GET /items?Owner.email:icontains=@company.com
     test('list: filtering on related model with operator using dot notation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', { logging: false });
+      const sequelizeInstance = new Sequelize('sqlite::memory:', {
+        logging: false,
+      });
 
       const Owner = sequelizeInstance.define(
         'Owner',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING },
           email: { type: DataTypes.STRING },
         },
@@ -1137,7 +1245,11 @@ describe('Documentation Examples: filtering.md', () => {
       const Item = sequelizeInstance.define(
         'Item',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING },
           owner_id: { type: DataTypes.INTEGER },
         },
@@ -1150,11 +1262,20 @@ describe('Documentation Examples: filtering.md', () => {
       await sequelizeInstance.sync({ force: true });
       sequelize = sequelizeInstance;
 
-      const companyOwner = await Owner.create({ name: 'Alice', email: 'alice@company.com' });
-      const personalOwner = await Owner.create({ name: 'Bob', email: 'bob@personal.org' });
+      const companyOwner = await Owner.create({
+        name: 'Alice',
+        email: 'alice@company.com',
+      });
+      const personalOwner = await Owner.create({
+        name: 'Bob',
+        email: 'bob@personal.org',
+      });
       await Item.create({ name: 'Company Laptop', owner_id: companyOwner.id });
       await Item.create({ name: 'Company Phone', owner_id: companyOwner.id });
-      await Item.create({ name: 'Personal Tablet', owner_id: personalOwner.id });
+      await Item.create({
+        name: 'Personal Tablet',
+        owner_id: personalOwner.id,
+      });
 
       const app = express();
       app.use(express.json());
@@ -1167,10 +1288,14 @@ describe('Documentation Examples: filtering.md', () => {
         )
       );
 
-      const res = await request(app).get('/items?Owner.email:icontains=@company.com');
+      const res = await request(app).get(
+        '/items?Owner.email:icontains=@company.com'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.Owner.email.includes('@company.com'))).toBe(true);
+      expect(
+        res.body.data.every((d) => d.Owner.email.includes('@company.com'))
+      ).toBe(true);
     });
   });
 });

@@ -371,7 +371,10 @@ describe('list operation: comprehensive options coverage', () => {
 
   test('listing by external id uses external_id as id and supports filtering', async () => {
     const ctx = await buildAppAndModel({
-      listOptions: { default_order_by: 'external_id', meta_show_ordering: true },
+      listOptions: {
+        default_order_by: 'external_id',
+        meta_show_ordering: true,
+      },
       // Alias external_id to id so clients consume uuid as the id field
       modelOptions: {
         attributes: [['external_id', 'id'], 'name', 'category', 'score'],

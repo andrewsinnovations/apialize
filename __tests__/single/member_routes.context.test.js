@@ -115,9 +115,7 @@ describe('member_routes - context parameter', () => {
               return {
                 success: true,
                 hasModels: !!context.models,
-                modelNames: context.models
-                  ? Object.keys(context.models)
-                  : [],
+                modelNames: context.models ? Object.keys(context.models) : [],
               };
             },
           },

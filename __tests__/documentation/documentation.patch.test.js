@@ -27,7 +27,11 @@ async function buildAppAndModel({
       'Item',
       {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-        external_id: { type: DataTypes.STRING(64), allowNull: true, unique: true },
+        external_id: {
+          type: DataTypes.STRING(64),
+          allowNull: true,
+          unique: true,
+        },
         name: { type: DataTypes.STRING(100), allowNull: false },
         category: { type: DataTypes.STRING(50), allowNull: true },
         description: { type: DataTypes.TEXT, allowNull: true },
@@ -57,7 +61,13 @@ async function buildAppAndModel({
   const app = express();
   app.use(bodyParser.json());
   app.use('/items', create(Item, createOptions));
-  app.use('/items', single(Item, { id_mapping: patchOptions.id_mapping || 'id', ...singleOptions }));
+  app.use(
+    '/items',
+    single(Item, {
+      id_mapping: patchOptions.id_mapping || 'id',
+      ...singleOptions,
+    })
+  );
   app.use('/items', patch(Item, patchOptions, modelOptions));
 
   return { sequelize, Item, app };
@@ -149,16 +159,14 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 50.0 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({
-          name: 'Updated Product',
-          category: 'updated',
-          description: 'New description',
-          price: 99.99,
-          cost: 40.0,
-          internal_notes: 'Updated notes',
-        });
+      const res = await request(app).patch(`/items/${item.id}`).send({
+        name: 'Updated Product',
+        category: 'updated',
+        description: 'New description',
+        price: 99.99,
+        cost: 40.0,
+        internal_notes: 'Updated notes',
+      });
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -195,7 +203,9 @@ describe('Documentation Examples: patch.md', () => {
     // Documentation: blocked_fields blacklist
     test('blocked_fields prevents specific fields from being updated', async () => {
       const ctx = await buildAppAndModel({
-        patchOptions: { blocked_fields: ['cost', 'internal_notes', 'created_by'] },
+        patchOptions: {
+          blocked_fields: ['cost', 'internal_notes', 'created_by'],
+        },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -250,11 +260,17 @@ describe('Documentation Examples: patch.md', () => {
     // Note: Sequelize's model.update still validates by default, so to fully skip
     // validation you also need modelOptions: { validate: false }
     test('validate: false skips model validation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', { logging: false });
+      const sequelizeInstance = new Sequelize('sqlite::memory:', {
+        logging: false,
+      });
       const ValidatedItem = sequelizeInstance.define(
         'ValidatedItem',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: {
             type: DataTypes.STRING(100),
             allowNull: false,
@@ -272,14 +288,20 @@ describe('Documentation Examples: patch.md', () => {
       sequelize = sequelizeInstance;
 
       // Create initial item
-      const item = await ValidatedItem.create({ name: 'Valid Name', price: 100 });
+      const item = await ValidatedItem.create({
+        name: 'Valid Name',
+        price: 100,
+      });
 
       const app = express();
       app.use(bodyParser.json());
       app.use('/items', single(ValidatedItem));
       // Both options validate: false AND modelOptions validate: false needed
       // to fully skip validation at both apialize and Sequelize layers
-      app.use('/items', patch(ValidatedItem, { validate: false }, { validate: false }));
+      app.use(
+        '/items',
+        patch(ValidatedItem, { validate: false }, { validate: false })
+      );
 
       // With validation disabled at both layers, invalid values are accepted
       const res = await request(app)
@@ -351,8 +373,14 @@ describe('Documentation Examples: patch.md', () => {
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
-      const user1Item = await seedItem(Item, { name: 'User 1 Item', user_id: 1 });
-      const user2Item = await seedItem(Item, { name: 'User 2 Item', user_id: 2 });
+      const user1Item = await seedItem(Item, {
+        name: 'User 1 Item',
+        user_id: 1,
+      });
+      const user2Item = await seedItem(Item, {
+        name: 'User 2 Item',
+        user_id: 2,
+      });
 
       // User 1's item can be updated
       const allowed = await request(app)
@@ -387,7 +415,10 @@ describe('Documentation Examples: patch.md', () => {
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
-      const item = await seedItem(Item, { name: 'Product', description: 'original' });
+      const item = await seedItem(Item, {
+        name: 'Product',
+        description: 'original',
+      });
 
       // Even though we send a different description, middleware overrides it
       const res = await request(app)
@@ -500,12 +531,24 @@ describe('Documentation Examples: patch.md', () => {
       const ctx = await buildAppAndModel({
         patchOptions: {
           pre: [
-            async () => { executionOrder.push('pre1'); return { step: 1 }; },
-            async () => { executionOrder.push('pre2'); return { step: 2 }; },
+            async () => {
+              executionOrder.push('pre1');
+              return { step: 1 };
+            },
+            async () => {
+              executionOrder.push('pre2');
+              return { step: 2 };
+            },
           ],
           post: [
-            async (ctx) => { executionOrder.push('post1'); ctx.payload.hook1 = true; },
-            async (ctx) => { executionOrder.push('post2'); ctx.payload.hook2 = true; },
+            async (ctx) => {
+              executionOrder.push('post1');
+              ctx.payload.hook1 = true;
+            },
+            async (ctx) => {
+              executionOrder.push('post2');
+              ctx.payload.hook2 = true;
+            },
           ],
         },
       });
@@ -536,7 +579,10 @@ describe('Documentation Examples: patch.md', () => {
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
-      const item = await seedItem(Item, { name: 'Original', category: 'electronics' });
+      const item = await seedItem(Item, {
+        name: 'Original',
+        category: 'electronics',
+      });
 
       // Client uses alias names
       const res = await request(app)
@@ -587,9 +633,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({});
+      const res = await request(app).patch(`/items/${item.id}`).send({});
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -602,9 +646,7 @@ describe('Documentation Examples: patch.md', () => {
       sequelize = ctx.sequelize;
       const { app } = ctx;
 
-      const res = await request(app)
-        .patch('/items/9999')
-        .send({});
+      const res = await request(app).patch('/items/9999').send({});
 
       expect(res.status).toBe(404);
     });
@@ -638,7 +680,11 @@ describe('Documentation Examples: patch.md', () => {
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
-      await seedItem(Item, { name: 'Product', external_id: 'uuid-abc-123', price: 100 });
+      await seedItem(Item, {
+        name: 'Product',
+        external_id: 'uuid-abc-123',
+        price: 100,
+      });
 
       const res = await request(app)
         .patch('/items/uuid-abc-123')
@@ -687,11 +733,17 @@ describe('Documentation Examples: patch.md', () => {
 
     // Documentation: Validation errors
     test('returns 400 for validation errors when validation enabled', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', { logging: false });
+      const sequelizeInstance = new Sequelize('sqlite::memory:', {
+        logging: false,
+      });
       const ValidatedItem = sequelizeInstance.define(
         'ValidatedItem',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: {
             type: DataTypes.STRING(100),
             allowNull: false,
@@ -708,7 +760,10 @@ describe('Documentation Examples: patch.md', () => {
       await sequelizeInstance.sync({ force: true });
       sequelize = sequelizeInstance;
 
-      const item = await ValidatedItem.create({ name: 'Valid Name', price: 100 });
+      const item = await ValidatedItem.create({
+        name: 'Valid Name',
+        price: 100,
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -753,7 +808,11 @@ describe('Documentation Examples: patch.md', () => {
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
-      await seedItem(Item, { name: 'Product', external_id: 'uuid-123', price: 100 });
+      await seedItem(Item, {
+        name: 'Product',
+        external_id: 'uuid-123',
+        price: 100,
+      });
 
       const res = await request(app)
         .patch('/items/uuid-123')
@@ -762,7 +821,9 @@ describe('Documentation Examples: patch.md', () => {
       expect(res.status).toBe(200);
 
       // external_id should not have changed
-      const updated = await Item.findOne({ where: { external_id: 'uuid-123' } });
+      const updated = await Item.findOne({
+        where: { external_id: 'uuid-123' },
+      });
       expect(updated).not.toBeNull();
       expect(updated.name).toBe('Updated');
     });
@@ -833,12 +894,18 @@ describe('Documentation Examples: patch.md', () => {
   describe('Relation ID Mapping', () => {
     // Documentation: relation_id_mapping for foreign key mapping
     test('relation_id_mapping maps external IDs to internal foreign keys', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', { logging: false });
+      const sequelizeInstance = new Sequelize('sqlite::memory:', {
+        logging: false,
+      });
 
       const Category = sequelizeInstance.define(
         'Category',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING },
           external_id: { type: DataTypes.STRING, unique: true },
         },
@@ -848,7 +915,11 @@ describe('Documentation Examples: patch.md', () => {
       const Product = sequelizeInstance.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING },
           price: { type: DataTypes.DECIMAL(10, 2) },
           category_id: { type: DataTypes.INTEGER },
@@ -862,16 +933,29 @@ describe('Documentation Examples: patch.md', () => {
       await sequelizeInstance.sync({ force: true });
       sequelize = sequelizeInstance;
 
-      const category1 = await Category.create({ name: 'Electronics', external_id: 'cat-001' });
-      const category2 = await Category.create({ name: 'Books', external_id: 'cat-002' });
-      const product = await Product.create({ name: 'Laptop', price: 999, category_id: category1.id });
+      const category1 = await Category.create({
+        name: 'Electronics',
+        external_id: 'cat-001',
+      });
+      const category2 = await Category.create({
+        name: 'Books',
+        external_id: 'cat-002',
+      });
+      const product = await Product.create({
+        name: 'Laptop',
+        price: 999,
+        category_id: category1.id,
+      });
 
       const app = express();
       app.use(express.json());
       app.use('/products', single(Product));
-      app.use('/products', patch(Product, {
-        relation_id_mapping: [{ model: Category, id_field: 'external_id' }],
-      }));
+      app.use(
+        '/products',
+        patch(Product, {
+          relation_id_mapping: [{ model: Category, id_field: 'external_id' }],
+        })
+      );
 
       // Update category using external ID
       const res = await request(app)

@@ -9,7 +9,15 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
-const { list, search, single, create, update, patch, destroy } = require('../../src');
+const {
+  list,
+  search,
+  single,
+  create,
+  update,
+  patch,
+  destroy,
+} = require('../../src');
 
 describe('Documentation Examples: context_helpers.md', () => {
   let sequelize;
@@ -116,11 +124,41 @@ describe('Documentation Examples: context_helpers.md', () => {
 
   async function seedItems(Item, items = null) {
     const defaultItems = [
-      { name: 'Laptop', category: 'electronics', price: 1200, status: 'active', tenant_id: 1 },
-      { name: 'Phone', category: 'electronics', price: 800, status: 'active', tenant_id: 1 },
-      { name: 'Book', category: 'books', price: 25, status: 'inactive', tenant_id: 1 },
-      { name: 'Tablet', category: 'electronics', price: 500, status: 'active', tenant_id: 2 },
-      { name: 'Desk', category: 'furniture', price: 300, status: 'active', tenant_id: 1 },
+      {
+        name: 'Laptop',
+        category: 'electronics',
+        price: 1200,
+        status: 'active',
+        tenant_id: 1,
+      },
+      {
+        name: 'Phone',
+        category: 'electronics',
+        price: 800,
+        status: 'active',
+        tenant_id: 1,
+      },
+      {
+        name: 'Book',
+        category: 'books',
+        price: 25,
+        status: 'inactive',
+        tenant_id: 1,
+      },
+      {
+        name: 'Tablet',
+        category: 'electronics',
+        price: 500,
+        status: 'active',
+        tenant_id: 2,
+      },
+      {
+        name: 'Desk',
+        category: 'furniture',
+        price: 300,
+        status: 'active',
+        tenant_id: 1,
+      },
     ];
     await Item.bulkCreate(items || defaultItems);
   }
@@ -142,7 +180,9 @@ describe('Documentation Examples: context_helpers.md', () => {
 
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
-        expect(res.body.data.every((item) => item.status === 'active')).toBe(true);
+        expect(res.body.data.every((item) => item.status === 'active')).toBe(
+          true
+        );
         expect(res.body.data).toHaveLength(4);
       });
 
@@ -162,7 +202,11 @@ describe('Documentation Examples: context_helpers.md', () => {
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
         expect(res.body.data).toHaveLength(2);
-        expect(res.body.data.every((item) => item.tenant_id === 1 && item.category === 'electronics')).toBe(true);
+        expect(
+          res.body.data.every(
+            (item) => item.tenant_id === 1 && item.category === 'electronics'
+          )
+        ).toBe(true);
       });
 
       test('Sequelize operators', async () => {
@@ -180,7 +224,9 @@ describe('Documentation Examples: context_helpers.md', () => {
 
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
-        expect(res.body.data.every((item) => parseFloat(item.price) >= 100)).toBe(true);
+        expect(
+          res.body.data.every((item) => parseFloat(item.price) >= 100)
+        ).toBe(true);
       });
 
       test('merging behavior - multiple calls merge conditions', async () => {
@@ -201,7 +247,11 @@ describe('Documentation Examples: context_helpers.md', () => {
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
         expect(res.body.data).toHaveLength(3); // Laptop, Phone, Desk
-        expect(res.body.data.every((item) => item.tenant_id === 1 && item.status === 'active')).toBe(true);
+        expect(
+          res.body.data.every(
+            (item) => item.tenant_id === 1 && item.status === 'active'
+          )
+        ).toBe(true);
       });
 
       test('merging behavior - duplicate keys are overwritten', async () => {
@@ -280,7 +330,11 @@ describe('Documentation Examples: context_helpers.md', () => {
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
         // Should have tenant_id=1 (not 2) and status=active
-        expect(res.body.data.every((item) => item.tenant_id === 1 && item.status === 'active')).toBe(true);
+        expect(
+          res.body.data.every(
+            (item) => item.tenant_id === 1 && item.status === 'active'
+          )
+        ).toBe(true);
         expect(res.body.data).toHaveLength(3);
       });
 
@@ -308,7 +362,9 @@ describe('Documentation Examples: context_helpers.md', () => {
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
         // Hook overrode the middleware default
-        expect(res.body.data.every((item) => item.status === 'inactive')).toBe(true);
+        expect(res.body.data.every((item) => item.status === 'inactive')).toBe(
+          true
+        );
       });
     });
 
@@ -358,7 +414,9 @@ describe('Documentation Examples: context_helpers.md', () => {
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
         // Only category filter remains
-        expect(res.body.data.every((item) => item.category === 'electronics')).toBe(true);
+        expect(
+          res.body.data.every((item) => item.category === 'electronics')
+        ).toBe(true);
       });
     });
 
@@ -423,7 +481,9 @@ describe('Documentation Examples: context_helpers.md', () => {
 
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
-        expect(res.body.data.every((item) => item.status === 'active')).toBe(true);
+        expect(res.body.data.every((item) => item.status === 'active')).toBe(
+          true
+        );
       });
 
       test('applies parameterized scope', async () => {
@@ -922,9 +982,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           })
         );
 
-        const res = await request(app)
-          .post('/items')
-          .send({ name: 'Item' });
+        const res = await request(app).post('/items').send({ name: 'Item' });
 
         expect(res.status).toBe(400);
       });
@@ -934,7 +992,8 @@ describe('Documentation Examples: context_helpers.md', () => {
   describe('Additional Properties', () => {
     describe('models', () => {
       test('access other models via context.models', async () => {
-        const { User, UserProfile, AuditLog, app } = await buildUserWithRelationsApp();
+        const { User, UserProfile, AuditLog, app } =
+          await buildUserWithRelationsApp();
 
         app.use(
           '/users',
@@ -959,7 +1018,9 @@ describe('Documentation Examples: context_helpers.md', () => {
           })
         );
 
-        const res = await request(app).post('/users').send({ name: 'New User' });
+        const res = await request(app)
+          .post('/users')
+          .send({ name: 'New User' });
 
         expect(res.status).toBe(201);
 

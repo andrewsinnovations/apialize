@@ -9,7 +9,15 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, search, single, create, update, patch, destroy } = require('../../src');
+const {
+  list,
+  search,
+  single,
+  create,
+  update,
+  patch,
+  destroy,
+} = require('../../src');
 
 describe('Documentation Examples: hooks.md', () => {
   let sequelize;
@@ -214,13 +222,16 @@ describe('Documentation Examples: hooks.md', () => {
           })
         );
 
-        await request(app).post('/items').send({ name: 'Test', category: 'test' });
+        await request(app)
+          .post('/items')
+          .send({ name: 'Test', category: 'test' });
 
         expect(capturedModel).toBe(Item);
       });
 
       test('context.models contains all Sequelize models', async () => {
-        const { User, UserProfile, Post, app } = await buildUserWithRelationsApp();
+        const { User, UserProfile, Post, app } =
+          await buildUserWithRelationsApp();
 
         let capturedModels = null;
 
@@ -257,7 +268,9 @@ describe('Documentation Examples: hooks.md', () => {
           })
         );
 
-        await request(app).post('/items').send({ name: 'Test', category: 'test' });
+        await request(app)
+          .post('/items')
+          .send({ name: 'Test', category: 'test' });
 
         expect(hasReq).toBe(true);
         expect(hasRes).toBe(true);
@@ -280,7 +293,9 @@ describe('Documentation Examples: hooks.md', () => {
           })
         );
 
-        await request(app).post('/items').send({ name: 'Test', category: 'test' });
+        await request(app)
+          .post('/items')
+          .send({ name: 'Test', category: 'test' });
 
         expect(capturedPreResult).toEqual({ startTime: 12345, custom: 'data' });
       });
@@ -322,7 +337,9 @@ describe('Documentation Examples: hooks.md', () => {
           })
         );
 
-        await request(app).post('/items').send({ name: 'Test', category: 'test' });
+        await request(app)
+          .post('/items')
+          .send({ name: 'Test', category: 'test' });
 
         expect(capturedIdMapping).toBe('id');
         expect(capturedIdMappingSnake).toBe('id');
@@ -372,7 +389,9 @@ describe('Documentation Examples: hooks.md', () => {
           })
         );
 
-        await request(app).post('/items').send({ name: 'Test', category: 'test' });
+        await request(app)
+          .post('/items')
+          .send({ name: 'Test', category: 'test' });
 
         expect(hasTransaction).toBe(true);
         expect(transactionHasCommit).toBe(true);
@@ -609,7 +628,9 @@ describe('Documentation Examples: hooks.md', () => {
         })
       );
 
-      await request(app).post('/items').send({ name: 'Test', category: 'test' });
+      await request(app)
+        .post('/items')
+        .send({ name: 'Test', category: 'test' });
 
       expect(executionOrder).toEqual(['pre1', 'pre2']);
       expect(capturedPreResult).toEqual({ step: 2, finalPre: true });
@@ -672,7 +693,9 @@ describe('Documentation Examples: hooks.md', () => {
         })
       );
 
-      await request(app).post('/items').send({ name: 'Test', category: 'test' });
+      await request(app)
+        .post('/items')
+        .send({ name: 'Test', category: 'test' });
 
       expect(executionOrder).toEqual(['pre1', 'pre2', 'post1', 'post2']);
     });
@@ -782,7 +805,11 @@ describe('Documentation Examples: hooks.md', () => {
         const Order = sequelize.define(
           'Order',
           {
-            id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+            id: {
+              type: DataTypes.INTEGER,
+              primaryKey: true,
+              autoIncrement: true,
+            },
             customer_email: { type: DataTypes.STRING(100), allowNull: false },
             total: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
           },
@@ -842,7 +869,9 @@ describe('Documentation Examples: hooks.md', () => {
           })
         );
 
-        const res = await request(app).post('/users').send({ name: 'New User' });
+        const res = await request(app)
+          .post('/users')
+          .send({ name: 'New User' });
 
         expect(res.status).toBe(201);
 
@@ -972,7 +1001,8 @@ describe('Documentation Examples: hooks.md', () => {
 
   describe('Accessing Related Models', () => {
     test('context.models provides access to all models', async () => {
-      const { User, UserProfile, Post, app } = await buildUserWithRelationsApp();
+      const { User, UserProfile, Post, app } =
+        await buildUserWithRelationsApp();
 
       let modelsAvailable = null;
 

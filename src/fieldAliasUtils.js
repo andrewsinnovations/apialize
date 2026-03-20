@@ -1,6 +1,6 @@
 /**
  * Utility functions for handling field aliases
- * 
+ *
  * Field aliases allow mapping external API field names to internal database column names.
  * For example: { "name": "person_name" } maps the external "name" to database column "person_name"
  */
@@ -140,19 +140,29 @@ function checkFieldAllowed(fieldName, allowedFields, blockedFields, aliases) {
 
   // Check blocked list first (takes precedence)
   if (Array.isArray(blockedFields)) {
-    if (blockedFields.includes(fieldName) || 
-        blockedFields.includes(internalName) || 
-        blockedFields.includes(externalName)) {
-      return { allowed: false, error: `Field '${sanitizeForError(fieldName)}' is not allowed` };
+    if (
+      blockedFields.includes(fieldName) ||
+      blockedFields.includes(internalName) ||
+      blockedFields.includes(externalName)
+    ) {
+      return {
+        allowed: false,
+        error: `Field '${sanitizeForError(fieldName)}' is not allowed`,
+      };
     }
   }
 
   // Check allowed list
   if (Array.isArray(allowedFields)) {
-    if (!allowedFields.includes(fieldName) && 
-        !allowedFields.includes(internalName) && 
-        !allowedFields.includes(externalName)) {
-      return { allowed: false, error: `Field '${sanitizeForError(fieldName)}' is not allowed` };
+    if (
+      !allowedFields.includes(fieldName) &&
+      !allowedFields.includes(internalName) &&
+      !allowedFields.includes(externalName)
+    ) {
+      return {
+        allowed: false,
+        error: `Field '${sanitizeForError(fieldName)}' is not allowed`,
+      };
     }
   }
 
@@ -185,4 +195,3 @@ module.exports = {
   checkFieldAllowed,
   validateFieldListWithAliases,
 };
-

@@ -1288,7 +1288,8 @@ async function reverseMapForeignKeysInBulk(
       const fkMapping = findForeignKeyMapping(key, model, relationIdMapping);
       if (!fkMapping) continue;
 
-      const modelKey = fkMapping.targetModel.name || fkMapping.targetModel.tableName;
+      const modelKey =
+        fkMapping.targetModel.name || fkMapping.targetModel.tableName;
       if (!lookups[modelKey]) {
         lookups[modelKey] = {
           targetModel: fkMapping.targetModel,

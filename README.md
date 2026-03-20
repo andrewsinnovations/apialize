@@ -15,7 +15,7 @@ Apialize creates production-ready REST API endpoints directly from your Sequeliz
 - **Easy Setup**: Transform models into API endpoints in a single line of code
 - **Flexible Configuration**: Customize behavior with dozens of options for filtering, pagination, field control, and more
 - **Granular Control**: Choose exactly which operations to expose for each resource
-- **Advanced Filtering**: Query by any field with support for operators and predicates  
+- **Advanced Filtering**: Query by any field with support for operators and predicates
 - **Relationship Handling**: Automatically include related models and manage foreign keys
 - **Custom ID Fields**: Use UUIDs or any field as resource identifiers
 - **Middleware Hooks**: Add authentication, validation, and transformation logic at any point
@@ -34,7 +34,7 @@ const sequelize = new Sequelize('sqlite::memory:');
 const User = sequelize.define('User', {
   id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
   name: { type: DataTypes.STRING, allowNull: false },
-  email: { type: DataTypes.STRING, allowNull: false }
+  email: { type: DataTypes.STRING, allowNull: false },
 });
 
 await sequelize.sync();
@@ -58,29 +58,37 @@ Each operation gives you precise control over your API endpoints!
 
 Apialize provides individual operation functions that give you precise control over which endpoints to expose.
 
-| Operation | HTTP Method & Endpoint | Description | Documentation |
-|-----------|----------------------|-------------|---------------|
-| **list** | `GET /resource` | List all records with filtering, sorting, and pagination | [List Documentation](./documentation/list.md) |
-| **single** | `GET /resource/:id` | Get a single record by ID | [Single Documentation](./documentation/single.md) |
-| **create** | `POST /resource` | Create a new record | [Create Documentation](./documentation/create.md) |
-| **update** | `PUT /resource/:id` | Replace a record (full update) | [Update Documentation](./documentation/update.md) |
-| **patch** | `PATCH /resource/:id` | Partially update a record | [Patch Documentation](./documentation/patch.md) |
-| **destroy** | `DELETE /resource/:id` | Delete a record | [Destroy Documentation](./documentation/destroy.md) |
-| **search** | `POST /resource/search` | Advanced search with complex filters | [Search Documentation](./documentation/search.md) |
+| Operation   | HTTP Method & Endpoint  | Description                                              | Documentation                                       |
+| ----------- | ----------------------- | -------------------------------------------------------- | --------------------------------------------------- |
+| **list**    | `GET /resource`         | List all records with filtering, sorting, and pagination | [List Documentation](./documentation/list.md)       |
+| **single**  | `GET /resource/:id`     | Get a single record by ID                                | [Single Documentation](./documentation/single.md)   |
+| **create**  | `POST /resource`        | Create a new record                                      | [Create Documentation](./documentation/create.md)   |
+| **update**  | `PUT /resource/:id`     | Replace a record (full update)                           | [Update Documentation](./documentation/update.md)   |
+| **patch**   | `PATCH /resource/:id`   | Partially update a record                                | [Patch Documentation](./documentation/patch.md)     |
+| **destroy** | `DELETE /resource/:id`  | Delete a record                                          | [Destroy Documentation](./documentation/destroy.md) |
+| **search**  | `POST /resource/search` | Advanced search with complex filters                     | [Search Documentation](./documentation/search.md)   |
 
 ### Using Individual Operations
 
 ```javascript
-const { list, single, create, update, patch, destroy, search } = require('apialize');
+const {
+  list,
+  single,
+  create,
+  update,
+  patch,
+  destroy,
+  search,
+} = require('apialize');
 
 // Mount only the operations you need
-app.use('/users', list(User));        // GET /users
-app.use('/users', single(User));      // GET /users/:id
-app.use('/users', create(User));      // POST /users
-app.use('/users', update(User));      // PUT /users/:id
-app.use('/users', patch(User));       // PATCH /users/:id
-app.use('/users', destroy(User));     // DELETE /users/:id
-app.use('/users', search(User));      // POST /users/search
+app.use('/users', list(User)); // GET /users
+app.use('/users', single(User)); // GET /users/:id
+app.use('/users', create(User)); // POST /users
+app.use('/users', update(User)); // PUT /users/:id
+app.use('/users', patch(User)); // PATCH /users/:id
+app.use('/users', destroy(User)); // DELETE /users/:id
+app.use('/users', search(User)); // POST /users/search
 ```
 
 ## Configuration Options
@@ -91,45 +99,49 @@ Apialize accepts two types of configuration: **Apialize Options** and **Model Op
 
 Configure Apialize-specific behaviors:
 
-| Option | Type | Description | Applies To |
-|--------|------|-------------|------------|
-| `id_mapping` | string | Use a different field as the resource identifier | single, update, patch, destroy |
-| `middleware` | array | Custom middleware functions for hooks | All operations |
-| `default_page_size` | number | Default number of records per page | list, search |
-| `allow_filtering_on` | array | Fields that can be used in filters | list, search |
-| `allow_ordering_on` | array | Fields that can be used for sorting | list, search |
-| `relation_id_mapping` | object | Map relationship IDs to custom fields | create, update, patch |
-| `field_aliases` | object | Map external field names to database columns | All operations |
+| Option                | Type   | Description                                      | Applies To                     |
+| --------------------- | ------ | ------------------------------------------------ | ------------------------------ |
+| `id_mapping`          | string | Use a different field as the resource identifier | single, update, patch, destroy |
+| `middleware`          | array  | Custom middleware functions for hooks            | All operations                 |
+| `default_page_size`   | number | Default number of records per page               | list, search                   |
+| `allow_filtering_on`  | array  | Fields that can be used in filters               | list, search                   |
+| `allow_ordering_on`   | array  | Fields that can be used for sorting              | list, search                   |
+| `relation_id_mapping` | object | Map relationship IDs to custom fields            | create, update, patch          |
+| `field_aliases`       | object | Map external field names to database columns     | All operations                 |
 
 ### Model Options
 
 Standard Sequelize query options:
 
-| Option | Type | Description | Applies To |
-|--------|------|-------------|------------|
-| `attributes` | array | Control which fields are returned | list, single, search |
-| `fields` | array | Control which fields can be set | create, update, patch |
-| `include` | array | Include related models | list, single, search |
-| `where` | object | Apply fixed filters | list, search |
-| `scope` | string | Use a Sequelize scope | All operations |
+| Option       | Type   | Description                       | Applies To            |
+| ------------ | ------ | --------------------------------- | --------------------- |
+| `attributes` | array  | Control which fields are returned | list, single, search  |
+| `fields`     | array  | Control which fields can be set   | create, update, patch |
+| `include`    | array  | Include related models            | list, single, search  |
+| `where`      | object | Apply fixed filters               | list, search          |
+| `scope`      | string | Use a Sequelize scope             | All operations        |
 
 ### Example: Combined Configuration
 
 ```javascript
-app.use('/items', list(Item, 
-  // Apialize options
-  {
-    middleware: [authMiddleware],
-    default_page_size: 25,
-    allow_filtering_on: ['category', 'status'],
-    allow_ordering_on: ['created_at', 'name']
-  },
-  // Model options
-  {
-    attributes: ['id', 'name', 'category', 'status'],
-    include: [{ model: User, as: 'owner' }]
-  }
-));
+app.use(
+  '/items',
+  list(
+    Item,
+    // Apialize options
+    {
+      middleware: [authMiddleware],
+      default_page_size: 25,
+      allow_filtering_on: ['category', 'status'],
+      allow_ordering_on: ['created_at', 'name'],
+    },
+    // Model options
+    {
+      attributes: ['id', 'name', 'category', 'status'],
+      include: [{ model: User, as: 'owner' }],
+    }
+  )
+);
 ```
 
 ## Common Use Cases
@@ -161,12 +173,15 @@ app.use('/users', single(User, { id_mapping: 'external_id' }));
 Map external API field names to database columns:
 
 ```javascript
-app.use('/users', list(User, {
-  field_aliases: {
-    'external_name': 'name',
-    'user_email': 'email'
-  }
-}));
+app.use(
+  '/users',
+  list(User, {
+    field_aliases: {
+      external_name: 'name',
+      user_email: 'email',
+    },
+  })
+);
 // Query: GET /users?external_name=John
 ```
 
@@ -175,12 +190,19 @@ app.use('/users', list(User, {
 Automatically include related models:
 
 ```javascript
-app.use('/posts', list(Post, {}, {
-  include: [
-    { model: User, as: 'author' },
-    { model: Comment, as: 'comments' }
-  ]
-}));
+app.use(
+  '/posts',
+  list(
+    Post,
+    {},
+    {
+      include: [
+        { model: User, as: 'author' },
+        { model: Comment, as: 'comments' },
+      ],
+    }
+  )
+);
 ```
 
 ### Relationship ID Mapping
@@ -188,11 +210,14 @@ app.use('/posts', list(Post, {}, {
 Allow setting relationships by custom ID fields:
 
 ```javascript
-app.use('/posts', create(Post, {
-  relation_id_mapping: {
-    'author': 'external_id'
-  }
-}));
+app.use(
+  '/posts',
+  create(Post, {
+    relation_id_mapping: {
+      author: 'external_id',
+    },
+  })
+);
 // POST /posts { "author_id": "uuid-123", ... }
 ```
 
@@ -223,6 +248,7 @@ https://github.com/andrewsinnovations/apialize
 ## Complete Documentation Reference
 
 ### Core Operations
+
 - [index.md](./documentation/index.md) - Overview and introduction
 - [crud.md](./documentation/crud.md) - Complete CRUD operations (all endpoints at once)
 - [list.md](./documentation/list.md) - List operation (GET collection)
@@ -234,6 +260,7 @@ https://github.com/andrewsinnovations/apialize
 - [search.md](./documentation/search.md) - Advanced search (POST with filters)
 
 ### Advanced Features
+
 - [filtering.md](./documentation/filtering.md) - Query filtering and operators
 - [hooks.md](./documentation/hooks.md) - Middleware and lifecycle hooks
 - [aliasing.md](./documentation/aliasing.md) - Field name aliasing

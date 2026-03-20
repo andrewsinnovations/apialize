@@ -1,4 +1,7 @@
-const { mergeReqOptionsIntoModelOptions, sanitizeForError } = require('../utils');
+const {
+  mergeReqOptionsIntoModelOptions,
+  sanitizeForError,
+} = require('../utils');
 const { normalizeRowsWithForeignKeys } = require('../operationUtils');
 const {
   validateColumnExists,
@@ -309,7 +312,12 @@ function buildFieldPredicate(
   const operators = getCaseInsensitiveOperators(dialect, Op);
 
   // Validate field is in allow list if configured (checking with alias support)
-  const fieldCheck = checkFieldAllowed(key, allowFilteringOn, blockFilteringOn, aliases);
+  const fieldCheck = checkFieldAllowed(
+    key,
+    allowFilteringOn,
+    blockFilteringOn,
+    aliases
+  );
   if (!fieldCheck.allowed) {
     return { error: fieldCheck.error };
   }
@@ -965,13 +973,18 @@ function buildOrdering(
     }
 
     // Validate field is in allow list if configured (checking with alias support)
-    const fieldCheck = checkFieldAllowed(column, allowOrderingOn, blockOrderingOn, aliases);
+    const fieldCheck = checkFieldAllowed(
+      column,
+      allowOrderingOn,
+      blockOrderingOn,
+      aliases
+    );
     if (!fieldCheck.allowed) {
       return { error: fieldCheck.error };
     }
 
     const direction = normalizeOrderDirection(item, defaultOrderDir);
-    
+
     // Resolve alias to internal column name
     const resolvedColumn = resolveOrderColumnName(column, idMapping);
     const internalColumn = resolveAliasToInternal(resolvedColumn, aliases);
@@ -1078,7 +1091,11 @@ async function executeSearchOperation(
       useReqOptionsTransaction: true,
     },
     async (context) => {
-      const { page, pageSize } = processPaging(paging, options.defaultPageSize, options.maxPageSize);
+      const { page, pageSize } = processPaging(
+        paging,
+        options.defaultPageSize,
+        options.maxPageSize
+      );
       req.apialize.options.limit = pageSize;
       req.apialize.options.offset = (page - 1) * pageSize;
 
@@ -1299,7 +1316,11 @@ async function processSearchRequest(context, config, req, res) {
   }
 
   const Op = getSequelizeOp(context.model);
-  const { page, pageSize } = processPaging(paging, config.defaultPageSize, config.maxPageSize);
+  const { page, pageSize } = processPaging(
+    paging,
+    config.defaultPageSize,
+    config.maxPageSize
+  );
 
   req.apialize.options.limit = pageSize;
   req.apialize.options.offset = (page - 1) * pageSize;
@@ -1457,4 +1478,3 @@ async function processSearchRequest(context, config, req, res) {
 module.exports = {
   processSearchRequest,
 };
-

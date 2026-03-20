@@ -24,7 +24,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -62,8 +66,16 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-          external_id: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(64),
+            allowNull: false,
+            unique: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -95,7 +107,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -121,7 +137,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           organization_id: { type: DataTypes.INTEGER, allowNull: false },
         },
@@ -161,7 +181,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -194,7 +218,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -230,7 +258,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -273,7 +305,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_name: { type: DataTypes.STRING(100), allowNull: false },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -311,7 +347,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -319,7 +359,11 @@ describe('Documentation: single.md examples', () => {
       const UserProfile = sequelize.define(
         'UserProfile',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           first_name: { type: DataTypes.STRING(50), allowNull: true },
           last_name: { type: DataTypes.STRING(50), allowNull: true },
@@ -368,7 +412,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -376,7 +424,11 @@ describe('Documentation: single.md examples', () => {
       const UserProfile = sequelize.define(
         'UserProfile',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           first_name: { type: DataTypes.STRING(50), allowNull: true },
           last_name: { type: DataTypes.STRING(50), allowNull: true },
@@ -422,7 +474,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           email: { type: DataTypes.STRING(100), allowNull: false },
           password: { type: DataTypes.STRING(100), allowNull: false },
@@ -430,7 +486,11 @@ describe('Documentation: single.md examples', () => {
         { tableName: 'users', timestamps: false }
       );
       await sequelize.sync({ force: true });
-      await User.create({ name: 'John', email: 'john@example.com', password: 'secret' });
+      await User.create({
+        name: 'John',
+        email: 'john@example.com',
+        password: 'secret',
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -458,7 +518,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -466,12 +530,19 @@ describe('Documentation: single.md examples', () => {
       const Department = sequelize.define(
         'Department',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'departments', timestamps: false }
       );
-      User.belongsTo(Department, { foreignKey: 'department_id', as: 'department' });
+      User.belongsTo(Department, {
+        foreignKey: 'department_id',
+        as: 'department',
+      });
 
       await sequelize.sync({ force: true });
       const dept = await Department.create({ name: 'Engineering' });
@@ -485,7 +556,13 @@ describe('Documentation: single.md examples', () => {
           User,
           {},
           {
-            include: [{ model: Department, as: 'department', attributes: ['id', 'name'] }],
+            include: [
+              {
+                model: Department,
+                as: 'department',
+                attributes: ['id', 'name'],
+              },
+            ],
           }
         )
       );
@@ -503,7 +580,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           active: { type: DataTypes.BOOLEAN, defaultValue: true },
         },
@@ -511,7 +592,10 @@ describe('Documentation: single.md examples', () => {
       );
       await sequelize.sync({ force: true });
       const activeUser = await User.create({ name: 'Active', active: true });
-      const inactiveUser = await User.create({ name: 'Inactive', active: false });
+      const inactiveUser = await User.create({
+        name: 'Inactive',
+        active: false,
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -542,7 +626,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -574,7 +662,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -597,7 +689,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           organization_id: { type: DataTypes.INTEGER, allowNull: false },
         },
@@ -611,12 +707,16 @@ describe('Documentation: single.md examples', () => {
       app.use('/users', single(User));
 
       // Match - should return user
-      const res1 = await request(app).get(`/users/${user.id}?organization_id=5`);
+      const res1 = await request(app).get(
+        `/users/${user.id}?organization_id=5`
+      );
       expect(res1.status).toBe(200);
       expect(res1.body.record.name).toBe('John');
 
       // No match - should 404
-      const res2 = await request(app).get(`/users/${user.id}?organization_id=999`);
+      const res2 = await request(app).get(
+        `/users/${user.id}?organization_id=999`
+      );
       expect(res2.status).toBe(404);
     });
   });
@@ -627,7 +727,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           organization_id: { type: DataTypes.INTEGER, allowNull: false },
         },
@@ -669,7 +773,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           first_name: { type: DataTypes.STRING(100), allowNull: false },
           last_name: { type: DataTypes.STRING(100), allowNull: false },
         },
@@ -709,7 +817,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'users', timestamps: false }
@@ -717,7 +829,11 @@ describe('Documentation: single.md examples', () => {
       const UserProfile = sequelize.define(
         'UserProfile',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           first_name: { type: DataTypes.STRING(50), allowNull: true },
           last_name: { type: DataTypes.STRING(50), allowNull: true },
@@ -728,18 +844,28 @@ describe('Documentation: single.md examples', () => {
       const Department = sequelize.define(
         'Department',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'departments', timestamps: false }
       );
 
       User.hasOne(UserProfile, { foreignKey: 'user_id', as: 'Profile' });
-      User.belongsTo(Department, { foreignKey: 'department_id', as: 'department' });
+      User.belongsTo(Department, {
+        foreignKey: 'department_id',
+        as: 'department',
+      });
 
       await sequelize.sync({ force: true });
       const dept = await Department.create({ name: 'Engineering' });
-      const user = await User.create({ email: 'john@example.com', department_id: dept.id });
+      const user = await User.create({
+        email: 'john@example.com',
+        department_id: dept.id,
+      });
       await UserProfile.create({
         user_id: user.id,
         first_name: 'John',
@@ -761,7 +887,13 @@ describe('Documentation: single.md examples', () => {
             },
           },
           {
-            include: [{ model: Department, as: 'department', attributes: ['id', 'name'] }],
+            include: [
+              {
+                model: Department,
+                as: 'department',
+                attributes: ['id', 'name'],
+              },
+            ],
           }
         )
       );
@@ -788,7 +920,11 @@ describe('Documentation: single.md examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           category_id: { type: DataTypes.INTEGER, allowNull: true },
         },
@@ -797,8 +933,16 @@ describe('Documentation: single.md examples', () => {
       const Category = sequelize.define(
         'Category',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-          external_id: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(64),
+            allowNull: false,
+            unique: true,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         { tableName: 'categories', timestamps: false }
@@ -806,7 +950,10 @@ describe('Documentation: single.md examples', () => {
       User.belongsTo(Category, { foreignKey: 'category_id', as: 'category' });
 
       await sequelize.sync({ force: true });
-      const cat = await Category.create({ external_id: 'cat-uuid-123', name: 'Tech' });
+      const cat = await Category.create({
+        external_id: 'cat-uuid-123',
+        name: 'Tech',
+      });
       await User.create({ name: 'John', category_id: cat.id });
 
       const app = express();

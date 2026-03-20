@@ -164,13 +164,11 @@ describe('auto_relation_id_mapping feature', () => {
       app.use('/albums', update(Album)); // auto_relation_id_mapping defaults to true
 
       // Update album artist using external_id
-      const res = await request(app)
-        .put(`/albums/${album1.id}`)
-        .send({
-          external_id: 'album-sym5',
-          title: 'Symphony No. 5',
-          artist_id: 'artist-mozart', // Using external_id to change artist
-        });
+      const res = await request(app).put(`/albums/${album1.id}`).send({
+        external_id: 'album-sym5',
+        title: 'Symphony No. 5',
+        artist_id: 'artist-mozart', // Using external_id to change artist
+      });
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);

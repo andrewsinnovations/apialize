@@ -51,7 +51,11 @@ function extractValidPageSize(query, effectivePageSize, maxPageSize) {
 function setupPagingParameters(query, modelCfg, listOptions) {
   const page = extractValidPage(query);
   const effectivePageSize = calculateEffectivePageSize(modelCfg, listOptions);
-  const pageSize = extractValidPageSize(query, effectivePageSize, listOptions.maxPageSize);
+  const pageSize = extractValidPageSize(
+    query,
+    effectivePageSize,
+    listOptions.maxPageSize
+  );
 
   return {
     page: page,
@@ -372,4 +376,3 @@ async function processListRequest(context, config, req, res) {
 module.exports = {
   processListRequest,
 };
-

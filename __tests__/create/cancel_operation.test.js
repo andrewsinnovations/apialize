@@ -157,13 +157,11 @@ describe('cancel_operation', () => {
 
       app.use('/customers', createRouter);
 
-      const response = await request(app)
-        .post('/customers')
-        .send({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
-        });
+      const response = await request(app).post('/customers').send({
+        firstName: 'Jane',
+        lastName: 'Doe',
+        email: 'jane@example.com',
+      });
 
       expect(response.status).toBe(422);
       expect(response.body).toEqual({ error: 'Pre-hook validation failed' });
@@ -185,13 +183,11 @@ describe('cancel_operation', () => {
 
       app.use('/customers', createRouter);
 
-      const response = await request(app)
-        .post('/customers')
-        .send({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
-        });
+      const response = await request(app).post('/customers').send({
+        firstName: 'Jane',
+        lastName: 'Doe',
+        email: 'jane@example.com',
+      });
 
       expect(response.status).toBe(409);
       expect(response.body).toEqual({ error: 'Post-hook validation failed' });
@@ -213,13 +209,11 @@ describe('cancel_operation', () => {
 
       app.use('/customers', createRouter);
 
-      const response = await request(app)
-        .post('/customers')
-        .send({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
-        });
+      const response = await request(app).post('/customers').send({
+        firstName: 'Jane',
+        lastName: 'Doe',
+        email: 'jane@example.com',
+      });
 
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ error: 'Cancelled without status code' });
@@ -235,13 +229,11 @@ describe('cancel_operation', () => {
 
       app.use('/customers', createRouter);
 
-      const response = await request(app)
-        .post('/customers')
-        .send({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
-        });
+      const response = await request(app).post('/customers').send({
+        firstName: 'Jane',
+        lastName: 'Doe',
+        email: 'jane@example.com',
+      });
 
       expect(response.status).toBe(400);
       expect(response.body).toEqual({
@@ -263,13 +255,11 @@ describe('cancel_operation', () => {
 
       app.use('/customers', createRouter);
 
-      const response = await request(app)
-        .post('/customers')
-        .send({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
-        });
+      const response = await request(app).post('/customers').send({
+        firstName: 'Jane',
+        lastName: 'Doe',
+        email: 'jane@example.com',
+      });
 
       expect(response.status).toBe(403);
       expect(response.body).toMatchObject({

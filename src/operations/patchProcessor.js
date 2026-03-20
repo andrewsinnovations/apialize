@@ -14,7 +14,11 @@ const {
   notFoundWithRollback,
   reverseMapForeignKeys,
 } = require('../operationUtils');
-const { respondWithError, validateFields, applyAliasMapping } = require('./validateAndMapFields');
+const {
+  respondWithError,
+  validateFields,
+  applyAliasMapping,
+} = require('./validateAndMapFields');
 
 function removeIdMappingFromProvided(provided, idMapping) {
   const hasIdMappingProperty = Object.prototype.hasOwnProperty.call(
@@ -146,7 +150,7 @@ async function validatePatchData(model, provided, validate, res) {
 async function processPatchRequest(context, config, req, res) {
   const id = extractIdFromRequest(req);
   const requestBody = req.body || {};
-  
+
   // Validate allowed/blocked fields on request body BEFORE mapping (using external names)
   if (!validateFields(requestBody, config, context)) {
     return;
@@ -154,7 +158,7 @@ async function processPatchRequest(context, config, req, res) {
 
   // Map external field names to internal names if aliases are configured
   applyAliasMapping(req, config.aliases);
-  
+
   const provided = getProvidedValues(req);
 
   // Reverse-map foreign key fields from external IDs to internal IDs
@@ -166,7 +170,11 @@ async function processPatchRequest(context, config, req, res) {
       context.transaction
     );
   } catch (error) {
-    respondWithError(context, 400, error.message || 'Invalid foreign key reference');
+    respondWithError(
+      context,
+      400,
+      error.message || 'Invalid foreign key reference'
+    );
     return;
   }
 
@@ -225,4 +233,3 @@ async function processPatchRequest(context, config, req, res) {
 module.exports = {
   processPatchRequest,
 };
-

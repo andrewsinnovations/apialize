@@ -29,7 +29,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Product = sequelize.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           sku: { type: DataTypes.STRING(50), unique: true },
           name: { type: DataTypes.STRING(100) },
           status: { type: DataTypes.STRING(20) },
@@ -63,7 +67,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Product = sequelize.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           sku: { type: DataTypes.STRING(50), unique: true },
           name: { type: DataTypes.STRING(100) },
         },
@@ -123,7 +131,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Product = sequelize.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           sku: { type: DataTypes.STRING(50), unique: true },
           name: { type: DataTypes.STRING(100) },
         },
@@ -172,7 +184,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Product = sequelize.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           sku: { type: DataTypes.STRING(50), unique: true },
           name: { type: DataTypes.STRING(100) },
           status: { type: DataTypes.STRING(20) },
@@ -244,7 +260,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Product = sequelize.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           sku: { type: DataTypes.STRING(50), unique: true },
           name: { type: DataTypes.STRING(100) },
           status: { type: DataTypes.STRING(20) },
@@ -309,7 +329,10 @@ describe('Documentation - Model Configuration Examples', () => {
         list(Product, { apialize_context: 'public' })
       );
       app.use('/api/products', single(Product));
-      app.use('/internal/products', single(Product, { apialize_context: 'internal' }));
+      app.use(
+        '/internal/products',
+        single(Product, { apialize_context: 'internal' })
+      );
 
       // Test default context (20 per page)
       const defaultRes = await request(app).get('/api/products');
@@ -343,7 +366,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Product = sequelize.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           sku: { type: DataTypes.STRING(50), unique: true },
           name: { type: DataTypes.STRING(100) },
           status: { type: DataTypes.STRING(20) },
@@ -397,20 +424,49 @@ describe('Documentation - Model Configuration Examples', () => {
       await Product.sync({ force: true });
 
       // Create test data
-      await Product.create({ sku: 'SKU-001', name: 'Active Featured', status: 'active', is_featured: true });
-      await Product.create({ sku: 'SKU-002', name: 'Active Not Featured', status: 'active', is_featured: false });
-      await Product.create({ sku: 'SKU-003', name: 'Inactive Featured', status: 'inactive', is_featured: true });
-      await Product.create({ sku: 'SKU-004', name: 'Inactive Not Featured', status: 'inactive', is_featured: false });
+      await Product.create({
+        sku: 'SKU-001',
+        name: 'Active Featured',
+        status: 'active',
+        is_featured: true,
+      });
+      await Product.create({
+        sku: 'SKU-002',
+        name: 'Active Not Featured',
+        status: 'active',
+        is_featured: false,
+      });
+      await Product.create({
+        sku: 'SKU-003',
+        name: 'Inactive Featured',
+        status: 'inactive',
+        is_featured: true,
+      });
+      await Product.create({
+        sku: 'SKU-004',
+        name: 'Inactive Not Featured',
+        status: 'inactive',
+        is_featured: false,
+      });
 
       const app = express();
       app.use(bodyParser.json());
 
       // Different endpoints with different scopes
       app.use('/products', list(Product));
-      app.use('/products/active', list(Product, { apialize_context: 'active' }));
-      app.use('/products/featured', list(Product, { apialize_context: 'featured' }));
+      app.use(
+        '/products/active',
+        list(Product, { apialize_context: 'active' })
+      );
+      app.use(
+        '/products/featured',
+        list(Product, { apialize_context: 'featured' })
+      );
       app.use('/products', single(Product));
-      app.use('/products/active', single(Product, { apialize_context: 'activeOnly' }));
+      app.use(
+        '/products/active',
+        single(Product, { apialize_context: 'activeOnly' })
+      );
 
       // Test all products (no scope)
       const allRes = await request(app).get('/products');
@@ -421,7 +477,9 @@ describe('Documentation - Model Configuration Examples', () => {
       const activeRes = await request(app).get('/products/active');
       expect(activeRes.status).toBe(200);
       expect(activeRes.body.data.length).toBe(2);
-      expect(activeRes.body.data.every(p => p.status === 'active')).toBe(true);
+      expect(activeRes.body.data.every((p) => p.status === 'active')).toBe(
+        true
+      );
 
       // Test featured and active products
       const featuredRes = await request(app).get('/products/featured');
@@ -436,7 +494,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Product = sequelize.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           sku: { type: DataTypes.STRING(50), unique: true },
           name: { type: DataTypes.STRING(100) },
           status: { type: DataTypes.STRING(20) },
@@ -463,8 +525,16 @@ describe('Documentation - Model Configuration Examples', () => {
       await Product.sync({ force: true });
 
       // Create test data
-      await Product.create({ sku: 'SKU-001', name: 'Active Product', status: 'active' });
-      await Product.create({ sku: 'SKU-002', name: 'Inactive Product', status: 'inactive' });
+      await Product.create({
+        sku: 'SKU-001',
+        name: 'Active Product',
+        status: 'active',
+      });
+      await Product.create({
+        sku: 'SKU-002',
+        name: 'Inactive Product',
+        status: 'inactive',
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -483,7 +553,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Order = sequelize.define(
         'Order',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           order_number: { type: DataTypes.STRING(50), unique: true },
           tenant_id: { type: DataTypes.INTEGER },
           status: { type: DataTypes.STRING(20) },
@@ -521,7 +595,7 @@ describe('Documentation - Model Configuration Examples', () => {
                 pre: async (context) => {
                   context.set_multiple_values({
                     tenant_id: context.req.user.tenant_id,
-                    status: 'pending'
+                    status: 'pending',
                   });
                 },
               },
@@ -533,9 +607,24 @@ describe('Documentation - Model Configuration Examples', () => {
       await Order.sync({ force: true });
 
       // Create test data for two tenants
-      await Order.create({ order_number: 'ORD-001', tenant_id: 1, status: 'pending', total: 100.00 });
-      await Order.create({ order_number: 'ORD-002', tenant_id: 1, status: 'completed', total: 200.00 });
-      await Order.create({ order_number: 'ORD-003', tenant_id: 2, status: 'pending', total: 150.00 });
+      await Order.create({
+        order_number: 'ORD-001',
+        tenant_id: 1,
+        status: 'pending',
+        total: 100.0,
+      });
+      await Order.create({
+        order_number: 'ORD-002',
+        tenant_id: 1,
+        status: 'completed',
+        total: 200.0,
+      });
+      await Order.create({
+        order_number: 'ORD-003',
+        tenant_id: 2,
+        status: 'pending',
+        total: 150.0,
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -553,17 +642,17 @@ describe('Documentation - Model Configuration Examples', () => {
       const listRes = await request(app).get('/orders');
       expect(listRes.status).toBe(200);
       expect(listRes.body.data.length).toBe(2);
-      expect(listRes.body.data.every(o => o.tenant_id === 1)).toBe(true);
+      expect(listRes.body.data.every((o) => o.tenant_id === 1)).toBe(true);
 
       // Create should auto-set tenant_id and status
       const createRes = await request(app)
         .post('/orders')
-        .send({ order_number: 'ORD-004', total: 300.00 });
+        .send({ order_number: 'ORD-004', total: 300.0 });
       expect(createRes.status).toBe(201);
-      
+
       // Verify the created order has correct tenant_id and status
       const verifyRes = await request(app).get('/orders');
-      const createdOrder = verifyRes.body.data.find(o => o.id === 'ORD-004');
+      const createdOrder = verifyRes.body.data.find((o) => o.id === 'ORD-004');
       expect(createdOrder.tenant_id).toBe(1);
       expect(createdOrder.status).toBe('pending');
     });
@@ -574,7 +663,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Article = sequelize.define(
         'Article',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           slug: { type: DataTypes.STRING(100), unique: true },
           title: { type: DataTypes.STRING(200) },
           status: { type: DataTypes.STRING(20) },
@@ -642,8 +735,16 @@ describe('Documentation - Model Configuration Examples', () => {
       await Article.sync({ force: true });
 
       // Create test data
-      await Article.create({ slug: 'published-article', title: 'Published Article', status: 'published' });
-      await Article.create({ slug: 'draft-article', title: 'Draft Article', status: 'draft' });
+      await Article.create({
+        slug: 'published-article',
+        title: 'Published Article',
+        status: 'published',
+      });
+      await Article.create({
+        slug: 'draft-article',
+        title: 'Draft Article',
+        status: 'draft',
+      });
 
       const app = express();
       app.use(bodyParser.json());
@@ -654,8 +755,14 @@ describe('Documentation - Model Configuration Examples', () => {
 
       // Admin API
       app.use('/admin/articles', list(Article, { apialize_context: 'admin' }));
-      app.use('/admin/articles', single(Article, { apialize_context: 'admin' }));
-      app.use('/admin/articles', create(Article, { apialize_context: 'admin' }));
+      app.use(
+        '/admin/articles',
+        single(Article, { apialize_context: 'admin' })
+      );
+      app.use(
+        '/admin/articles',
+        create(Article, { apialize_context: 'admin' })
+      );
 
       // Public list should only show published
       const publicListRes = await request(app).get('/api/articles');
@@ -669,14 +776,20 @@ describe('Documentation - Model Configuration Examples', () => {
       expect(adminListRes.body.data.length).toBe(2);
 
       // Public single should only show published
-      const publicSingleRes = await request(app).get('/api/articles/published-article');
+      const publicSingleRes = await request(app).get(
+        '/api/articles/published-article'
+      );
       expect(publicSingleRes.status).toBe(200);
 
-      const publicDraftRes = await request(app).get('/api/articles/draft-article');
+      const publicDraftRes = await request(app).get(
+        '/api/articles/draft-article'
+      );
       expect(publicDraftRes.status).toBe(404);
 
       // Admin single should show all
-      const adminDraftRes = await request(app).get('/admin/articles/draft-article');
+      const adminDraftRes = await request(app).get(
+        '/admin/articles/draft-article'
+      );
       expect(adminDraftRes.status).toBe(200);
     });
   });
@@ -686,7 +799,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const User = sequelize.define(
         'User',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           uuid: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4 },
           username: { type: DataTypes.STRING(50), unique: true },
           email: { type: DataTypes.STRING(100) },
@@ -760,7 +877,11 @@ describe('Documentation - Model Configuration Examples', () => {
       const Product = sequelize.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           sku: { type: DataTypes.STRING(50), unique: true },
           name: { type: DataTypes.STRING(100) },
           status: { type: DataTypes.STRING(20) },
@@ -794,9 +915,12 @@ describe('Documentation - Model Configuration Examples', () => {
       app.use(bodyParser.json());
 
       // Override the default page size for this specific endpoint
-      app.use('/products/large', list(Product, {
-        default_page_size: 200, // Overrides model config
-      }));
+      app.use(
+        '/products/large',
+        list(Product, {
+          default_page_size: 200, // Overrides model config
+        })
+      );
 
       // Use model defaults
       app.use('/products', list(Product));

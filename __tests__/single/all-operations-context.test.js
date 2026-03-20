@@ -2,9 +2,7 @@ const { Sequelize, DataTypes } = require('sequelize');
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
-const {
-  single,
-} = require('../../src');
+const { single } = require('../../src');
 
 describe('All operations with apialize_context', () => {
   let sequelize;

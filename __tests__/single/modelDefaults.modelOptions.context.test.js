@@ -113,22 +113,18 @@ describe('Model-based apialize model_options in context', () => {
       );
 
       // Create test records
-      const activeRes = await request(app)
-        .post('/items')
-        .send({
-          name: 'Featured Item',
-          external_id: 'feat-1',
-          is_featured: true,
-        });
+      const activeRes = await request(app).post('/items').send({
+        name: 'Featured Item',
+        external_id: 'feat-1',
+        is_featured: true,
+      });
       expect(activeRes.status).toBe(201);
 
-      const inactiveRes = await request(app)
-        .post('/items')
-        .send({
-          name: 'Not Featured Item',
-          external_id: 'not-feat-1',
-          is_featured: false,
-        });
+      const inactiveRes = await request(app).post('/items').send({
+        name: 'Not Featured Item',
+        external_id: 'not-feat-1',
+        is_featured: false,
+      });
       expect(inactiveRes.status).toBe(201);
 
       // Fetch featured item with default context (should work)
@@ -213,21 +209,17 @@ describe('Model-based apialize model_options in context', () => {
       );
 
       // Create test records
-      await request(combinedApp)
-        .post('/items')
-        .send({
-          name: 'Active Item',
-          external_id: 'comb-active-1',
-          status: 'active',
-        });
+      await request(combinedApp).post('/items').send({
+        name: 'Active Item',
+        external_id: 'comb-active-1',
+        status: 'active',
+      });
 
-      await request(combinedApp)
-        .post('/items')
-        .send({
-          name: 'Inactive Item',
-          external_id: 'comb-inactive-1',
-          status: 'inactive',
-        });
+      await request(combinedApp).post('/items').send({
+        name: 'Inactive Item',
+        external_id: 'comb-inactive-1',
+        status: 'inactive',
+      });
 
       // Default context should find both
       const activeRes = await request(combinedApp).get('/items/comb-active-1');

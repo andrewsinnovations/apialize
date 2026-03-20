@@ -222,4 +222,3 @@ async function processSingleRequest(context, config, req, res) {
 module.exports = {
   processSingleRequest,
 };
-

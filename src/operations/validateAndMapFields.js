@@ -1,5 +1,8 @@
 const { validateAllowedFields } = require('../utils');
-const { checkFieldAllowed, mapFieldsToInternal } = require('../fieldAliasUtils');
+const {
+  checkFieldAllowed,
+  mapFieldsToInternal,
+} = require('../fieldAliasUtils');
 
 /**
  * Sends a standardized error response.

@@ -27,7 +27,11 @@ async function buildAppAndModel({
       'Item',
       {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-        external_id: { type: DataTypes.STRING(64), allowNull: true, unique: true },
+        external_id: {
+          type: DataTypes.STRING(64),
+          allowNull: true,
+          unique: true,
+        },
         name: { type: DataTypes.STRING(100), allowNull: false },
         category: { type: DataTypes.STRING(50), allowNull: true },
         description: { type: DataTypes.TEXT, allowNull: true },
@@ -183,7 +187,9 @@ describe('Documentation Examples: create.md', () => {
     // Documentation: blocked_fields blacklist
     test('blocked_fields prevents specific fields from being set', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { blocked_fields: ['cost', 'internal_notes', 'created_by'] },
+        createOptions: {
+          blocked_fields: ['cost', 'internal_notes', 'created_by'],
+        },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -244,7 +250,11 @@ describe('Documentation Examples: create.md', () => {
           sequelize.define(
             'Item',
             {
-              id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+              id: {
+                type: DataTypes.INTEGER,
+                primaryKey: true,
+                autoIncrement: true,
+              },
               name: {
                 type: DataTypes.STRING(100),
                 allowNull: false,
@@ -279,7 +289,11 @@ describe('Documentation Examples: create.md', () => {
           sequelize.define(
             'Item',
             {
-              id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+              id: {
+                type: DataTypes.INTEGER,
+                primaryKey: true,
+                autoIncrement: true,
+              },
               name: {
                 type: DataTypes.STRING(100),
                 allowNull: false,
@@ -825,7 +839,11 @@ describe('Documentation Examples: create.md', () => {
           sequelize.define(
             'Item',
             {
-              id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+              id: {
+                type: DataTypes.INTEGER,
+                primaryKey: true,
+                autoIncrement: true,
+              },
               name: {
                 type: DataTypes.STRING(100),
                 allowNull: false,

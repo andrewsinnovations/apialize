@@ -14,7 +14,11 @@ const {
   reverseMapForeignKeys,
   reverseMapForeignKeysInBulk,
 } = require('../operationUtils');
-const { respondWithError, validateFields, applyAliasMapping } = require('./validateAndMapFields');
+const {
+  respondWithError,
+  validateFields,
+  applyAliasMapping,
+} = require('./validateAndMapFields');
 
 /**
  * Validates bulk create request
@@ -158,11 +162,18 @@ async function processCreateRequest(context, config, req, res) {
   if (Array.isArray(rawBody)) {
     for (const item of rawBody) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
-        respondWithError(context, 400, 'Each item in bulk create must be an object');
+        respondWithError(
+          context,
+          400,
+          'Each item in bulk create must be an object'
+        );
         return;
       }
     }
-  } else if (rawBody != null && (typeof rawBody !== 'object' || Array.isArray(rawBody))) {
+  } else if (
+    rawBody != null &&
+    (typeof rawBody !== 'object' || Array.isArray(rawBody))
+  ) {
     respondWithError(context, 400, 'Request body must be an object');
     return;
   }
@@ -194,7 +205,11 @@ async function processCreateRequest(context, config, req, res) {
       );
     }
   } catch (error) {
-    respondWithError(context, 400, error.message || 'Invalid foreign key reference');
+    respondWithError(
+      context,
+      400,
+      error.message || 'Invalid foreign key reference'
+    );
     return;
   }
 
@@ -238,4 +253,3 @@ async function processCreateRequest(context, config, req, res) {
 module.exports = {
   processCreateRequest,
 };
-

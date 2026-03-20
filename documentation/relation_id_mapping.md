@@ -4,23 +4,23 @@ Relation ID mapping allows you to use external identifiers (like UUIDs or custom
 
 ## Quick Reference
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| [`relation_id_mapping`](#relation_id_mapping) | `Object` \| `Array` | `null` | Explicit mapping of related models to their ID fields |
-| [`auto_relation_id_mapping`](#auto_relation_id_mapping) | `boolean` | `true` | Automatically detect and apply ID mappings |
+| Option                                                  | Type                | Default | Description                                           |
+| ------------------------------------------------------- | ------------------- | ------- | ----------------------------------------------------- |
+| [`relation_id_mapping`](#relation_id_mapping)           | `Object` \| `Array` | `null`  | Explicit mapping of related models to their ID fields |
+| [`auto_relation_id_mapping`](#auto_relation_id_mapping) | `boolean`           | `true`  | Automatically detect and apply ID mappings            |
 
 ## Supported Operations
 
 Relation ID mapping is available on the following operations:
 
-| Operation | Filtering | Ordering | Response Mapping | Input Mapping |
-|-----------|-----------|----------|------------------|---------------|
-| [list](list.md) | ✓ | ✓ | ✓ | - |
-| [search](search.md) | ✓ | ✓ | ✓ | - |
-| [single](single.md) | ✓ | - | ✓ | - |
-| [create](create.md) | - | - | ✓ | ✓ |
-| [update](update.md) | - | - | ✓ | ✓ |
-| [patch](patch.md) | - | - | ✓ | ✓ |
+| Operation           | Filtering | Ordering | Response Mapping | Input Mapping |
+| ------------------- | --------- | -------- | ---------------- | ------------- |
+| [list](list.md)     | ✓         | ✓        | ✓                | -             |
+| [search](search.md) | ✓         | ✓        | ✓                | -             |
+| [single](single.md) | ✓         | -        | ✓                | -             |
+| [create](create.md) | -         | -        | ✓                | ✓             |
+| [update](update.md) | -         | -        | ✓                | ✓             |
+| [patch](patch.md)   | -         | -        | ✓                | ✓             |
 
 ## The Problem
 
@@ -32,17 +32,17 @@ Consider a music database with `artists` and `songs` tables:
 
 **artists table:**
 
-| id | external_id | name |
-|----|-------------|------|
-| 1 | artist-beethoven | Beethoven |
-| 2 | artist-mozart | Mozart |
+| id  | external_id      | name      |
+| --- | ---------------- | --------- |
+| 1   | artist-beethoven | Beethoven |
+| 2   | artist-mozart    | Mozart    |
 
 **songs table:**
 
-| id | external_id | title | artist_id |
-|----|-------------|-------|-----------|
-| 1 | song-sym5 | Symphony No. 5 | 1 |
-| 2 | song-requiem | Requiem | 2 |
+| id  | external_id  | title          | artist_id |
+| --- | ------------ | -------------- | --------- |
+| 1   | song-sym5    | Symphony No. 5 | 1         |
+| 2   | song-requiem | Requiem        | 2         |
 
 Note that `songs.artist_id` references `artists.id` (the internal numeric ID).
 
@@ -53,9 +53,16 @@ Note that `songs.artist_id` references `artists.id` (the internal numeric ID).
 app.use('/artists', list(Artist, { id_mapping: 'external_id' }));
 
 // Songs also use external_id as their public ID
-app.use('/songs', list(Song, { id_mapping: 'external_id' }, {
-  include: [{ model: Artist, as: 'artist' }]
-}));
+app.use(
+  '/songs',
+  list(
+    Song,
+    { id_mapping: 'external_id' },
+    {
+      include: [{ model: Artist, as: 'artist' }],
+    }
+  )
+);
 ```
 
 ```json
@@ -105,28 +112,36 @@ By default, `auto_relation_id_mapping` is enabled. It automatically detects rela
 Configure `apialize_id` in your Sequelize model options:
 
 ```javascript
-const Artist = sequelize.define('Artist', {
-  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-  external_id: { type: DataTypes.STRING, unique: true, allowNull: false },
-  name: { type: DataTypes.STRING, allowNull: false }
-}, {
-  tableName: 'artists',
-  apialize: {
-    apialize_id: 'external_id'  // This enables auto-mapping
+const Artist = sequelize.define(
+  'Artist',
+  {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    external_id: { type: DataTypes.STRING, unique: true, allowNull: false },
+    name: { type: DataTypes.STRING, allowNull: false },
+  },
+  {
+    tableName: 'artists',
+    apialize: {
+      apialize_id: 'external_id', // This enables auto-mapping
+    },
   }
-});
+);
 
-const Album = sequelize.define('Album', {
-  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-  external_id: { type: DataTypes.STRING, unique: true, allowNull: false },
-  title: { type: DataTypes.STRING, allowNull: false },
-  artist_id: { type: DataTypes.INTEGER, allowNull: false }
-}, {
-  tableName: 'albums',
-  apialize: {
-    apialize_id: 'external_id'
+const Album = sequelize.define(
+  'Album',
+  {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    external_id: { type: DataTypes.STRING, unique: true, allowNull: false },
+    title: { type: DataTypes.STRING, allowNull: false },
+    artist_id: { type: DataTypes.INTEGER, allowNull: false },
+  },
+  {
+    tableName: 'albums',
+    apialize: {
+      apialize_id: 'external_id',
+    },
   }
-});
+);
 
 // Set up associations
 Album.belongsTo(Artist, { as: 'artist', foreignKey: 'artist_id' });
@@ -139,17 +154,26 @@ With models configured as above, relation ID mapping works automatically:
 
 ```javascript
 // No explicit relation_id_mapping needed!
-app.use('/albums', list(Album, {}, {
-  include: [{ model: Artist, as: 'artist' }]
-}));
+app.use(
+  '/albums',
+  list(
+    Album,
+    {},
+    {
+      include: [{ model: Artist, as: 'artist' }],
+    }
+  )
+);
 ```
 
 **Filter by artist's external ID:**
+
 ```http
 GET /albums?artist.id=artist-beethoven
 ```
 
 **Response with mapped IDs:**
+
 ```json
 {
   "data": [
@@ -171,12 +195,19 @@ GET /albums?artist.id=artist-beethoven
 #### List Operation
 
 ```javascript
-app.use('/songs', list(Song, {}, {
-  include: [
-    { model: Artist, as: 'artist' },
-    { model: Album, as: 'album' }
-  ]
-}));
+app.use(
+  '/songs',
+  list(
+    Song,
+    {},
+    {
+      include: [
+        { model: Artist, as: 'artist' },
+        { model: Album, as: 'album' },
+      ],
+    }
+  )
+);
 ```
 
 ```http
@@ -186,12 +217,19 @@ GET /songs?artist.id=artist-beethoven&album.id=album-sym5
 #### Search Operation
 
 ```javascript
-app.use('/songs', search(Song, {}, {
-  include: [
-    { model: Artist, as: 'artist' },
-    { model: Album, as: 'album' }
-  ]
-}));
+app.use(
+  '/songs',
+  search(
+    Song,
+    {},
+    {
+      include: [
+        { model: Artist, as: 'artist' },
+        { model: Album, as: 'album' },
+      ],
+    }
+  )
+);
 ```
 
 ```http
@@ -208,9 +246,16 @@ Content-Type: application/json
 #### Single Operation
 
 ```javascript
-app.use('/albums', single(Album, {}, {
-  include: [{ model: Artist, as: 'artist' }]
-}));
+app.use(
+  '/albums',
+  single(
+    Album,
+    {},
+    {
+      include: [{ model: Artist, as: 'artist' }],
+    }
+  )
+);
 ```
 
 ```http
@@ -264,17 +309,24 @@ For fine-grained control, you can configure `relation_id_mapping` explicitly.
 More explicit configuration with model references:
 
 ```javascript
-app.use('/songs', list(Song, {
-  relation_id_mapping: [
-    { model: Artist, id_field: 'external_id' },
-    { model: Album, id_field: 'external_id' }
-  ]
-}, {
-  include: [
-    { model: Artist, as: 'artist' },
-    { model: Album, as: 'album' }
-  ]
-}));
+app.use(
+  '/songs',
+  list(
+    Song,
+    {
+      relation_id_mapping: [
+        { model: Artist, id_field: 'external_id' },
+        { model: Album, id_field: 'external_id' },
+      ],
+    },
+    {
+      include: [
+        { model: Artist, as: 'artist' },
+        { model: Album, as: 'album' },
+      ],
+    }
+  )
+);
 ```
 
 ### Partial Mapping
@@ -282,25 +334,34 @@ app.use('/songs', list(Song, {
 You can map only specific relationships:
 
 ```javascript
-app.use('/songs', list(Song, {
-  relation_id_mapping: [
-    { model: Artist, id_field: 'external_id' }
-    // Album not mapped - will use internal ID
-  ]
-}, {
-  include: [
-    { model: Artist, as: 'artist' },
-    { model: Album, as: 'album' }
-  ]
-}));
+app.use(
+  '/songs',
+  list(
+    Song,
+    {
+      relation_id_mapping: [
+        { model: Artist, id_field: 'external_id' },
+        // Album not mapped - will use internal ID
+      ],
+    },
+    {
+      include: [
+        { model: Artist, as: 'artist' },
+        { model: Album, as: 'album' },
+      ],
+    }
+  )
+);
 ```
 
 **Filter by artist (uses external_id):**
+
 ```http
 GET /songs?artist.id=artist-beethoven
 ```
 
 **Filter by album (uses internal id):**
+
 ```http
 GET /songs?album.id=1
 ```
@@ -310,11 +371,18 @@ GET /songs?album.id=1
 To use internal IDs even when models have `apialize_id` configured:
 
 ```javascript
-app.use('/songs', list(Song, {
-  auto_relation_id_mapping: false
-}, {
-  include: [{ model: Artist, as: 'artist' }]
-}));
+app.use(
+  '/songs',
+  list(
+    Song,
+    {
+      auto_relation_id_mapping: false,
+    },
+    {
+      include: [{ model: Artist, as: 'artist' }],
+    }
+  )
+);
 ```
 
 Now filtering uses internal database IDs:
@@ -333,6 +401,7 @@ GET /songs?artist.id=1
 Explicit configuration for mapping related model IDs.
 
 **Object format:**
+
 ```javascript
 relation_id_mapping: {
   'association_alias': 'id_field_name'
@@ -340,10 +409,9 @@ relation_id_mapping: {
 ```
 
 **Array format:**
+
 ```javascript
-relation_id_mapping: [
-  { model: ModelReference, id_field: 'field_name' }
-]
+relation_id_mapping: [{ model: ModelReference, id_field: 'field_name' }];
 ```
 
 When provided, this takes precedence over automatic mapping.
@@ -356,6 +424,7 @@ When provided, this takes precedence over automatic mapping.
 When enabled, automatically detects `belongsTo` associations where the target model has `apialize_id` configured, and applies the ID mapping.
 
 **Requirements for auto-detection:**
+
 1. The model must have a `belongsTo` association
 2. The target model must have `options.apialize.apialize_id` set
 3. `auto_relation_id_mapping` must be `true` (default)
@@ -469,25 +538,41 @@ The server resolves `"artist-beethoven"` to the internal integer ID before savin
 Relation ID mapping works seamlessly with [flattening](flattening.md):
 
 ```javascript
-app.use('/employees', single(Employee, {
-  id_mapping: 'emp_uuid',
-  relation_id_mapping: [
-    { model: Department, id_field: 'dept_uuid' },
-    { model: Company, id_field: 'company_uuid' }
-  ],
-  flattening: [
-    { model: Department, as: 'Department', attributes: [['name', 'department_name']] },
-    { model: Company, as: 'Company', attributes: [['name', 'company_name']] }
-  ]
-}, {
-  include: [
-    { model: Department, as: 'Department' },
-    { model: Company, as: 'Company' }
-  ]
-}));
+app.use(
+  '/employees',
+  single(
+    Employee,
+    {
+      id_mapping: 'emp_uuid',
+      relation_id_mapping: [
+        { model: Department, id_field: 'dept_uuid' },
+        { model: Company, id_field: 'company_uuid' },
+      ],
+      flattening: [
+        {
+          model: Department,
+          as: 'Department',
+          attributes: [['name', 'department_name']],
+        },
+        {
+          model: Company,
+          as: 'Company',
+          attributes: [['name', 'company_name']],
+        },
+      ],
+    },
+    {
+      include: [
+        { model: Department, as: 'Department' },
+        { model: Company, as: 'Company' },
+      ],
+    }
+  )
+);
 ```
 
 **Response:**
+
 ```json
 {
   "record": {
@@ -508,11 +593,17 @@ app.use('/employees', single(Employee, {
 Configure `apialize_id` on all models that use custom ID fields:
 
 ```javascript
-const Model = sequelize.define('Model', { /* ... */ }, {
-  apialize: {
-    apialize_id: 'external_id'
+const Model = sequelize.define(
+  'Model',
+  {
+    /* ... */
+  },
+  {
+    apialize: {
+      apialize_id: 'external_id',
+    },
   }
-});
+);
 ```
 
 This enables automatic mapping across your entire API.
@@ -524,6 +615,7 @@ In most cases, you don't need explicit `relation_id_mapping`. Configure your mod
 ### 3. Use Manual Mapping for Edge Cases
 
 Only use explicit `relation_id_mapping` when:
+
 - A model doesn't have `apialize_id` configured
 - You need different ID fields for different endpoints
 - You want to override automatic detection

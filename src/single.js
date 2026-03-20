@@ -64,13 +64,24 @@ function coerceToFieldType(value, model, fieldName) {
   const typeName = attributeType.key || attributeType.constructor?.name || '';
 
   // Handle integer types
-  if (typeName === 'INTEGER' || typeName === 'BIGINT' || typeName === 'TINYINT' || typeName === 'SMALLINT' || typeName === 'MEDIUMINT') {
+  if (
+    typeName === 'INTEGER' ||
+    typeName === 'BIGINT' ||
+    typeName === 'TINYINT' ||
+    typeName === 'SMALLINT' ||
+    typeName === 'MEDIUMINT'
+  ) {
     const parsed = parseInt(value, 10);
     return isNaN(parsed) ? value : parsed;
   }
 
   // Handle decimal/float types
-  if (typeName === 'FLOAT' || typeName === 'DOUBLE' || typeName === 'REAL' || typeName === 'DECIMAL') {
+  if (
+    typeName === 'FLOAT' ||
+    typeName === 'DOUBLE' ||
+    typeName === 'REAL' ||
+    typeName === 'DECIMAL'
+  ) {
     const parsed = parseFloat(value);
     return isNaN(parsed) ? value : parsed;
   }
@@ -200,7 +211,7 @@ function setupRelatedEndpoints(
 
         const hasGetMethod = parent.get;
         const rawId = hasGetMethod ? parent.get('id') : parent.id;
-        
+
         // Coerce the retrieved ID to match the parent model's ID type
         // This handles BIGINT returned as string from PostgreSQL
         return coerceToFieldType(rawId, parentModel, 'id');

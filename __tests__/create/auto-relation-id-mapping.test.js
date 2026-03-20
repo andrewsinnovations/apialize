@@ -164,13 +164,11 @@ describe('auto_relation_id_mapping feature', () => {
       app.use('/albums', create(Album)); // auto_relation_id_mapping defaults to true
 
       // Create album using artist external_id
-      const res = await request(app)
-        .post('/albums')
-        .send({
-          external_id: 'album-new',
-          title: 'New Album',
-          artist_id: 'artist-beethoven', // Using external_id
-        });
+      const res = await request(app).post('/albums').send({
+        external_id: 'album-new',
+        title: 'New Album',
+        artist_id: 'artist-beethoven', // Using external_id
+      });
 
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
@@ -213,7 +211,11 @@ describe('auto_relation_id_mapping feature', () => {
       const Product = sequelize.define(
         'Product',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           external_id: {
             type: DataTypes.STRING(50),
             unique: true,
@@ -231,7 +233,10 @@ describe('auto_relation_id_mapping feature', () => {
         }
       );
 
-      Product.belongsTo(Category, { as: 'category', foreignKey: 'category_id' });
+      Product.belongsTo(Category, {
+        as: 'category',
+        foreignKey: 'category_id',
+      });
       Category.hasMany(Product, { as: 'products', foreignKey: 'category_id' });
 
       await sequelize.sync({ force: true });
@@ -253,13 +258,11 @@ describe('auto_relation_id_mapping feature', () => {
       );
 
       // Create a product using the external ID for category
-      const res = await request(app)
-        .post('/products')
-        .send({
-          external_id: 'prod-laptop',
-          name: 'Laptop',
-          category_id: 'cat-electronics',
-        });
+      const res = await request(app).post('/products').send({
+        external_id: 'prod-laptop',
+        name: 'Laptop',
+        category_id: 'cat-electronics',
+      });
 
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
@@ -301,7 +304,11 @@ describe('auto_relation_id_mapping feature', () => {
       const record = await TestModel.create({ uuid: 'test-uuid-123' });
 
       // Test that lookupInternalId returns a number
-      const internalId = await lookupInternalId(TestModel, 'uuid', 'test-uuid-123');
+      const internalId = await lookupInternalId(
+        TestModel,
+        'uuid',
+        'test-uuid-123'
+      );
 
       expect(internalId).toBe(record.id);
       expect(typeof internalId).toBe('number');
@@ -315,7 +322,11 @@ describe('auto_relation_id_mapping feature', () => {
       const TestModel = sequelize.define(
         'TestModel',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           uuid: {
             type: DataTypes.STRING(50),
             unique: true,
@@ -330,7 +341,11 @@ describe('auto_relation_id_mapping feature', () => {
 
       await sequelize.sync({ force: true });
 
-      const internalId = await lookupInternalId(TestModel, 'uuid', 'non-existent');
+      const internalId = await lookupInternalId(
+        TestModel,
+        'uuid',
+        'non-existent'
+      );
 
       expect(internalId).toBeNull();
     });

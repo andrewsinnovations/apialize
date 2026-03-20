@@ -29,7 +29,11 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       'Artist',
       {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-        external_id: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+        external_id: {
+          type: DataTypes.STRING(50),
+          unique: true,
+          allowNull: false,
+        },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
       {
@@ -45,7 +49,11 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       'Album',
       {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-        external_id: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+        external_id: {
+          type: DataTypes.STRING(50),
+          unique: true,
+          allowNull: false,
+        },
         title: { type: DataTypes.STRING(100), allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
@@ -62,7 +70,11 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       'Song',
       {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-        external_id: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+        external_id: {
+          type: DataTypes.STRING(50),
+          unique: true,
+          allowNull: false,
+        },
         title: { type: DataTypes.STRING(100), allowNull: false },
         album_id: { type: DataTypes.INTEGER, allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
@@ -98,7 +110,11 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       'Artist',
       {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-        external_id: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+        external_id: {
+          type: DataTypes.STRING(50),
+          unique: true,
+          allowNull: false,
+        },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
       { tableName: 'doc_relmap_artists2', timestamps: false }
@@ -108,7 +124,11 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       'Album',
       {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-        external_id: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+        external_id: {
+          type: DataTypes.STRING(50),
+          unique: true,
+          allowNull: false,
+        },
         title: { type: DataTypes.STRING(100), allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
@@ -119,7 +139,11 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       'Song',
       {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-        external_id: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+        external_id: {
+          type: DataTypes.STRING(50),
+          unique: true,
+          allowNull: false,
+        },
         title: { type: DataTypes.STRING(100), allowNull: false },
         album_id: { type: DataTypes.INTEGER, allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
@@ -153,8 +177,16 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
 
     const [album1, album2, album3] = await Album.bulkCreate(
       [
-        { external_id: 'album-sym5', title: 'Symphony No. 5', artist_id: artist1.id },
-        { external_id: 'album-sym9', title: 'Symphony No. 9', artist_id: artist1.id },
+        {
+          external_id: 'album-sym5',
+          title: 'Symphony No. 5',
+          artist_id: artist1.id,
+        },
+        {
+          external_id: 'album-sym9',
+          title: 'Symphony No. 9',
+          artist_id: artist1.id,
+        },
         { external_id: 'album-req', title: 'Requiem', artist_id: artist2.id },
       ],
       { returning: true }
@@ -277,9 +309,11 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         )
       );
 
-      const res = await request(app).post('/songs/search').send({
-        filtering: { 'artist.id': 'artist-beethoven' },
-      });
+      const res = await request(app)
+        .post('/songs/search')
+        .send({
+          filtering: { 'artist.id': 'artist-beethoven' },
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
@@ -439,9 +473,11 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       );
 
       // Using internal ID should work
-      const res = await request(app).post('/songs/search').send({
-        filtering: { 'artist.id': artist1.id },
-      });
+      const res = await request(app)
+        .post('/songs/search')
+        .send({
+          filtering: { 'artist.id': artist1.id },
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
@@ -493,13 +529,15 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         )
       );
 
-      const res = await request(app).post('/songs/search').send({
-        filtering: {
-          'album.id': {
-            in: ['album-sym5', 'album-sym9'],
+      const res = await request(app)
+        .post('/songs/search')
+        .send({
+          filtering: {
+            'album.id': {
+              in: ['album-sym5', 'album-sym9'],
+            },
           },
-        },
-      });
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
@@ -523,12 +561,14 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         )
       );
 
-      const res = await request(app).post('/songs/search').send({
-        filtering: {
-          'artist.id': 'artist-beethoven',
-          'album.id': 'album-sym5',
-        },
-      });
+      const res = await request(app)
+        .post('/songs/search')
+        .send({
+          filtering: {
+            'artist.id': 'artist-beethoven',
+            'album.id': 'album-sym5',
+          },
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
@@ -579,9 +619,11 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         )
       );
 
-      const res = await request(app).post('/songs/search').send({
-        ordering: [{ order_by: 'artist.id', direction: 'DESC' }],
-      });
+      const res = await request(app)
+        .post('/songs/search')
+        .send({
+          ordering: [{ order_by: 'artist.id', direction: 'DESC' }],
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.data[0].title).toBe('Requiem - Kyrie');
@@ -633,8 +675,16 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       const Company = sequelize.define(
         'Company',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-          company_uuid: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          company_uuid: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
         {
@@ -649,8 +699,16 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       const Department = sequelize.define(
         'Department',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-          dept_uuid: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          dept_uuid: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
           name: { type: DataTypes.STRING(100), allowNull: false },
           company_id: { type: DataTypes.INTEGER, allowNull: false },
         },
@@ -666,8 +724,16 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       const Employee = sequelize.define(
         'Employee',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-          emp_uuid: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          emp_uuid: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
           first_name: { type: DataTypes.STRING(100), allowNull: false },
           department_id: { type: DataTypes.INTEGER, allowNull: false },
           company_id: { type: DataTypes.INTEGER, allowNull: false },
@@ -682,8 +748,14 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       );
 
       // Associations
-      Department.belongsTo(Company, { as: 'Company', foreignKey: 'company_id' });
-      Employee.belongsTo(Department, { as: 'Department', foreignKey: 'department_id' });
+      Department.belongsTo(Company, {
+        as: 'Company',
+        foreignKey: 'company_id',
+      });
+      Employee.belongsTo(Department, {
+        as: 'Department',
+        foreignKey: 'department_id',
+      });
       Employee.belongsTo(Company, { as: 'Company', foreignKey: 'company_id' });
 
       await sequelize.sync({ force: true });
@@ -720,8 +792,16 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Company, id_field: 'company_uuid' },
             ],
             flattening: [
-              { model: Department, as: 'Department', attributes: [['name', 'department_name']] },
-              { model: Company, as: 'Company', attributes: [['name', 'company_name']] },
+              {
+                model: Department,
+                as: 'Department',
+                attributes: [['name', 'department_name']],
+              },
+              {
+                model: Company,
+                as: 'Company',
+                attributes: [['name', 'company_name']],
+              },
             ],
           },
           {
@@ -733,12 +813,18 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         )
       );
 
-      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
+      const res = await request(app).get(
+        '/employees/e1111111-1111-1111-1111-111111111111'
+      );
       expect(res.status).toBe(200);
       expect(res.body.record.id).toBe('e1111111-1111-1111-1111-111111111111');
       expect(res.body.record.first_name).toBe('John');
-      expect(res.body.record.department_id).toBe('d1111111-1111-1111-1111-111111111111');
-      expect(res.body.record.company_id).toBe('c1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.department_id).toBe(
+        'd1111111-1111-1111-1111-111111111111'
+      );
+      expect(res.body.record.company_id).toBe(
+        'c1111111-1111-1111-1111-111111111111'
+      );
       expect(res.body.record.department_name).toBe('Engineering');
       expect(res.body.record.company_name).toBe('Tech Corp');
     });

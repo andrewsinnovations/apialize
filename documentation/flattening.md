@@ -4,25 +4,25 @@ Response flattening allows you to lift attributes from related models directly o
 
 ## Quick Reference
 
-| Option | Type | Description |
-|--------|------|-------------|
-| [`model`](#model) | `Model` | The Sequelize model to flatten (required) |
-| [`as`](#as) | `string` | The association alias (required) |
-| [`attributes`](#attributes) | `Array` | Fields to flatten, with optional aliasing (required) |
-| [`where`](#where) | `Object` | Filter conditions for the included model |
-| [`required`](#required) | `boolean` | Whether to use inner join (default: `true`) |
-| [`through`](#through) | `Object` | Options for through tables in many-to-many relations |
-| [`on`](#on) | `Object` | Custom join conditions |
+| Option                      | Type      | Description                                          |
+| --------------------------- | --------- | ---------------------------------------------------- |
+| [`model`](#model)           | `Model`   | The Sequelize model to flatten (required)            |
+| [`as`](#as)                 | `string`  | The association alias (required)                     |
+| [`attributes`](#attributes) | `Array`   | Fields to flatten, with optional aliasing (required) |
+| [`where`](#where)           | `Object`  | Filter conditions for the included model             |
+| [`required`](#required)     | `boolean` | Whether to use inner join (default: `true`)          |
+| [`through`](#through)       | `Object`  | Options for through tables in many-to-many relations |
+| [`on`](#on)                 | `Object`  | Custom join conditions                               |
 
 ## Supported Operations
 
 Flattening is available on the following operations:
 
-| Operation | Support |
-|-----------|---------|
-| [list](list.md) | ✓ |
-| [search](search.md) | ✓ |
-| [single](single.md) | ✓ |
+| Operation           | Support |
+| ------------------- | ------- |
+| [list](list.md)     | ✓       |
+| [search](search.md) | ✓       |
+| [single](single.md) | ✓       |
 
 ## Basic Usage
 
@@ -31,12 +31,20 @@ Flattening is available on the following operations:
 By default, related model data appears nested:
 
 ```javascript
-app.use('/persons', list(Person, {}, {
-  include: [{ model: PersonNames, as: 'Names' }]
-}));
+app.use(
+  '/persons',
+  list(
+    Person,
+    {},
+    {
+      include: [{ model: PersonNames, as: 'Names' }],
+    }
+  )
+);
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -59,16 +67,20 @@ app.use('/persons', list(Person, {}, {
 Flattening lifts attributes to the parent level:
 
 ```javascript
-app.use('/persons', list(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name', 'last_name']
-  }
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: ['first_name', 'last_name'],
+    },
+  })
+);
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -126,35 +138,42 @@ flattening: {
 Specifies which fields to flatten. Supports two formats:
 
 **Simple string** - Uses the original field name:
+
 ```javascript
-attributes: ['first_name', 'last_name', 'age']
+attributes: ['first_name', 'last_name', 'age'];
 ```
 
 **Array with alias** - `[originalName, aliasName]`:
+
 ```javascript
 attributes: [
-  'first_name',                    // Keeps original name
-  ['last_name', 'surname'],        // Renames to 'surname'
-  ['age', 'person_age']            // Renames to 'person_age'
-]
+  'first_name', // Keeps original name
+  ['last_name', 'surname'], // Renames to 'surname'
+  ['age', 'person_age'], // Renames to 'person_age'
+];
 ```
 
 **Example:**
+
 ```javascript
-app.use('/persons', list(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: [
-      'first_name',
-      ['last_name', 'surname'],
-      ['age', 'person_age']
-    ]
-  }
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: [
+        'first_name',
+        ['last_name', 'surname'],
+        ['age', 'person_age'],
+      ],
+    },
+  })
+);
 ```
 
 **Response:**
+
 ```json
 {
   "data": [
@@ -176,14 +195,17 @@ app.use('/persons', list(Person, {
 Filter conditions applied to the included model.
 
 ```javascript
-app.use('/persons', list(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name', 'last_name'],
-    where: { is_active: true }  // Only include active names
-  }
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: ['first_name', 'last_name'],
+      where: { is_active: true }, // Only include active names
+    },
+  })
+);
 ```
 
 ### required
@@ -195,24 +217,30 @@ Controls whether to use an inner join (`true`) or left join (`false`).
 
 ```javascript
 // Inner join (default) - excludes records without matching related data
-app.use('/persons', list(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name'],
-    required: true
-  }
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: ['first_name'],
+      required: true,
+    },
+  })
+);
 
 // Left join - includes records even without matching related data
-app.use('/persons', list(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name'],
-    required: false  // Person without Names will have null for first_name
-  }
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: ['first_name'],
+      required: false, // Person without Names will have null for first_name
+    },
+  })
+);
 ```
 
 ### through
@@ -223,17 +251,20 @@ Options for many-to-many relationships using a through table.
 
 ```javascript
 // Many-to-many: Student belongsToMany Course through Enrollment
-app.use('/students', list(Student, {
-  flattening: {
-    model: Course,
-    as: 'Courses',
-    attributes: ['course_code', 'title'],
-    through: {
-      where: { status: 'completed' },  // Only completed enrollments
-      attributes: ['grade', 'semester']  // Include through table fields
-    }
-  }
-}));
+app.use(
+  '/students',
+  list(Student, {
+    flattening: {
+      model: Course,
+      as: 'Courses',
+      attributes: ['course_code', 'title'],
+      through: {
+        where: { status: 'completed' }, // Only completed enrollments
+        attributes: ['grade', 'semester'], // Include through table fields
+      },
+    },
+  })
+);
 ```
 
 ### on
@@ -245,17 +276,20 @@ Custom join conditions using Sequelize operators.
 ```javascript
 const { Op } = require('sequelize');
 
-app.use('/persons', list(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name', 'last_name'],
-    on: {
-      person_id: { [Op.col]: 'Person.id' },
-      is_active: true
-    }
-  }
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: ['first_name', 'last_name'],
+      on: {
+        person_id: { [Op.col]: 'Person.id' },
+        is_active: true,
+      },
+    },
+  })
+);
 ```
 
 ## Auto-Include Creation
@@ -264,33 +298,45 @@ When you specify a flattening configuration, the include is automatically create
 
 ```javascript
 // This works without specifying the include in modelOptions
-app.use('/persons', list(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name', 'last_name']
-  }
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: ['first_name', 'last_name'],
+    },
+  })
+);
 // The include for PersonNames is automatically added
 ```
 
 You can also provide explicit includes for more control:
 
 ```javascript
-app.use('/persons', list(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name', 'last_name']
-  }
-}, {
-  include: [{ 
-    model: PersonNames, 
-    as: 'Names', 
-    required: true,
-    attributes: ['first_name', 'last_name', 'age']  // Include more for internal use
-  }]
-}));
+app.use(
+  '/persons',
+  list(
+    Person,
+    {
+      flattening: {
+        model: PersonNames,
+        as: 'Names',
+        attributes: ['first_name', 'last_name'],
+      },
+    },
+    {
+      include: [
+        {
+          model: PersonNames,
+          as: 'Names',
+          required: true,
+          attributes: ['first_name', 'last_name', 'age'], // Include more for internal use
+        },
+      ],
+    }
+  )
+);
 ```
 
 ## Multiple Flattenings
@@ -298,28 +344,32 @@ app.use('/persons', list(Person, {
 You can flatten multiple associations by passing an array:
 
 ```javascript
-app.use('/persons', list(Person, {
-  flattening: [
-    {
-      model: PersonNames,
-      as: 'Names',
-      attributes: ['first_name', 'last_name']
-    },
-    {
-      model: Address,
-      as: 'Addresses',
-      attributes: ['city', 'country']
-    },
-    {
-      model: ContactInfo,
-      as: 'Contact',
-      attributes: [['email', 'email_address'], 'phone']
-    }
-  ]
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    flattening: [
+      {
+        model: PersonNames,
+        as: 'Names',
+        attributes: ['first_name', 'last_name'],
+      },
+      {
+        model: Address,
+        as: 'Addresses',
+        attributes: ['city', 'country'],
+      },
+      {
+        model: ContactInfo,
+        as: 'Contact',
+        attributes: [['email', 'email_address'], 'phone'],
+      },
+    ],
+  })
+);
 ```
 
 **Response:**
+
 ```json
 {
   "data": [
@@ -378,16 +428,20 @@ GET /persons?api:order_by=age,first_name
 Flattening works identically in the search operation:
 
 ```javascript
-app.use('/persons', search(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name', ['last_name', 'surname']]
-  }
-}));
+app.use(
+  '/persons',
+  search(Person, {
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: ['first_name', ['last_name', 'surname']],
+    },
+  })
+);
 ```
 
 **Request:**
+
 ```http
 POST /persons/search
 Content-Type: application/json
@@ -404,16 +458,20 @@ Content-Type: application/json
 Flattening also works for single record retrieval:
 
 ```javascript
-app.use('/persons', single(Person, {
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name', 'last_name']
-  }
-}));
+app.use(
+  '/persons',
+  single(Person, {
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: ['first_name', 'last_name'],
+    },
+  })
+);
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -431,17 +489,21 @@ app.use('/persons', single(Person, {
 Flattening works seamlessly with `id_mapping`:
 
 ```javascript
-app.use('/persons', list(Person, {
-  id_mapping: 'external_id',
-  flattening: {
-    model: PersonNames,
-    as: 'Names',
-    attributes: ['first_name', ['last_name', 'surname']]
-  }
-}));
+app.use(
+  '/persons',
+  list(Person, {
+    id_mapping: 'external_id',
+    flattening: {
+      model: PersonNames,
+      as: 'Names',
+      attributes: ['first_name', ['last_name', 'surname']],
+    },
+  })
+);
 ```
 
 **Response:**
+
 ```json
 {
   "data": [
@@ -465,21 +527,24 @@ Student.belongsToMany(Course, {
   through: Enrollment,
   foreignKey: 'student_id',
   otherKey: 'course_id',
-  as: 'Courses'
+  as: 'Courses',
 });
 
 // Flattening with through table options
-app.use('/students', list(Student, {
-  flattening: {
-    model: Course,
-    as: 'Courses',
-    attributes: ['course_code', ['title', 'course_title']],
-    through: {
-      where: { status: 'completed' },
-      attributes: ['grade', 'semester']
-    }
-  }
-}));
+app.use(
+  '/students',
+  list(Student, {
+    flattening: {
+      model: Course,
+      as: 'Courses',
+      attributes: ['course_code', ['title', 'course_title']],
+      through: {
+        where: { status: 'completed' },
+        attributes: ['grade', 'semester'],
+      },
+    },
+  })
+);
 ```
 
 **Note:** With many-to-many relationships, a student enrolled in multiple courses will produce multiple rows in the response (one per course).
@@ -542,8 +607,8 @@ While you can flatten multiple associations, be mindful of response size and que
 // Reasonable - related data that logically belongs together
 flattening: [
   { model: PersonNames, as: 'Names', attributes: ['first_name', 'last_name'] },
-  { model: ContactInfo, as: 'Contact', attributes: ['email', 'phone'] }
-]
+  { model: ContactInfo, as: 'Contact', attributes: ['email', 'phone'] },
+];
 ```
 
 ## Common Use Cases
@@ -552,44 +617,56 @@ flattening: [
 
 ```javascript
 // Instead of nested profile data
-app.use('/users', list(User, {
-  flattening: {
-    model: UserProfile,
-    as: 'Profile',
-    attributes: ['bio', 'avatar_url', 'location']
-  }
-}));
+app.use(
+  '/users',
+  list(User, {
+    flattening: {
+      model: UserProfile,
+      as: 'Profile',
+      attributes: ['bio', 'avatar_url', 'location'],
+    },
+  })
+);
 ```
 
 ### Displaying Product Information with Category
 
 ```javascript
-app.use('/products', list(Product, {
-  flattening: {
-    model: Category,
-    as: 'Category',
-    attributes: [['name', 'category_name']]
-  }
-}));
+app.use(
+  '/products',
+  list(Product, {
+    flattening: {
+      model: Category,
+      as: 'Category',
+      attributes: [['name', 'category_name']],
+    },
+  })
+);
 ```
 
 ### Orders with Customer Details
 
 ```javascript
-app.use('/orders', list(Order, {
-  flattening: [
-    {
-      model: Customer,
-      as: 'Customer',
-      attributes: [['name', 'customer_name'], ['email', 'customer_email']]
-    },
-    {
-      model: ShippingAddress,
-      as: 'ShippingAddress',
-      attributes: ['city', 'country']
-    }
-  ]
-}));
+app.use(
+  '/orders',
+  list(Order, {
+    flattening: [
+      {
+        model: Customer,
+        as: 'Customer',
+        attributes: [
+          ['name', 'customer_name'],
+          ['email', 'customer_email'],
+        ],
+      },
+      {
+        model: ShippingAddress,
+        as: 'ShippingAddress',
+        attributes: ['city', 'country'],
+      },
+    ],
+  })
+);
 ```
 
 ## Related Documentation

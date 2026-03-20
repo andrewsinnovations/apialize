@@ -782,7 +782,10 @@ describe('Documentation Examples: aliasing.md', () => {
           age: 'person_age',
         };
 
-        app.use('/persons', create(Person, { aliases, allow_bulk_create: true }));
+        app.use(
+          '/persons',
+          create(Person, { aliases, allow_bulk_create: true })
+        );
 
         const res = await request(app)
           .post('/persons')

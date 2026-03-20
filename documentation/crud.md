@@ -44,19 +44,20 @@ app.listen(3000);
 
 The `crud` function creates the following endpoints:
 
-| Method | Endpoint | Operation | Description | Documentation |
-|--------|----------|-----------|-------------|---------------|
-| `GET` | `/items` | [list](list.md) | Retrieve all items with filtering, sorting, and pagination | [List Documentation](list.md) |
-| `POST` | `/items/search` | [search](search.md) | Search items with POST body filters | [Search Documentation](search.md) |
-| `GET` | `/items/:id` | [single](single.md) | Retrieve a single item by ID | [Single Documentation](single.md) |
-| `POST` | `/items` | [create](create.md) | Create a new item | [Create Documentation](create.md) |
-| `PUT` | `/items/:id` | [update](update.md) | Full replacement update of an item | [Update Documentation](update.md) |
-| `PATCH` | `/items/:id` | [patch](patch.md) | Partial update of an item | [Patch Documentation](patch.md) |
-| `DELETE` | `/items/:id` | [destroy](destroy.md) | Delete an item | [Destroy Documentation](destroy.md) |
+| Method   | Endpoint        | Operation             | Description                                                | Documentation                       |
+| -------- | --------------- | --------------------- | ---------------------------------------------------------- | ----------------------------------- |
+| `GET`    | `/items`        | [list](list.md)       | Retrieve all items with filtering, sorting, and pagination | [List Documentation](list.md)       |
+| `POST`   | `/items/search` | [search](search.md)   | Search items with POST body filters                        | [Search Documentation](search.md)   |
+| `GET`    | `/items/:id`    | [single](single.md)   | Retrieve a single item by ID                               | [Single Documentation](single.md)   |
+| `POST`   | `/items`        | [create](create.md)   | Create a new item                                          | [Create Documentation](create.md)   |
+| `PUT`    | `/items/:id`    | [update](update.md)   | Full replacement update of an item                         | [Update Documentation](update.md)   |
+| `PATCH`  | `/items/:id`    | [patch](patch.md)     | Partial update of an item                                  | [Patch Documentation](patch.md)     |
+| `DELETE` | `/items/:id`    | [destroy](destroy.md) | Delete an item                                             | [Destroy Documentation](destroy.md) |
 
 ### Endpoint Details
 
 #### GET /items - List Records
+
 Retrieves a collection of records with support for filtering, sorting, and pagination.
 
 ```http
@@ -66,6 +67,7 @@ GET /items?category=electronics&api:order_by=-price&api:page_size=10
 See [List Documentation](list.md) for filtering operators, ordering syntax, and pagination options.
 
 #### POST /items/search - Search Records
+
 Similar to list, but accepts filters in the request body for complex queries.
 
 ```http
@@ -81,6 +83,7 @@ Content-Type: application/json
 See [Search Documentation](search.md) for search-specific options.
 
 #### GET /items/:id - Get Single Record
+
 Retrieves a single record by its identifier.
 
 ```http
@@ -90,6 +93,7 @@ GET /items/1
 See [Single Documentation](single.md) for association loading and response formatting.
 
 #### POST /items - Create Record
+
 Creates a new record from the request body.
 
 ```http
@@ -106,6 +110,7 @@ Content-Type: application/json
 See [Create Documentation](create.md) for field validation, allowed/blocked fields, and bulk create options.
 
 #### PUT /items/:id - Update Record (Full Replacement)
+
 Replaces an entire record. Fields not provided are set to null or defaults.
 
 ```http
@@ -123,6 +128,7 @@ Content-Type: application/json
 See [Update Documentation](update.md) for full replacement semantics and validation.
 
 #### PATCH /items/:id - Patch Record (Partial Update)
+
 Updates only the provided fields. Other fields remain unchanged.
 
 ```http
@@ -137,6 +143,7 @@ Content-Type: application/json
 See [Patch Documentation](patch.md) for partial update behavior and field controls.
 
 #### DELETE /items/:id - Delete Record
+
 Removes a record by its identifier.
 
 ```http
@@ -150,42 +157,50 @@ See [Destroy Documentation](destroy.md) for soft delete support and ownership sc
 The `crud` function accepts three parameters:
 
 ```javascript
-crud(model, options, modelOptions)
+crud(model, options, modelOptions);
 ```
 
 ### Options Parameter
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `middleware` | `Array<Function>` | `[]` | Middleware functions applied to all routes |
-| `routes` | `Object` | `{}` | Per-route middleware configuration |
+| Option       | Type              | Default | Description                                |
+| ------------ | ----------------- | ------- | ------------------------------------------ |
+| `middleware` | `Array<Function>` | `[]`    | Middleware functions applied to all routes |
+| `routes`     | `Object`          | `{}`    | Per-route middleware configuration         |
 
 #### `middleware`
+
 - **Type:** `Array<Function>`
 - **Default:** `[]`
 - **Description:** Middleware functions that apply to all CRUD routes. Common uses include authentication, logging, and request validation.
 
 ```javascript
-app.use('/items', crud(Item, {
-  middleware: [authMiddleware, logMiddleware]
-}));
+app.use(
+  '/items',
+  crud(Item, {
+    middleware: [authMiddleware, logMiddleware],
+  })
+);
 ```
 
 #### `routes`
+
 - **Type:** `Object`
 - **Default:** `{}`
 - **Description:** Per-route middleware configuration. Keys are route names (`list`, `search`, `single`, `create`, `update`, `patch`, `destroy`), values are arrays of middleware functions.
 
 ```javascript
-app.use('/items', crud(Item, {
-  routes: {
-    list: [cacheMiddleware],
-    create: [validateMiddleware],
-    update: [validateMiddleware],
-    patch: [validateMiddleware],
-    destroy: [adminOnlyMiddleware]
-  }
-}));
+app.use(
+  '/items',
+  crud(Item, {
+    routes: {
+      list: [cacheMiddleware],
+      create: [validateMiddleware],
+      update: [validateMiddleware],
+      patch: [validateMiddleware],
+      destroy: [adminOnlyMiddleware],
+    },
+  })
+);
 ```
 
 ### Model Options Parameter
@@ -193,19 +208,26 @@ app.use('/items', crud(Item, {
 Sequelize model options that are passed to all operations. These control query behavior like included associations, attributes, and default conditions.
 
 ```javascript
-app.use('/items', crud(Item, {}, {
-  include: [{ model: Category }],
-  attributes: ['id', 'name', 'price'],
-  where: { archived: false }
-}));
+app.use(
+  '/items',
+  crud(
+    Item,
+    {},
+    {
+      include: [{ model: Category }],
+      attributes: ['id', 'name', 'price'],
+      where: { archived: false },
+    }
+  )
+);
 ```
 
-| Option | Description |
-|--------|-------------|
-| `include` | Associations to eagerly load |
-| `attributes` | Fields to include/exclude in responses |
-| `where` | Default query conditions applied to all operations |
-| `order` | Default ordering for list/search operations |
+| Option       | Description                                        |
+| ------------ | -------------------------------------------------- |
+| `include`    | Associations to eagerly load                       |
+| `attributes` | Fields to include/exclude in responses             |
+| `where`      | Default query conditions applied to all operations |
+| `order`      | Default ordering for list/search operations        |
 
 ## Examples
 
@@ -228,9 +250,12 @@ const authMiddleware = (req, res, next) => {
   next();
 };
 
-app.use('/items', crud(Item, {
-  middleware: [authMiddleware]
-}));
+app.use(
+  '/items',
+  crud(Item, {
+    middleware: [authMiddleware],
+  })
+);
 ```
 
 ### CRUD with Ownership Scoping
@@ -243,36 +268,49 @@ const scopeToUser = (req, res, next) => {
   next();
 };
 
-app.use('/items', crud(Item, {
-  middleware: [authMiddleware, scopeToUser]
-}));
+app.use(
+  '/items',
+  crud(Item, {
+    middleware: [authMiddleware, scopeToUser],
+  })
+);
 ```
 
 ### CRUD with Route-Specific Middleware
 
 ```javascript
-app.use('/items', crud(Item, {
-  middleware: [authMiddleware],
-  routes: {
-    list: [cacheMiddleware],
-    create: [validateCreateMiddleware],
-    update: [validateUpdateMiddleware],
-    patch: [validatePatchMiddleware],
-    destroy: [adminOnlyMiddleware]
-  }
-}));
+app.use(
+  '/items',
+  crud(Item, {
+    middleware: [authMiddleware],
+    routes: {
+      list: [cacheMiddleware],
+      create: [validateCreateMiddleware],
+      update: [validateUpdateMiddleware],
+      patch: [validatePatchMiddleware],
+      destroy: [adminOnlyMiddleware],
+    },
+  })
+);
 ```
 
 ### CRUD with Associations
 
 ```javascript
-app.use('/items', crud(Item, {}, {
-  include: [
-    { model: Category, as: 'category' },
-    { model: Tag, as: 'tags' }
-  ],
-  order: [['created_at', 'DESC']]
-}));
+app.use(
+  '/items',
+  crud(
+    Item,
+    {},
+    {
+      include: [
+        { model: Category, as: 'category' },
+        { model: Tag, as: 'tags' },
+      ],
+      order: [['created_at', 'DESC']],
+    }
+  )
+);
 ```
 
 ### CRUD with Filtered Attributes
@@ -280,10 +318,17 @@ app.use('/items', crud(Item, {}, {
 Only expose specific fields:
 
 ```javascript
-app.use('/items', crud(Item, {}, {
-  attributes: ['id', 'name', 'category', 'price'],
-  // Excludes internal fields like cost, internal_notes, etc.
-}));
+app.use(
+  '/items',
+  crud(
+    Item,
+    {},
+    {
+      attributes: ['id', 'name', 'category', 'price'],
+      // Excludes internal fields like cost, internal_notes, etc.
+    }
+  )
+);
 ```
 
 ### CRUD with Default Conditions
@@ -291,9 +336,16 @@ app.use('/items', crud(Item, {}, {
 Only show non-archived items:
 
 ```javascript
-app.use('/items', crud(Item, {}, {
-  where: { archived: false }
-}));
+app.use(
+  '/items',
+  crud(
+    Item,
+    {},
+    {
+      where: { archived: false },
+    }
+  )
+);
 ```
 
 ### Multiple Resources
@@ -330,27 +382,42 @@ This approach gives you fine-grained control over which operations are available
 const { list, single, create, patch, destroy } = require('apialize');
 
 // Different options for different operations
-app.use('/items', list(Item, { 
-  default_page_size: 50,
-  allow_filtering_on: ['category', 'status']
-}));
+app.use(
+  '/items',
+  list(Item, {
+    default_page_size: 50,
+    allow_filtering_on: ['category', 'status'],
+  })
+);
 
-app.use('/items', single(Item, {
-  id_mapping: 'external_id'
-}));
+app.use(
+  '/items',
+  single(Item, {
+    id_mapping: 'external_id',
+  })
+);
 
-app.use('/items', create(Item, { 
-  allowed_fields: ['name', 'description', 'price'],
-  blocked_fields: ['internal_notes']
-}));
+app.use(
+  '/items',
+  create(Item, {
+    allowed_fields: ['name', 'description', 'price'],
+    blocked_fields: ['internal_notes'],
+  })
+);
 
-app.use('/items', patch(Item, { 
-  allowed_fields: ['name', 'description', 'price', 'status']
-}));
+app.use(
+  '/items',
+  patch(Item, {
+    allowed_fields: ['name', 'description', 'price', 'status'],
+  })
+);
 
-app.use('/items', destroy(Item, { 
-  middleware: [adminOnlyMiddleware]
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    middleware: [adminOnlyMiddleware],
+  })
+);
 ```
 
 ## See Also

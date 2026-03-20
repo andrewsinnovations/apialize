@@ -44,41 +44,45 @@ DELETE /items/1
 
 ### Default Behavior
 
-| Feature | Default Value |
-|---------|---------------|
-| ID mapping | `id` |
-| Middleware | None |
-| Pre hooks | None |
-| Post hooks | None |
+| Feature    | Default Value |
+| ---------- | ------------- |
+| ID mapping | `id`          |
+| Middleware | None          |
+| Pre hooks  | None          |
+| Post hooks | None          |
 
 ## Configuration Options
 
 The `destroy` function accepts three parameters:
 
 ```javascript
-destroy(model, options, modelOptions)
+destroy(model, options, modelOptions);
 ```
 
 ### Options Parameter
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `id_mapping` | `string` | `'id'` | Field to use as the resource identifier |
-| `middleware` | `Array<Function>` | `[]` | Express middleware functions to run before the operation |
-| `pre` | `Function` \| `Array<Function>` | `null` | Hook(s) called before record deletion. See [Hooks](hooks.md) |
-| `post` | `Function` \| `Array<Function>` | `null` | Hook(s) called after record deletion |
+| Option       | Type                            | Default | Description                                                  |
+| ------------ | ------------------------------- | ------- | ------------------------------------------------------------ |
+| `id_mapping` | `string`                        | `'id'`  | Field to use as the resource identifier                      |
+| `middleware` | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation     |
+| `pre`        | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record deletion. See [Hooks](hooks.md) |
+| `post`       | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record deletion                         |
 
 #### ID Mapping
 
 ##### `id_mapping`
+
 - **Type:** `string`
 - **Default:** `'id'`
 - **Description:** Field to use as the resource identifier. When set, records are looked up by this field instead of the default `id`.
 
 ```javascript
-app.use('/items', destroy(Item, {
-  id_mapping: 'external_id'
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    id_mapping: 'external_id',
+  })
+);
 
 // DELETE /items/uuid-abc-123
 // Deletes record where external_id = 'uuid-abc-123'
@@ -87,6 +91,7 @@ app.use('/items', destroy(Item, {
 #### Middleware
 
 ##### `middleware`
+
 - **Type:** `Array<Function>`
 - **Default:** `[]`
 - **Description:** Array of Express middleware functions to run before the destroy operation. Middleware can scope deletions to specific records using `req.apialize.apply_where()`.
@@ -97,9 +102,12 @@ const scopeToUser = (req, res, next) => {
   next();
 };
 
-app.use('/items', destroy(Item, {
-  middleware: [scopeToUser]
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    middleware: [scopeToUser],
+  })
+);
 
 // Only deletes items belonging to the authenticated user
 ```
@@ -107,35 +115,43 @@ app.use('/items', destroy(Item, {
 #### Hooks
 
 ##### `pre`
+
 - **Type:** `Function` or `Array<Function>`
 - **Default:** `null`
 - **Description:** Hook(s) called before record deletion. Runs within the database transaction. Can access `context.id` and `context.where` to inspect what will be deleted. Can return data to pass to post hooks. See [Hooks](hooks.md) for comprehensive documentation.
 
 ```javascript
-app.use('/items', destroy(Item, {
-  pre: async (context) => {
-    console.log('About to delete record:', context.id);
-    console.log('Where clause:', context.where);
-    console.log('Transaction:', context.transaction);
-    return { deletedId: context.id };
-  }
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    pre: async (context) => {
+      console.log('About to delete record:', context.id);
+      console.log('Where clause:', context.where);
+      console.log('Transaction:', context.transaction);
+      return { deletedId: context.id };
+    },
+  })
+);
 ```
 
 ##### `post`
+
 - **Type:** `Function` or `Array<Function>`
 - **Default:** `null`
 - **Description:** Hook(s) called after record deletion. Can access the pre hook result and modify the response payload.
 
 ```javascript
-app.use('/items', destroy(Item, {
-  post: async (context) => {
-    console.log('Deleted record:', context.id);
-    console.log('Pre hook result:', context.preResult);
-    // Modify the response payload
-    context.payload.deletedAt = new Date().toISOString();
-  }
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    post: async (context) => {
+      console.log('Deleted record:', context.id);
+      console.log('Pre hook result:', context.preResult);
+      // Modify the response payload
+      context.payload.deletedAt = new Date().toISOString();
+    },
+  })
+);
 ```
 
 ##### Multiple Hooks
@@ -143,16 +159,29 @@ app.use('/items', destroy(Item, {
 Both `pre` and `post` can accept arrays of functions that execute in order:
 
 ```javascript
-app.use('/items', destroy(Item, {
-  pre: [
-    async (ctx) => { console.log('pre 1'); return { step: 1 }; },
-    async (ctx) => { console.log('pre 2'); return { step: 2 }; }
-  ],
-  post: [
-    async (ctx) => { ctx.payload.hook1 = true; },
-    async (ctx) => { ctx.payload.hook2 = true; }
-  ]
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    pre: [
+      async (ctx) => {
+        console.log('pre 1');
+        return { step: 1 };
+      },
+      async (ctx) => {
+        console.log('pre 2');
+        return { step: 2 };
+      },
+    ],
+    post: [
+      async (ctx) => {
+        ctx.payload.hook1 = true;
+      },
+      async (ctx) => {
+        ctx.payload.hook2 = true;
+      },
+    ],
+  })
+);
 ```
 
 ## Request Format
@@ -221,9 +250,12 @@ app.use('/items', destroy(Item));
 ### Custom ID Mapping with UUID
 
 ```javascript
-app.use('/items', destroy(Item, {
-  id_mapping: 'external_id'
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    id_mapping: 'external_id',
+  })
+);
 
 // DELETE /items/uuid-abc-123
 // Deletes record where external_id = 'uuid-abc-123'
@@ -238,9 +270,12 @@ const scopeToUser = (req, res, next) => {
   next();
 };
 
-app.use('/items', destroy(Item, {
-  middleware: [scopeToUser]
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    middleware: [scopeToUser],
+  })
+);
 
 // Only allows deleting items owned by the authenticated user
 // Returns 404 if the item doesn't belong to the user
@@ -254,50 +289,59 @@ const scopeToParent = (req, res, next) => {
   next();
 };
 
-app.use('/items', destroy(Item, {
-  middleware: [scopeToParent]
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    middleware: [scopeToParent],
+  })
+);
 ```
 
 ### With Pre/Post Hooks
 
 ```javascript
-app.use('/items', destroy(Item, {
-  pre: async (context) => {
-    console.log('Deleting record:', context.id);
-    // Could log to audit trail, check permissions, etc.
-    return { deletedId: context.id };
-  },
-  post: async (context) => {
-    console.log('Record deleted successfully');
-    context.payload.deletedAt = new Date().toISOString();
-  }
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    pre: async (context) => {
+      console.log('Deleting record:', context.id);
+      // Could log to audit trail, check permissions, etc.
+      return { deletedId: context.id };
+    },
+    post: async (context) => {
+      console.log('Record deleted successfully');
+      context.payload.deletedAt = new Date().toISOString();
+    },
+  })
+);
 ```
 
 ### With Multiple Hooks
 
 ```javascript
-app.use('/items', destroy(Item, {
-  pre: [
-    async (ctx) => {
-      console.log('Pre hook 1: Logging deletion');
-      return { step: 1 };
-    },
-    async (ctx) => {
-      console.log('Pre hook 2: Checking permissions');
-      return { step: 2 };
-    }
-  ],
-  post: [
-    async (ctx) => {
-      ctx.payload.auditLogged = true;
-    },
-    async (ctx) => {
-      ctx.payload.notificationSent = true;
-    }
-  ]
-}));
+app.use(
+  '/items',
+  destroy(Item, {
+    pre: [
+      async (ctx) => {
+        console.log('Pre hook 1: Logging deletion');
+        return { step: 1 };
+      },
+      async (ctx) => {
+        console.log('Pre hook 2: Checking permissions');
+        return { step: 2 };
+      },
+    ],
+    post: [
+      async (ctx) => {
+        ctx.payload.auditLogged = true;
+      },
+      async (ctx) => {
+        ctx.payload.notificationSent = true;
+      },
+    ],
+  })
+);
 ```
 
 ### Soft Delete with Paranoid Mode
@@ -305,11 +349,15 @@ app.use('/items', destroy(Item, {
 If your Sequelize model uses paranoid mode (soft deletes), the destroy operation will mark records as deleted rather than permanently removing them:
 
 ```javascript
-const Item = sequelize.define('Item', {
-  name: DataTypes.STRING
-}, {
-  paranoid: true  // Enables soft delete
-});
+const Item = sequelize.define(
+  'Item',
+  {
+    name: DataTypes.STRING,
+  },
+  {
+    paranoid: true, // Enables soft delete
+  }
+);
 
 app.use('/items', destroy(Item));
 

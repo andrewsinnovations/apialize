@@ -79,9 +79,7 @@ describe('Documentation Examples: list.md', () => {
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
-      await seed(Item, [
-        { name: 'Test Item', category: 'test', price: 10.0 },
-      ]);
+      await seed(Item, [{ name: 'Test Item', category: 'test', price: 10.0 }]);
 
       const res = await request(app).get('/items');
       expect(res.status).toBe(200);
@@ -159,7 +157,10 @@ describe('Documentation Examples: list.md', () => {
       expect(res.body.meta.paging.count).toBe(2); // Only electronics
       expect(res.body.meta.paging.size).toBe(10);
       // Ordered by price DESC
-      expect(res.body.data.map((d) => d.name)).toEqual(['Laptop', 'Headphones']);
+      expect(res.body.data.map((d) => d.name)).toEqual([
+        'Laptop',
+        'Headphones',
+      ]);
       expect(parseFloat(res.body.data[0].price)).toBeGreaterThan(
         parseFloat(res.body.data[1].price)
       );
@@ -208,7 +209,9 @@ describe('Documentation Examples: list.md', () => {
       ]);
 
       // Blocked fields return 400
-      const blockedPassword = await request(app).get('/items?password=secret123');
+      const blockedPassword = await request(app).get(
+        '/items?password=secret123'
+      );
       expect(blockedPassword.status).toBe(400);
 
       const blockedKey = await request(app).get('/items?secret_key=key123');
@@ -277,10 +280,14 @@ describe('Documentation Examples: list.md', () => {
       ]);
 
       // Blocked fields return 400
-      const blockedPassword = await request(app).get('/items?api:order_by=password');
+      const blockedPassword = await request(app).get(
+        '/items?api:order_by=password'
+      );
       expect(blockedPassword.status).toBe(400);
 
-      const blockedKey = await request(app).get('/items?api:order_by=secret_key');
+      const blockedKey = await request(app).get(
+        '/items?api:order_by=secret_key'
+      );
       expect(blockedKey.status).toBe(400);
 
       // Other fields still work
@@ -656,7 +663,11 @@ describe('Documentation Examples: list.md', () => {
 
       const res = await request(app).get('/items?api:order_by=-name');
       expect(res.status).toBe(200);
-      expect(res.body.data.map((d) => d.name)).toEqual(['Zeta', 'Mid', 'Alpha']);
+      expect(res.body.data.map((d) => d.name)).toEqual([
+        'Zeta',
+        'Mid',
+        'Alpha',
+      ]);
       expect(res.body.meta.ordering).toEqual([
         { order_by: 'name', direction: 'DESC' },
       ]);

@@ -1,4 +1,7 @@
-const { mapFieldsToInternal, mapFieldsToExternal } = require('../../src/fieldAliasUtils');
+const {
+  mapFieldsToInternal,
+  mapFieldsToExternal,
+} = require('../../src/fieldAliasUtils');
 
 describe('Field Alias Utils', () => {
   it('should map external names to internal names', () => {
@@ -6,14 +9,14 @@ describe('Field Alias Utils', () => {
       name: 'John',
       age: 30,
     };
-    
+
     const aliases = {
       name: 'person_name',
       age: 'person_age',
     };
-    
+
     const result = mapFieldsToInternal(input, aliases);
-    
+
     expect(result).toEqual({
       person_name: 'John',
       person_age: 30,
@@ -25,14 +28,14 @@ describe('Field Alias Utils', () => {
       person_name: 'John',
       person_age: 30,
     };
-    
+
     const aliases = {
       name: 'person_name',
       age: 'person_age',
     };
-    
+
     const result = mapFieldsToExternal(input, aliases);
-    
+
     expect(result).toEqual({
       name: 'John',
       age: 30,

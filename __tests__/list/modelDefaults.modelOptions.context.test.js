@@ -115,21 +115,17 @@ describe('Model-based apialize model_options in context', () => {
       );
 
       // Create test records
-      await request(testApp)
-        .post('/items')
-        .send({
-          name: 'Active Item',
-          external_id: 'active-1',
-          status: 'active',
-        });
+      await request(testApp).post('/items').send({
+        name: 'Active Item',
+        external_id: 'active-1',
+        status: 'active',
+      });
 
-      await request(testApp)
-        .post('/items')
-        .send({
-          name: 'Inactive Item',
-          external_id: 'inactive-1',
-          status: 'inactive',
-        });
+      await request(testApp).post('/items').send({
+        name: 'Inactive Item',
+        external_id: 'inactive-1',
+        status: 'inactive',
+      });
 
       // List all items without context
       const allRes = await request(testApp).get('/items?api:page_size=100');
@@ -250,21 +246,17 @@ describe('Model-based apialize model_options in context', () => {
       mergedApp.use('/items', list(MergedModel));
 
       // Create test records
-      await request(mergedApp)
-        .post('/items')
-        .send({
-          name: 'Active Item',
-          external_id: 'merged-active-1',
-          status: 'active',
-        });
+      await request(mergedApp).post('/items').send({
+        name: 'Active Item',
+        external_id: 'merged-active-1',
+        status: 'active',
+      });
 
-      await request(mergedApp)
-        .post('/items')
-        .send({
-          name: 'Inactive Item',
-          external_id: 'merged-inactive-1',
-          status: 'inactive',
-        });
+      await request(mergedApp).post('/items').send({
+        name: 'Inactive Item',
+        external_id: 'merged-inactive-1',
+        status: 'inactive',
+      });
 
       // Global default model_options should apply scope
       const listRes = await request(mergedApp).get('/items?api:page_size=100');

@@ -684,7 +684,9 @@ describe('Documentation Examples: flattening.md', () => {
         })
       );
 
-      const res = await request(app).get('/persons?api:order_by=age,first_name');
+      const res = await request(app).get(
+        '/persons?api:order_by=age,first_name'
+      );
       expect(res.status).toBe(200);
       expect(res.body.data[0].age).toBe(25); // Jane
       expect(res.body.data[1].age).toBe(30); // John
@@ -708,11 +710,13 @@ describe('Documentation Examples: flattening.md', () => {
         })
       );
 
-      const res = await request(app).post('/persons/search').send({
-        filtering: {
-          first_name: 'John',
-        },
-      });
+      const res = await request(app)
+        .post('/persons/search')
+        .send({
+          filtering: {
+            first_name: 'John',
+          },
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
@@ -812,7 +816,9 @@ describe('Documentation Examples: flattening.md', () => {
 
       const firstStudent = res.body.data[0];
       expect(firstStudent.course_code).toBe('CS101');
-      expect(firstStudent.course_title).toBe('Introduction to Computer Science');
+      expect(firstStudent.course_title).toBe(
+        'Introduction to Computer Science'
+      );
       expect(firstStudent.Courses).toBeUndefined();
     });
 
@@ -928,7 +934,9 @@ describe('Documentation Examples: flattening.md', () => {
       expect(startsRes.body.data).toHaveLength(1);
       expect(startsRes.body.data[0].first_name).toBe('John');
 
-      const endsRes = await request(app).get('/persons?last_name:ends_with=son');
+      const endsRes = await request(app).get(
+        '/persons?last_name:ends_with=son'
+      );
       expect(endsRes.status).toBe(200);
       expect(endsRes.body.data).toHaveLength(1);
       expect(endsRes.body.data[0].last_name).toBe('Johnson');
@@ -956,7 +964,9 @@ describe('Documentation Examples: flattening.md', () => {
       expect(preferredNames).toContain('John');
       expect(preferredNames).toContain('Bob');
 
-      const isFalseRes = await request(app).get('/persons?is_preferred:is_false');
+      const isFalseRes = await request(app).get(
+        '/persons?is_preferred:is_false'
+      );
       expect(isFalseRes.status).toBe(200);
       expect(isFalseRes.body.data).toHaveLength(1);
       expect(isFalseRes.body.data[0].first_name).toBe('Jane');
