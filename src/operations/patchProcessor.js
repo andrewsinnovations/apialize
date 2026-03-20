@@ -7,7 +7,6 @@ const {
   extractRawAttributes,
   handleValidationError,
   extractAffectedCount,
-  validateAllowedFields,
 } = require('../utils');
 const { validateData } = require('../validationMiddleware');
 const {
@@ -15,7 +14,7 @@ const {
   notFoundWithRollback,
   reverseMapForeignKeys,
 } = require('../operationUtils');
-const { mapFieldsToInternal } = require('../fieldAliasUtils');
+const { validateFields, applyAliasMapping } = require('./validateAndMapFields');
 
 function removeIdMappingFromProvided(provided, idMapping) {
   const hasIdMappingProperty = Object.prototype.hasOwnProperty.call(
@@ -149,49 +148,12 @@ async function processPatchRequest(context, config, req, res) {
   const requestBody = req.body || {};
   
   // Validate allowed/blocked fields on request body BEFORE mapping (using external names)
-  if (config.aliases) {
-    const { checkFieldAllowed } = require('../fieldAliasUtils');
-    
-    const fieldNames = Object.keys(requestBody);
-    for (const fieldName of fieldNames) {
-      const fieldCheck = checkFieldAllowed(
-        fieldName,
-        config.allowedFields,
-        config.blockedFields,
-        config.aliases
-      );
-      if (!fieldCheck.allowed) {
-        context.res.status(400).json({
-          success: false,
-          error: fieldCheck.error,
-        });
-        return;
-      }
-    }
-  } else {
-    // Standard validation without aliases
-    const fieldValidation = validateAllowedFields(
-      requestBody,
-      config.allowedFields,
-      config.blockedFields
-    );
-    if (!fieldValidation.valid) {
-      context.res.status(400).json({
-        success: false,
-        error: fieldValidation.error,
-      });
-      return;
-    }
+  if (!validateFields(requestBody, config, context)) {
+    return;
   }
-  
+
   // Map external field names to internal names if aliases are configured
-  if (config.aliases && req.body) {
-    req.body = mapFieldsToInternal(req.body, config.aliases);
-    // Also update req.apialize.values if it exists
-    if (req.apialize) {
-      req.apialize.values = req.body;
-    }
-  }
+  applyAliasMapping(req, config.aliases);
   
   const provided = getProvidedValues(req);
 

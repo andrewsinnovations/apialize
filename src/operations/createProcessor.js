@@ -7,7 +7,6 @@ const {
   copyOwnProperties,
   extractRequestBody,
   handleValidationError,
-  validateAllowedFields,
 } = require('../utils');
 const { validateData } = require('../validationMiddleware');
 const {
@@ -15,7 +14,7 @@ const {
   reverseMapForeignKeys,
   reverseMapForeignKeysInBulk,
 } = require('../operationUtils');
-const { mapFieldsToInternal, mapArrayFieldsToExternal } = require('../fieldAliasUtils');
+const { validateFields, applyAliasMapping } = require('./validateAndMapFields');
 
 /**
  * Validates bulk create request
@@ -177,77 +176,12 @@ async function processCreateRequest(context, config, req, res) {
   }
 
   // Validate allowed/blocked fields on request body BEFORE mapping (using external names)
-  if (config.aliases) {
-    const { checkFieldAllowed } = require('../fieldAliasUtils');
-
-    const itemsToValidate = Array.isArray(rawBody) ? rawBody : [rawBody];
-    
-    for (const item of itemsToValidate) {
-      const fieldNames = Object.keys(item || {});
-      for (const fieldName of fieldNames) {
-        const fieldCheck = checkFieldAllowed(
-          fieldName,
-          config.allowedFields,
-          config.blockedFields,
-          config.aliases
-        );
-        if (!fieldCheck.allowed) {
-          context.res.status(400).json({
-            success: false,
-            error: fieldCheck.error,
-          });
-          return;
-        }
-      }
-    }
-  } else {
-    // Standard validation without aliases
-    if (Array.isArray(rawBody)) {
-      for (const item of rawBody) {
-        const fieldValidation = validateAllowedFields(
-          item,
-          config.allowedFields,
-          config.blockedFields
-        );
-        if (!fieldValidation.valid) {
-          context.res.status(400).json({
-            success: false,
-            error: fieldValidation.error,
-          });
-          return;
-        }
-      }
-    } else {
-      const fieldValidation = validateAllowedFields(
-        rawBody,
-        config.allowedFields,
-        config.blockedFields
-      );
-      if (!fieldValidation.valid) {
-        context.res.status(400).json({
-          success: false,
-          error: fieldValidation.error,
-        });
-        return;
-      }
-    }
+  if (!validateFields(rawBody, config, context)) {
+    return;
   }
 
   // Map external field names to internal names if aliases are configured
-  let mappedBody = rawBody;
-  if (config.aliases) {
-    if (Array.isArray(rawBody)) {
-      mappedBody = rawBody.map(item => mapFieldsToInternal(item, config.aliases));
-    } else {
-      mappedBody = mapFieldsToInternal(rawBody, config.aliases);
-    }
-    // Update req.body so getProvidedValues uses the mapped names
-    req.body = mappedBody;
-    // Also update req.apialize.values if it exists
-    if (req.apialize) {
-      req.apialize.values = mappedBody;
-    }
-  }
+  let mappedBody = applyAliasMapping(req, config.aliases) || rawBody;
 
   // Reverse-map foreign key fields from external IDs to internal IDs
   try {
