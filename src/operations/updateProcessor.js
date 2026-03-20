@@ -10,7 +10,7 @@ const {
   notFoundWithRollback,
   reverseMapForeignKeys,
 } = require('../operationUtils');
-const { validateFields, applyAliasMapping } = require('./validateAndMapFields');
+const { respondWithError, validateFields, applyAliasMapping } = require('./validateAndMapFields');
 
 /**
  * Gets updatable attributes from model
@@ -188,10 +188,7 @@ async function processUpdateRequest(context, config, req, res) {
       context.transaction
     );
   } catch (error) {
-    context.res.status(400).json({
-      success: false,
-      error: error.message || 'Invalid foreign key reference',
-    });
+    respondWithError(context, 400, error.message || 'Invalid foreign key reference');
     return;
   }
 

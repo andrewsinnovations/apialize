@@ -13,6 +13,7 @@ const {
   resolveAliasToInternal,
   checkFieldAllowed,
 } = require('../fieldAliasUtils');
+const { respondWithError } = require('./validateAndMapFields');
 
 const SEARCH_DEFAULTS = {
   middleware: [],
@@ -1092,7 +1093,7 @@ async function executeSearchOperation(
       );
       if (whereTree && whereTree.__error) {
         logBadRequest('Search bad request', whereTree.__error, body, req);
-        context.res.status(400).json({ success: false, error: 'Bad request' });
+        respondWithError(context, 400, 'Bad request');
         return;
       }
 
@@ -1119,7 +1120,7 @@ async function executeSearchOperation(
 
       if (orderArray && orderArray.error) {
         logBadRequest('Search bad request', orderArray.error, body, req);
-        context.res.status(400).json({ success: false, error: 'Bad request' });
+        respondWithError(context, 400, 'Bad request');
         return;
       }
 

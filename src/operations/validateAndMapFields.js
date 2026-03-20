@@ -2,6 +2,17 @@ const { validateAllowedFields } = require('../utils');
 const { checkFieldAllowed, mapFieldsToInternal } = require('../fieldAliasUtils');
 
 /**
+ * Sends a standardized error response.
+ *
+ * @param {Object} context - Operation context with res
+ * @param {number} statusCode - HTTP status code
+ * @param {string} message - Error message
+ */
+function respondWithError(context, statusCode, message) {
+  context.res.status(statusCode).json({ success: false, error: message });
+}
+
+/**
  * Validates that all fields in the request data are allowed by the
  * configured allowedFields/blockedFields lists, with alias support.
  *
@@ -24,10 +35,7 @@ function validateFields(data, config, context) {
           config.aliases
         );
         if (!fieldCheck.allowed) {
-          context.res.status(400).json({
-            success: false,
-            error: fieldCheck.error,
-          });
+          respondWithError(context, 400, fieldCheck.error);
           return false;
         }
       }
@@ -38,10 +46,7 @@ function validateFields(data, config, context) {
         config.blockedFields
       );
       if (!fieldValidation.valid) {
-        context.res.status(400).json({
-          success: false,
-          error: fieldValidation.error,
-        });
+        respondWithError(context, 400, fieldValidation.error);
         return false;
       }
     }
@@ -73,6 +78,7 @@ function applyAliasMapping(req, aliases) {
 }
 
 module.exports = {
+  respondWithError,
   validateFields,
   applyAliasMapping,
 };

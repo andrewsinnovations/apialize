@@ -14,7 +14,7 @@ const {
   notFoundWithRollback,
   reverseMapForeignKeys,
 } = require('../operationUtils');
-const { validateFields, applyAliasMapping } = require('./validateAndMapFields');
+const { respondWithError, validateFields, applyAliasMapping } = require('./validateAndMapFields');
 
 function removeIdMappingFromProvided(provided, idMapping) {
   const hasIdMappingProperty = Object.prototype.hasOwnProperty.call(
@@ -166,10 +166,7 @@ async function processPatchRequest(context, config, req, res) {
       context.transaction
     );
   } catch (error) {
-    context.res.status(400).json({
-      success: false,
-      error: error.message || 'Invalid foreign key reference',
-    });
+    respondWithError(context, 400, error.message || 'Invalid foreign key reference');
     return;
   }
 

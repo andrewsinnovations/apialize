@@ -14,7 +14,7 @@ const {
   reverseMapForeignKeys,
   reverseMapForeignKeysInBulk,
 } = require('../operationUtils');
-const { validateFields, applyAliasMapping } = require('./validateAndMapFields');
+const { respondWithError, validateFields, applyAliasMapping } = require('./validateAndMapFields');
 
 /**
  * Validates bulk create request
@@ -24,9 +24,7 @@ function validateBulkCreateRequest(rawBody, allowBulkCreate, context) {
   const bulkCreateNotAllowed = !allowBulkCreate;
 
   if (isArrayRequest && bulkCreateNotAllowed) {
-    context.res
-      .status(400)
-      .json({ success: false, error: 'Cannot insert multiple records.' });
+    respondWithError(context, 400, 'Cannot insert multiple records.');
     return false;
   }
 
@@ -160,18 +158,12 @@ async function processCreateRequest(context, config, req, res) {
   if (Array.isArray(rawBody)) {
     for (const item of rawBody) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
-        context.res.status(400).json({
-          success: false,
-          error: 'Each item in bulk create must be an object',
-        });
+        respondWithError(context, 400, 'Each item in bulk create must be an object');
         return;
       }
     }
   } else if (rawBody != null && (typeof rawBody !== 'object' || Array.isArray(rawBody))) {
-    context.res.status(400).json({
-      success: false,
-      error: 'Request body must be an object',
-    });
+    respondWithError(context, 400, 'Request body must be an object');
     return;
   }
 
@@ -202,10 +194,7 @@ async function processCreateRequest(context, config, req, res) {
       );
     }
   } catch (error) {
-    context.res.status(400).json({
-      success: false,
-      error: error.message || 'Invalid foreign key reference',
-    });
+    respondWithError(context, 400, error.message || 'Invalid foreign key reference');
     return;
   }
 
