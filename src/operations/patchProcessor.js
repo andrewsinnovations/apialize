@@ -2,7 +2,6 @@ const {
   getProvidedValues,
   getOwnershipWhere,
   buildWhereClause,
-  copyOwnProperties,
   extractIdFromRequest,
   extractRawAttributes,
   handleValidationError,
@@ -53,9 +52,7 @@ function getUpdatableKeys(provided, rawAttributes, idMapping) {
 }
 
 function createFindOptions(modelOptions, idMapping, id, transaction) {
-  const findOptions = {};
-  copyOwnProperties(modelOptions, findOptions);
-
+  const findOptions = Object.assign({}, modelOptions);
   findOptions.where = {};
   findOptions.where[idMapping] = id;
   findOptions.attributes = [idMapping];
@@ -94,9 +91,7 @@ function createUpdateOptions(
   updatableKeys,
   transaction
 ) {
-  const updateOptions = {};
-  copyOwnProperties(modelOptions, updateOptions);
-
+  const updateOptions = Object.assign({}, modelOptions);
   const where = buildWhereClause(ownershipWhere, idMapping, id);
   updateOptions.where = where;
   updateOptions.fields = updatableKeys.slice();

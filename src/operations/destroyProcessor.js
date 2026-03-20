@@ -1,7 +1,6 @@
 const {
   getOwnershipWhere,
   buildWhereClause,
-  copyOwnProperties,
   extractIdFromRequest,
 } = require('../utils');
 const {
@@ -10,9 +9,7 @@ const {
 } = require('../operationUtils');
 
 function buildDestroyOptions(modelOptions, where, transaction) {
-  const txModelOptions = {};
-  copyOwnProperties(modelOptions, txModelOptions);
-
+  const txModelOptions = Object.assign({}, modelOptions);
   txModelOptions.where = where;
 
   return optionsWithTransaction(txModelOptions, transaction);

@@ -166,27 +166,12 @@ function hasSequelize(model) {
   return true;
 }
 
-function copyOwnProperties(sourceObject, targetObject) {
-  const sourceKeys = Object.keys(sourceObject);
-
-  for (let i = 0; i < sourceKeys.length; i++) {
-    const key = sourceKeys[i];
-    targetObject[key] = sourceObject[key];
-  }
-}
-
 function optionsWithTransaction(opts, t) {
-  const hasTransaction = t;
-  if (!hasTransaction) {
+  if (!t) {
     return opts || {};
   }
 
-  const result = {};
-  const hasOptions = opts;
-  if (hasOptions) {
-    copyOwnProperties(opts, result);
-  }
-
+  const result = Object.assign({}, opts);
   result.transaction = t;
   return result;
 }
@@ -256,9 +241,7 @@ function normalizeId(row, idMapping) {
     return row;
   }
 
-  const normalizedRow = {};
-  copyOwnProperties(row, normalizedRow);
-
+  const normalizedRow = Object.assign({}, row);
   normalizedRow.id = row[idMapping];
   delete normalizedRow[idMapping];
 
@@ -746,8 +729,7 @@ function applyAllMappingsToRow(row, fkMappings, lookupResults) {
     return row;
   }
 
-  const mappedRow = {};
-  copyOwnProperties(row, mappedRow);
+  const mappedRow = Object.assign({}, row);
 
   const mappingKeys = Object.keys(fkMappings);
   for (let i = 0; i < mappingKeys.length; i++) {

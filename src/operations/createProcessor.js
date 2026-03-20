@@ -3,7 +3,6 @@ const {
   getIdFromInstance,
   mergeReqOptionsIntoModelOptions,
   ensureFn,
-  copyOwnProperties,
   extractRequestBody,
   handleValidationError,
 } = require('../utils');
@@ -46,9 +45,7 @@ function extractIdsFromInstances(createdArray, idMapping) {
 }
 
 function createBulkOptions(createOptions) {
-  const bulkOptions = {};
-  copyOwnProperties(createOptions, bulkOptions);
-
+  const bulkOptions = Object.assign({}, createOptions);
   bulkOptions.returning = true;
   // Only set validate: true if not already specified in createOptions
   if (typeof bulkOptions.validate === 'undefined') {

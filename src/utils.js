@@ -8,14 +8,6 @@ function safeGetObject(source, fallback = {}) {
   return fallback;
 }
 
-function copyOwnProperties(source, target) {
-  for (const key in source) {
-    if (Object.prototype.hasOwnProperty.call(source, key)) {
-      target[key] = source[key];
-    }
-  }
-}
-
 function isReservedQueryKey(key) {
   if (key === 'api:page') {
     return true;
@@ -44,8 +36,7 @@ function apializeContext(req, res, next) {
   const existingValues = safeGetObject(existing.values);
   const existingWhere = safeGetObject(existingOptions.where);
 
-  const mergedWhere = {};
-  copyOwnProperties(existingWhere, mergedWhere);
+  const mergedWhere = Object.assign({}, existingWhere);
 
   if (!req._apializeDisableQueryFilters) {
     const query = safeGetObject(req && req.query);
@@ -73,8 +64,7 @@ function apializeContext(req, res, next) {
   }
   options.where = mergedWhere;
 
-  const values = {};
-  copyOwnProperties(existingValues, values);
+  const values = Object.assign({}, existingValues);
 
   const body = safeGetObject(req && req.body);
   // If body is an array, keep it as an array (for bulk create)
@@ -95,7 +85,7 @@ function apializeContext(req, res, next) {
     return next();
   }
 
-  copyOwnProperties(body, values);
+  Object.assign(values, body);
 
   const apialize = {};
   for (const key in existing) {
@@ -401,7 +391,6 @@ module.exports.extractBooleanOption = extractBooleanOption;
 module.exports.extractMiddleware = extractMiddleware;
 module.exports.buildWhereClause = buildWhereClause;
 module.exports.convertInstanceToPlainObject = convertInstanceToPlainObject;
-module.exports.copyOwnProperties = copyOwnProperties;
 module.exports.extractIdFromRequest = extractIdFromRequest;
 module.exports.extractRequestBody = extractRequestBody;
 module.exports.handleValidationError = handleValidationError;
