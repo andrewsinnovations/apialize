@@ -590,6 +590,58 @@ function single(model, options, modelOptions) {
   );
 
   router.get(`/:${config.param_name}`, ...handlers);
+
+  // Register an optimized HEAD route that checks existence via COUNT
+  // instead of loading the full record. HEAD is required by HTTP spec
+  // (RFC 9110 §9.1) whenever GET is supported.
+  const {
+    buildWhereClause,
+    getOwnershipWhere,
+    buildHandlers,
+  } = require('./utils');
+
+  const context = options ? options.apialize_context || 'default' : 'default';
+  const effectiveModelOptions = mergeModelAndUserModelOptions(
+    model,
+    modelOptions,
+    OPERATION_TYPES.SINGLE,
+    context
+  );
+
+  const headHandlers = buildHandlers(config.middleware, async (req, res) => {
+    try {
+      const effectiveModel = applyEndpointConfiguration(
+        model,
+        effectiveModelOptions
+      );
+
+      const paramValue = req.params[config.param_name];
+      const ownershipWhere = getOwnershipWhere(req);
+      const where = buildWhereClause(ownershipWhere, config.id_mapping, paramValue);
+
+      const modelWhere = (effectiveModelOptions && effectiveModelOptions.where) || {};
+      const reqOptionsWhere =
+        (req.apialize && req.apialize.options && req.apialize.options.where) || {};
+      const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, where);
+
+      const count = await effectiveModel.count({ where: fullWhere });
+
+      if (count > 0) {
+        res.status(200).end();
+      } else {
+        res.status(404).end();
+      }
+    } catch (error) {
+      console.error('[Apialize single HEAD] Error:', error);
+
+      if (!res.headersSent) {
+        res.status(500).end();
+      }
+    }
+  });
+
+  router.head(`/:${config.param_name}`, ...headHandlers);
+
   router.apialize = {};
   return router;
 }
