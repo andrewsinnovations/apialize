@@ -11,6 +11,7 @@ const LIST_DEFAULTS = {
   metaShowFilters: false,
   metaShowOrdering: false,
   defaultPageSize: 100,
+  maxPageSize: 1000,
   defaultOrderBy: 'id',
   defaultOrderDir: 'ASC',
   pre: null,
@@ -36,10 +37,13 @@ function calculateEffectivePageSize(modelCfg, listOptions) {
   return listOptions.defaultPageSize;
 }
 
-function extractValidPageSize(query, effectivePageSize) {
+function extractValidPageSize(query, effectivePageSize, maxPageSize) {
   const pageSize = parseInt(query['api:page_size'], 10);
   if (isNaN(pageSize) || pageSize < 1) {
     return effectivePageSize;
+  }
+  if (maxPageSize > 0) {
+    return Math.min(pageSize, maxPageSize);
   }
   return pageSize;
 }
@@ -47,7 +51,7 @@ function extractValidPageSize(query, effectivePageSize) {
 function setupPagingParameters(query, modelCfg, listOptions) {
   const page = extractValidPage(query);
   const effectivePageSize = calculateEffectivePageSize(modelCfg, listOptions);
-  const pageSize = extractValidPageSize(query, effectivePageSize);
+  const pageSize = extractValidPageSize(query, effectivePageSize, listOptions.maxPageSize);
 
   return {
     page: page,
@@ -270,6 +274,7 @@ function createSearchOptions(mergedOptions, idMapping) {
   const searchOptions = {};
 
   searchOptions.defaultPageSize = mergedOptions.defaultPageSize;
+  searchOptions.maxPageSize = mergedOptions.maxPageSize;
   searchOptions.defaultOrderBy = mergedOptions.defaultOrderBy;
   searchOptions.defaultOrderDir = mergedOptions.defaultOrderDir;
   searchOptions.metaShowOrdering = mergedOptions.metaShowOrdering;

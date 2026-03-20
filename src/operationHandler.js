@@ -89,6 +89,7 @@ const OPERATION_DEFAULTS = {
     metaShowFilters: false,
     metaShowOrdering: false,
     defaultPageSize: 100,
+    maxPageSize: 1000,
     defaultOrderBy: 'id',
     defaultOrderDir: 'ASC',
     pre: null,
@@ -116,6 +117,7 @@ const OPERATION_DEFAULTS = {
     disableSubqueryOnIncludeRequest: true,
     flattening: null,
     defaultPageSize: 100,
+    maxPageSize: 1000,
     defaultOrderBy: 'id',
     defaultOrderDir: 'ASC',
     aliases: null,
@@ -249,6 +251,9 @@ function buildOperationConfig(model, options = {}, operationType) {
     }
     if (mergedOptions.disable_subquery !== undefined) {
       config.disableSubqueryOnIncludeRequest = mergedOptions.disable_subquery;
+    }
+    if (mergedOptions.max_page_size !== undefined) {
+      config.maxPageSize = mergedOptions.max_page_size;
     }
   }
 

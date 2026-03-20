@@ -17,6 +17,7 @@ const {
 const SEARCH_DEFAULTS = {
   middleware: [],
   defaultPageSize: 100,
+  maxPageSize: 1000,
   defaultOrderBy: 'id',
   defaultOrderDir: 'ASC',
   metaShowOrdering: false,
@@ -1033,6 +1034,7 @@ function extractMergedOptions(searchOptions) {
 
   return {
     defaultPageSize: merged.defaultPageSize,
+    maxPageSize: merged.maxPageSize,
     defaultOrderBy: merged.defaultOrderBy,
     defaultOrderDir: merged.defaultOrderDir,
     metaShowOrdering: !!merged.metaShowOrdering,
@@ -1075,7 +1077,7 @@ async function executeSearchOperation(
       useReqOptionsTransaction: true,
     },
     async (context) => {
-      const { page, pageSize } = processPaging(paging, options.defaultPageSize);
+      const { page, pageSize } = processPaging(paging, options.defaultPageSize, options.maxPageSize);
       req.apialize.options.limit = pageSize;
       req.apialize.options.offset = (page - 1) * pageSize;
 
@@ -1154,7 +1156,7 @@ async function executeSearchOperation(
   );
 }
 
-function processPaging(paging, defaultPageSize) {
+function processPaging(paging, defaultPageSize, maxPageSize) {
   let page = parseInt(paging.page, 10);
   if (isNaN(page) || page < 1) {
     page = 1;
@@ -1163,6 +1165,9 @@ function processPaging(paging, defaultPageSize) {
   let pageSize = parseInt(paging.size ?? paging.page_size, 10);
   if (isNaN(pageSize) || pageSize < 1) {
     pageSize = defaultPageSize;
+  }
+  if (maxPageSize > 0) {
+    pageSize = Math.min(pageSize, maxPageSize);
   }
 
   return { page, pageSize };
@@ -1293,7 +1298,7 @@ async function processSearchRequest(context, config, req, res) {
   }
 
   const Op = getSequelizeOp(context.model);
-  const { page, pageSize } = processPaging(paging, config.defaultPageSize);
+  const { page, pageSize } = processPaging(paging, config.defaultPageSize, config.maxPageSize);
 
   req.apialize.options.limit = pageSize;
   req.apialize.options.offset = (page - 1) * pageSize;
