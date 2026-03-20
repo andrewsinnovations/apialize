@@ -1,0 +1,113 @@
+const express = require('express');
+const bodyParser = require('body-parser');
+const request = require('supertest');
+const { Sequelize, DataTypes } = require('sequelize');
+const {
+  single,
+  create,
+  list,
+  update,
+  patch,
+  destroy,
+  search,
+} = require('../../src');
+
+describe('Model-based apialize configuration', () => {
+  let sequelize;
+  let TestModel;
+  let app;
+
+  beforeAll(async () => {
+    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+
+    // Test model with apialize configuration at the model level
+    TestModel = sequelize.define(
+      'TestModel',
+      {
+        id: {
+          type: DataTypes.INTEGER,
+          primaryKey: true,
+          autoIncrement: true,
+        },
+        external_id: {
+          type: DataTypes.STRING(50),
+          unique: true,
+          allowNull: false,
+        },
+        name: {
+          type: DataTypes.STRING(100),
+          allowNull: false,
+        },
+        category: {
+          type: DataTypes.STRING(50),
+          allowNull: true,
+        },
+      },
+      {
+        tableName: 'test_models',
+        timestamps: false,
+        apialize: {
+          default: {
+            id_mapping: 'external_id',
+          },
+          list: {
+            default: {
+              default_page_size: 50,
+              default_order_by: 'name',
+            },
+          },
+          single: {
+            default: {
+              param_name: 'external_id',
+            },
+          },
+          create: {
+            default: {
+              validate: true,
+            },
+          },
+        },
+      }
+    );
+
+    await sequelize.sync({ force: true });
+  });
+
+  beforeEach(async () => {
+    await TestModel.destroy({ where: {} });
+    app = express();
+    app.use(bodyParser.json());
+  });
+
+  describe('default configuration (applied to all operations)', () => {
+    test('should use id_mapping from model default for destroy operation', async () => {
+      app.use('/items', create(TestModel));
+      app.use('/items', single(TestModel));
+      app.use('/items', destroy(TestModel));
+
+      // Create a test record
+      const createRes = await request(app)
+        .post('/items')
+        .send({ name: 'To Delete', external_id: 'ext-delete' });
+
+      expect(createRes.status).toBe(201);
+
+      // Delete using external_id (from model config)
+      const deleteRes = await request(app).delete('/items/ext-delete');
+
+      expect(deleteRes.status).toBe(200);
+      expect(deleteRes.body).toMatchObject({
+        success: true,
+        id: 'ext-delete',
+      });
+
+      // Verify deletion
+      const getRes = await request(app).get('/items/ext-delete');
+      expect(getRes.status).toBe(404);
+    });
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+});
