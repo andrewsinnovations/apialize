@@ -1264,6 +1264,20 @@ async function reverseMapForeignKeys(
  * Reverse-maps foreign key fields in an array of objects (for bulk operations)
  * Modifies the provided array in place
  */
+function coerceIdValue(id) {
+  if (typeof id === 'string') {
+    const parsedInt = parseInt(id, 10);
+    if (!isNaN(parsedInt) && String(parsedInt) === id) {
+      return parsedInt;
+    }
+    const parsedFloat = parseFloat(id);
+    if (!isNaN(parsedFloat)) {
+      return parsedFloat;
+    }
+  }
+  return id;
+}
+
 async function reverseMapForeignKeysInBulk(
   providedArray,
   model,
@@ -1273,13 +1287,101 @@ async function reverseMapForeignKeysInBulk(
   if (!Array.isArray(providedArray) || providedArray.length === 0) {
     return;
   }
+  if (!Array.isArray(relationIdMapping) || relationIdMapping.length === 0) {
+    return;
+  }
 
-  // Process all records in parallel
+  // 1. Identify all FK fields and collect unique external values per target model
+  const fkFieldsByModelKey = {};
+  const lookups = {};
+
+  for (let i = 0; i < providedArray.length; i++) {
+    const provided = providedArray[i];
+    const keys = Object.keys(provided);
+
+    for (let j = 0; j < keys.length; j++) {
+      const key = keys[j];
+      const value = provided[key];
+      if (value == null) continue;
+
+      const fkMapping = findForeignKeyMapping(key, model, relationIdMapping);
+      if (!fkMapping) continue;
+
+      const modelKey = fkMapping.targetModel.name || fkMapping.targetModel.tableName;
+      if (!lookups[modelKey]) {
+        lookups[modelKey] = {
+          targetModel: fkMapping.targetModel,
+          idField: fkMapping.idField,
+          values: new Set(),
+        };
+        fkFieldsByModelKey[modelKey] = [];
+      }
+      lookups[modelKey].values.add(value);
+
+      // Track which fields map to this model (deduplicated)
+      if (!fkFieldsByModelKey[modelKey].includes(key)) {
+        fkFieldsByModelKey[modelKey].push(key);
+      }
+    }
+  }
+
+  const modelKeys = Object.keys(lookups);
+  if (modelKeys.length === 0) return;
+
+  // 2. Batch query: one findAll per target model
+  const Op = getSequelizeOperator(model);
+  const reverseMaps = {};
+
   await Promise.all(
-    providedArray.map((provided) =>
-      reverseMapForeignKeys(provided, model, relationIdMapping, transaction)
-    )
+    modelKeys.map(async (modelKey) => {
+      const lookup = lookups[modelKey];
+      const externalValues = Array.from(lookup.values);
+
+      const findOptions = {
+        where: { [lookup.idField]: { [Op.in]: externalValues } },
+        attributes: ['id', lookup.idField],
+        raw: true,
+      };
+      if (transaction) {
+        findOptions.transaction = transaction;
+      }
+
+      const records = await lookup.targetModel.findAll(findOptions);
+
+      const map = {};
+      for (let i = 0; i < records.length; i++) {
+        const extVal = records[i][lookup.idField];
+        const intVal = coerceIdValue(records[i].id);
+        map[extVal] = intVal;
+      }
+      reverseMaps[modelKey] = map;
+    })
   );
+
+  // 3. Apply results back to each record
+  for (let i = 0; i < providedArray.length; i++) {
+    const provided = providedArray[i];
+
+    for (let m = 0; m < modelKeys.length; m++) {
+      const modelKey = modelKeys[m];
+      const fields = fkFieldsByModelKey[modelKey];
+      const map = reverseMaps[modelKey];
+
+      for (let f = 0; f < fields.length; f++) {
+        const key = fields[f];
+        const value = provided[key];
+        if (value == null) continue;
+
+        const internalId = map[value];
+        if (internalId === undefined) {
+          throw new Error(
+            `Related record not found for ${utils.sanitizeForError(key)} = '${utils.sanitizeForError(value)}'`
+          );
+        }
+        provided[key] = internalId;
+      }
+    }
+  }
 }
 
 /**
