@@ -82,7 +82,8 @@ function extractGlobalDirection(
     direction = query['api:order_dir'];
   }
 
-  return direction.toString().toUpperCase();
+  const normalized = direction.toString().toUpperCase();
+  return normalized === 'DESC' ? 'DESC' : 'ASC';
 }
 
 function parseOrderByField(field, globalDir) {
