@@ -38,6 +38,35 @@ function validateRelatedConfig(relatedConfig) {
 }
 
 /**
+ * Normalize through config: accepts either a Sequelize model or an object
+ * with { model, attributes, where, ... }
+ * @param {Model|Object} throughConfig - The through configuration
+ * @returns {Object|null} Normalized { model, attributes, where, ... } or null
+ */
+function normalizeThroughConfig(throughConfig) {
+  if (!throughConfig) {
+    return null;
+  }
+
+  // If it's a Sequelize model (has tableName or rawAttributes), wrap it
+  const isModel =
+    typeof throughConfig === 'function' ||
+    (throughConfig.tableName !== undefined &&
+      throughConfig.rawAttributes !== undefined);
+
+  if (isModel) {
+    return { model: throughConfig };
+  }
+
+  // It's an object with { model, attributes, where, ... }
+  if (typeof throughConfig === 'object' && throughConfig.model) {
+    return throughConfig;
+  }
+
+  return null;
+}
+
+/**
  * Coerce a value to match the type of a model field
  * @param {*} value - The value to coerce
  * @param {Object} model - The Sequelize model
@@ -283,20 +312,26 @@ function setupRelatedEndpoints(
 
         if (hasParentId) {
           // Check if this is a many-to-many relationship with a through table
-          const hasThroughModel = relatedConfig.through;
+          const throughNormalized = normalizeThroughConfig(relatedConfig.through);
 
-          if (hasThroughModel) {
+          if (throughNormalized) {
             // Many-to-many: use include with through table
             if (!req.apialize.options.include) {
               req.apialize.options.include = [];
             }
 
             // Build the include object for the through table
+            const throughWhere = Object.assign(
+              {},
+              throughNormalized.where || {},
+              { [relatedForeignKey]: parentInternalId }
+            );
+
             const throughInclude = {
-              model: relatedConfig.through,
-              where: { [relatedForeignKey]: parentInternalId },
+              model: throughNormalized.model,
+              where: throughWhere,
               required: true,
-              attributes: [], // Don't include through table attributes in results
+              attributes: throughNormalized.attributes || [],
             };
 
             // Add the 'as' alias if provided in the related config
@@ -311,17 +346,25 @@ function setupRelatedEndpoints(
           }
         } else {
           // No parent ID found - filter to return no results
-          if (relatedConfig.through) {
+          const throughNormalizedNone = normalizeThroughConfig(relatedConfig.through);
+
+          if (throughNormalizedNone) {
             // For many-to-many, use an impossible condition
             if (!req.apialize.options.include) {
               req.apialize.options.include = [];
             }
 
+            const throughWhere = Object.assign(
+              {},
+              throughNormalizedNone.where || {},
+              { [relatedForeignKey]: '__apialize_none__' }
+            );
+
             const throughInclude = {
-              model: relatedConfig.through,
-              where: { [relatedForeignKey]: '__apialize_none__' },
+              model: throughNormalizedNone.model,
+              where: throughWhere,
               required: true,
-              attributes: [],
+              attributes: throughNormalizedNone.attributes || [],
             };
 
             if (relatedConfig.as) {

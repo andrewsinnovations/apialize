@@ -1,5 +1,7 @@
 const Sequelize = require('sequelize');
 
+const FLATTENING_AUTO_CREATED = Symbol('apializeFlatteningAutoCreated');
+
 function getModelAttributes(model) {
   if (!model || !model.rawAttributes) {
     return {};
@@ -1256,10 +1258,14 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
   // Check if the specified alias exists in includes
   const includeFound = findIncludeByAlias(includes, flatteningConfig.as);
   if (!includeFound) {
-    // Check if there's a conflicting include with the same model but different alias
+    // Check if there's a conflicting user-supplied include with the same model
+    // but different alias. Skip entries we auto-created earlier in this same
+    // pass — the user is allowed to flatten the same model under multiple aliases.
     const hasConflictingInclude = includes.some(
       (inc) =>
-        inc.model === flatteningConfig.model && inc.as !== flatteningConfig.as
+        !inc[FLATTENING_AUTO_CREATED] &&
+        inc.model === flatteningConfig.model &&
+        inc.as !== flatteningConfig.as
     );
 
     if (hasConflictingInclude) {
@@ -1308,6 +1314,8 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
     if (!autoInclude.hasOwnProperty('required')) {
       autoInclude.required = true;
     }
+
+    autoInclude[FLATTENING_AUTO_CREATED] = true;
 
     includes.push(autoInclude);
     return { isValid: true, includeFound: autoInclude, autoCreated: true };

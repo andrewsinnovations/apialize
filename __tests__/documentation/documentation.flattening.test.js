@@ -502,6 +502,83 @@ describe('Documentation Examples: flattening.md', () => {
       expect(firstPerson.Addresses).toBeUndefined();
       expect(firstPerson.Contact).toBeUndefined();
     });
+
+    test('same model, different aliases - flattens both with renamed attributes', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+
+      const PersonNames = sequelize.define(
+        'PersonNames',
+        {
+          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          first_name: { type: DataTypes.STRING, allowNull: true },
+          last_name: { type: DataTypes.STRING, allowNull: true },
+        },
+        { timestamps: false, tableName: 'doc_flat_dual_names' }
+      );
+
+      const Person = sequelize.define(
+        'Person',
+        {
+          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          login: { type: DataTypes.STRING, allowNull: false },
+          primary_name_id: { type: DataTypes.INTEGER, allowNull: true },
+          backup_name_id: { type: DataTypes.INTEGER, allowNull: true },
+        },
+        { timestamps: false, tableName: 'doc_flat_dual_persons' }
+      );
+
+      Person.belongsTo(PersonNames, { foreignKey: 'primary_name_id', as: 'PrimaryName' });
+      Person.belongsTo(PersonNames, { foreignKey: 'backup_name_id', as: 'BackupName' });
+
+      await sequelize.sync({ force: true });
+
+      const primary = await PersonNames.create({ first_name: 'John', last_name: 'Doe' });
+      const backup = await PersonNames.create({ first_name: 'Johnny', last_name: 'D.' });
+      await Person.create({
+        login: 'john.doe@example.com',
+        primary_name_id: primary.id,
+        backup_name_id: backup.id,
+      });
+
+      const app = express();
+      app.use(bodyParser.json());
+
+      app.use(
+        '/persons',
+        list(Person, {
+          flattening: [
+            {
+              model: PersonNames,
+              as: 'PrimaryName',
+              attributes: [
+                ['first_name', 'primary_first'],
+                ['last_name', 'primary_last'],
+              ],
+            },
+            {
+              model: PersonNames,
+              as: 'BackupName',
+              attributes: [
+                ['first_name', 'backup_first'],
+                ['last_name', 'backup_last'],
+              ],
+            },
+          ],
+        })
+      );
+
+      const res = await request(app).get('/persons');
+      expect(res.status).toBe(200);
+
+      const row = res.body.data[0];
+      expect(row.login).toBe('john.doe@example.com');
+      expect(row.primary_first).toBe('John');
+      expect(row.primary_last).toBe('Doe');
+      expect(row.backup_first).toBe('Johnny');
+      expect(row.backup_last).toBe('D.');
+      expect(row.PrimaryName).toBeUndefined();
+      expect(row.BackupName).toBeUndefined();
+    });
   });
 
   describe('Filtering on Flattened Fields', () => {

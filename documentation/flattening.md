@@ -387,6 +387,59 @@ app.use(
 }
 ```
 
+### Same Model, Different Aliases
+
+Multiple flattening entries can reference the same related model under different association aliases — useful when a parent has more than one foreign key into the same target table (e.g. a primary and a backup name).
+
+```javascript
+// Two associations to the same target model
+Person.belongsTo(PersonNames, { foreignKey: 'primary_name_id', as: 'PrimaryName' });
+Person.belongsTo(PersonNames, { foreignKey: 'backup_name_id', as: 'BackupName' });
+
+app.use(
+  '/persons',
+  list(Person, {
+    flattening: [
+      {
+        model: PersonNames,
+        as: 'PrimaryName',
+        attributes: [
+          ['first_name', 'primary_first'],
+          ['last_name', 'primary_last'],
+        ],
+      },
+      {
+        model: PersonNames,
+        as: 'BackupName',
+        attributes: [
+          ['first_name', 'backup_first'],
+          ['last_name', 'backup_last'],
+        ],
+      },
+    ],
+  })
+);
+```
+
+**Response:**
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "login": "john.doe@example.com",
+      "primary_first": "John",
+      "primary_last": "Doe",
+      "backup_first": "Johnny",
+      "backup_last": "D."
+    }
+  ]
+}
+```
+
+**Field aliasing is required in this scenario.** Without renaming, both entries would write `first_name` and `last_name` onto the parent record and the second would overwrite the first.
+
 ## Filtering on Flattened Fields
 
 Flattened fields can be filtered just like regular fields:

@@ -453,4 +453,109 @@ describe('Response Flattening - Auto Include Creation', () => {
       expect(res.body.data).toHaveLength(2);
     });
   });
+
+  describe('Same Model With Multiple Aliases', () => {
+    async function buildSameModelApp() {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+
+      const PersonNames = sequelize.define(
+        'PersonNames',
+        {
+          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          first_name: { type: DataTypes.STRING, allowNull: true },
+          last_name: { type: DataTypes.STRING, allowNull: true },
+        },
+        { timestamps: false, tableName: 'person_names' }
+      );
+
+      const Person = sequelize.define(
+        'Person',
+        {
+          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          login: { type: DataTypes.STRING, allowNull: false },
+          primary_name_id: { type: DataTypes.INTEGER, allowNull: true },
+          backup_name_id: { type: DataTypes.INTEGER, allowNull: true },
+        },
+        { timestamps: false, tableName: 'persons' }
+      );
+
+      Person.belongsTo(PersonNames, { foreignKey: 'primary_name_id', as: 'PrimaryName' });
+      Person.belongsTo(PersonNames, { foreignKey: 'backup_name_id', as: 'BackupName' });
+
+      await sequelize.sync({ force: true });
+
+      const primary = await PersonNames.create({ first_name: 'John', last_name: 'Doe' });
+      const backup = await PersonNames.create({ first_name: 'Johnny', last_name: 'D.' });
+      await Person.create({
+        login: 'john.doe@example.com',
+        primary_name_id: primary.id,
+        backup_name_id: backup.id,
+      });
+
+      const app = express();
+      app.use(bodyParser.json());
+
+      return { Person, PersonNames, app };
+    }
+
+    test('auto-creates includes for two flattening entries on the same model with different aliases', async () => {
+      const { Person, PersonNames, app } = await buildSameModelApp();
+
+      app.use(
+        '/persons',
+        list(Person, {
+          flattening: [
+            {
+              model: PersonNames,
+              as: 'PrimaryName',
+              attributes: [['first_name', 'primary_first'], ['last_name', 'primary_last']],
+            },
+            {
+              model: PersonNames,
+              as: 'BackupName',
+              attributes: [['first_name', 'backup_first'], ['last_name', 'backup_last']],
+            },
+          ],
+        })
+      );
+
+      const res = await request(app).get('/persons');
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toHaveLength(1);
+      const row = res.body.data[0];
+      expect(row.primary_first).toBe('John');
+      expect(row.primary_last).toBe('Doe');
+      expect(row.backup_first).toBe('Johnny');
+      expect(row.backup_last).toBe('D.');
+      expect(row.PrimaryName).toBeUndefined();
+      expect(row.BackupName).toBeUndefined();
+    });
+
+    test('still rejects flattening alias mismatch when user supplied a different-aliased include', async () => {
+      const { Person, PersonNames, app } = await buildSameModelApp();
+
+      app.use(
+        '/persons',
+        list(
+          Person,
+          {
+            flattening: {
+              model: PersonNames,
+              as: 'BackupName',
+              attributes: ['first_name'],
+            },
+          },
+          {
+            include: [{ model: PersonNames, as: 'PrimaryName' }],
+          }
+        )
+      );
+
+      const res = await request(app).get('/persons');
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+  });
 });
