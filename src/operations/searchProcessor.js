@@ -416,7 +416,8 @@ function buildFieldPredicate(
       validateModel,
       validateColumn,
       Op,
-      operators
+      operators,
+      attribute
     );
   }
 
@@ -458,6 +459,8 @@ function getOperatorMapping(Op, operators) {
     not_ends_with: Op.notLike,
     is_true: Op.eq,
     is_false: Op.eq,
+    is_null: Op.is,
+    not_null: Op.not,
   };
 }
 
@@ -484,6 +487,9 @@ function transformOperatorValue(operatorKey, value) {
   if (operatorKey === 'is_false') {
     return false;
   }
+  if (operatorKey === 'is_null' || operatorKey === 'not_null') {
+    return null;
+  }
   return value;
 }
 
@@ -494,7 +500,8 @@ function buildObjectPredicate(
   validateModel,
   validateColumn,
   Op,
-  operators
+  operators,
+  attribute
 ) {
   if (!validateColumnExists(validateModel, validateColumn)) {
     return { error: `Invalid column '${sanitizeForError(key)}'` };
@@ -505,6 +512,21 @@ function buildObjectPredicate(
 
   for (const operatorKey of Object.keys(rawVal)) {
     const value = rawVal[operatorKey];
+
+    // is_empty / not_empty: compound (NULL OR '') predicates, string-only.
+    if (operatorKey === 'is_empty' || operatorKey === 'not_empty') {
+      if (!isStringType(attribute)) {
+        return {
+          error: `'${operatorKey}' operator only applies to string fields ('${sanitizeForError(key)}')`,
+        };
+      }
+      if (operatorKey === 'is_empty') {
+        sequelizeOperators[Op.or] = [{ [Op.is]: null }, { [Op.eq]: '' }];
+      } else {
+        sequelizeOperators[Op.and] = [{ [Op.not]: null }, { [Op.ne]: '' }];
+      }
+      continue;
+    }
 
     if (!Object.prototype.hasOwnProperty.call(operatorMapping, operatorKey)) {
       continue;

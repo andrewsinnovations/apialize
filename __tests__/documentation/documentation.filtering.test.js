@@ -1155,6 +1155,153 @@ describe('Documentation Examples: filtering.md', () => {
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].is_featured).toBe(false);
     });
+
+    test(':is_null operator matches rows where field is NULL', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'WithDesc', description: 'something' },
+        { name: 'EmptyDesc', description: '' },
+        { name: 'NullDesc', description: null },
+      ]);
+
+      const res = await request(app).get('/items?description:is_null');
+      expect(res.status).toBe(200);
+      expect(names(res)).toEqual(['NullDesc']);
+    });
+
+    test(':not_null operator excludes rows where field is NULL', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'WithDesc', description: 'something' },
+        { name: 'EmptyDesc', description: '' },
+        { name: 'NullDesc', description: null },
+      ]);
+
+      const res = await request(app).get('/items?description:not_null');
+      expect(res.status).toBe(200);
+      expect(names(res).sort()).toEqual(['EmptyDesc', 'WithDesc']);
+    });
+
+    test(':is_empty matches both NULL and empty string', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'WithDesc', description: 'something' },
+        { name: 'EmptyDesc', description: '' },
+        { name: 'NullDesc', description: null },
+      ]);
+
+      const res = await request(app).get('/items?description:is_empty');
+      expect(res.status).toBe(200);
+      expect(names(res).sort()).toEqual(['EmptyDesc', 'NullDesc']);
+    });
+
+    test(':not_empty excludes NULL and empty string', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'WithDesc', description: 'something' },
+        { name: 'EmptyDesc', description: '' },
+        { name: 'NullDesc', description: null },
+      ]);
+
+      const res = await request(app).get('/items?description:not_empty');
+      expect(res.status).toBe(200);
+      expect(names(res)).toEqual(['WithDesc']);
+    });
+
+    test(':is_empty returns 400 when used on a non-string column', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [{ name: 'A', price: 10 }]);
+
+      const res = await request(app).get('/items?price:is_empty');
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+
+    test('search: is_null operator matches rows where field is NULL', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'WithDesc', description: 'something' },
+        { name: 'NullDesc', description: null },
+      ]);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({ filtering: { description: { is_null: true } } });
+      expect(res.status).toBe(200);
+      expect(names(res)).toEqual(['NullDesc']);
+    });
+
+    test('search: not_null combined with icontains on the same field', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'A', description: 'important note' },
+        { name: 'B', description: 'unrelated' },
+        { name: 'C', description: null },
+      ]);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          filtering: {
+            description: { not_null: true, icontains: 'important' },
+          },
+        });
+      expect(res.status).toBe(200);
+      expect(names(res)).toEqual(['A']);
+    });
+
+    test('search: is_empty matches NULL and empty string', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'WithDesc', description: 'something' },
+        { name: 'EmptyDesc', description: '' },
+        { name: 'NullDesc', description: null },
+      ]);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({ filtering: { description: { is_empty: true } } });
+      expect(res.status).toBe(200);
+      expect(names(res).sort()).toEqual(['EmptyDesc', 'NullDesc']);
+    });
+
+    test('search: is_empty on non-string column returns 400', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [{ name: 'A', price: 10 }]);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({ filtering: { price: { is_empty: true } } });
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
   });
 
   describe('Filtering on Related Models', () => {

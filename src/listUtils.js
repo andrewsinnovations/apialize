@@ -622,7 +622,18 @@ function createOperatorMap(Op, CI, CInot) {
     not_ends_with: Op.notLike,
     is_true: Op.eq,
     is_false: Op.eq,
+    is_null: Op.is,
+    not_null: Op.not,
   };
+}
+
+function isNullOrEmptyOperator(operator) {
+  return (
+    operator === 'is_null' ||
+    operator === 'not_null' ||
+    operator === 'is_empty' ||
+    operator === 'not_empty'
+  );
 }
 
 function getOperatorValue(operator, value) {
@@ -643,6 +654,9 @@ function getOperatorValue(operator, value) {
   }
   if (operator === 'is_false') {
     return false;
+  }
+  if (operator === 'is_null' || operator === 'not_null') {
+    return null;
   }
   if (operator === 'in' || operator === 'not_in') {
     return String(value)
@@ -906,8 +920,15 @@ function setupFiltering(
       rawKey,
       targetModel,
       req,
-      res
+      res,
+      operator
     ) {
+      // Null/empty operators don't compare against the supplied value, so
+      // skip type validation (e.g. ?count:is_null where '' wouldn't parse as int).
+      if (isNullOrEmptyOperator(operator)) {
+        return true;
+      }
+
       const hasAttributeType = attribute && attribute.type;
       const isValidType = hasAttributeType
         ? validateDataType({ rawAttributes: { tmp: attribute } }, 'tmp', value)
@@ -953,8 +974,34 @@ function setupFiltering(
       appliedFiltersDb,
       rawKey,
       req,
-      res
+      res,
+      attribute
     ) {
+      // is_empty / not_empty are compound predicates (NULL OR '') that don't
+      // fit the single [Op.x]: value shape, and only make sense on string columns.
+      if (operator === 'is_empty' || operator === 'not_empty') {
+        if (!isStringType(attribute)) {
+          if (process.env.NODE_ENV === 'development') {
+            console.warn(
+              `[Apialize] Bad request: '${operator}' operator only applies to string fields. Filter '${rawKey}'. Query: ${req.originalUrl}`
+            );
+          }
+          res.status(400).json({ success: false, error: 'Bad request' });
+          return false;
+        }
+
+        const existingDb = appliedFiltersDb[outKey] || {};
+        const newDb = Object.assign({}, existingDb);
+        if (operator === 'is_empty') {
+          newDb[Op.or] = [{ [Op.is]: null }, { [Op.eq]: '' }];
+        } else {
+          newDb[Op.and] = [{ [Op.not]: null }, { [Op.ne]: '' }];
+        }
+        appliedFiltersDb[outKey] = newDb;
+        appliedFiltersMeta[outKey] = operator;
+        return true;
+      }
+
       if (!Object.prototype.hasOwnProperty.call(opMap, operator)) {
         if (process.env.NODE_ENV === 'development') {
           console.warn(
@@ -993,7 +1040,9 @@ function setupFiltering(
       return true;
     }
 
-    if (!validateFilterValue(attribute, value, rawKey, targetModel, req, res)) {
+    if (
+      !validateFilterValue(attribute, value, rawKey, targetModel, req, res, operator)
+    ) {
       return false;
     }
 
@@ -1017,7 +1066,8 @@ function setupFiltering(
           appliedFiltersDb,
           rawKey,
           req,
-          res
+          res,
+          attribute
         )
       ) {
         return false;

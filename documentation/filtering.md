@@ -47,6 +47,54 @@ Both operations support the same filtering capabilities, just with different syn
 | Is true     | `?field:is_true`      | `{ "field": { "is_true": true } }`           | Boolean field is true  |
 | Is false    | `?field:is_false`     | `{ "field": { "is_false": true } }`          | Boolean field is false |
 
+### Null & Empty
+
+| Operator  | List Syntax         | Search Syntax                         | Description                                          |
+| --------- | ------------------- | ------------------------------------- | ---------------------------------------------------- |
+| Is null   | `?field:is_null`    | `{ "field": { "is_null": true } }`    | Field is `NULL`                                      |
+| Not null  | `?field:not_null`   | `{ "field": { "not_null": true } }`   | Field is not `NULL`                                  |
+| Is empty  | `?field:is_empty`   | `{ "field": { "is_empty": true } }`   | Field is `NULL` or empty string (string fields only) |
+| Not empty | `?field:not_empty`  | `{ "field": { "not_empty": true } }`  | Field is not `NULL` and not empty string             |
+
+`is_null` and `not_null` accept any column type. `is_empty` and `not_empty` apply only to string columns and return **400 Bad Request** if used against a numeric, boolean, or date column.
+
+In list syntax these operators are value-less — `?field:is_null` (no `=...`) is the canonical form. Any value supplied is ignored.
+
+#### Examples
+
+**List:**
+
+```http
+GET /items?description:is_null
+GET /items?description:not_null
+GET /items?description:is_empty
+GET /items?description:not_empty
+```
+
+**Search:**
+
+```json
+POST /items/search
+{
+  "filtering": {
+    "description": { "is_null": true }
+  }
+}
+```
+
+Combine with other operators on the same field — `not_null` paired with `icontains` filters out NULLs and matches a substring:
+
+```json
+{
+  "filtering": {
+    "description": {
+      "not_null": true,
+      "icontains": "important"
+    }
+  }
+}
+```
+
 ## List Operation Filtering
 
 The list operation uses query string parameters for filtering.
