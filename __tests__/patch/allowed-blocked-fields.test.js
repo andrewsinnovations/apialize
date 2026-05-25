@@ -169,7 +169,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
 
   describe('Different configurations per operation', () => {
     test('can have different field controls for create, update, and patch', async () => {
-      const { Item, app } = await buildAppAndModel(
+      const { _Item, app } = await buildAppAndModel(
         { allowed_fields: ['name', 'description', 'price'] }, // CREATE
         { allowed_fields: ['description', 'price'] }, // UPDATE
         { allowed_fields: ['status'] } // PATCH
@@ -214,7 +214,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
         {},
         {
           blocked_fields: ['cost'],
-          pre: async (req, context) => {
+          pre: async (req, _context) => {
             // Pre-hook can set blocked fields
             req.apialize.set_value('cost', 35.0);
           },

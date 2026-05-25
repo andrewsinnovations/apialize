@@ -505,7 +505,7 @@ describe('Documentation Examples: create.md', () => {
         },
       });
       sequelize = ctx.sequelize;
-      const { Item, app } = ctx;
+      const { _Item, app } = ctx;
 
       // Client tries to set user_id but it's blocked
       const res = await request(app).post('/items').send({
@@ -575,7 +575,7 @@ describe('Documentation Examples: create.md', () => {
     test('post hook can access preResult from pre hook', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          pre: async (context) => {
+          pre: async (_context) => {
             return { startTime: Date.now() };
           },
           post: async (context) => {
@@ -604,11 +604,11 @@ describe('Documentation Examples: create.md', () => {
       const ctx = await buildAppAndModel({
         createOptions: {
           pre: [
-            async (ctx) => {
+            async (_ctx) => {
               executionOrder.push('pre1');
               return { step: 1 };
             },
-            async (ctx) => {
+            async (_ctx) => {
               executionOrder.push('pre2');
               return { step: 2 };
             },
@@ -1031,7 +1031,7 @@ describe('Documentation Examples: create.md', () => {
     test('With Pre/Post Hooks example', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          pre: async (context) => {
+          pre: async (_context) => {
             return { startTime: Date.now() };
           },
           post: async (context) => {

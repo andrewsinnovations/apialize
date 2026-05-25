@@ -284,7 +284,7 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (context) => {
+            pre: async (_context) => {
               return { startTime: 12345, custom: 'data' };
             },
             post: async (context) => {
@@ -584,7 +584,7 @@ describe('Documentation Examples: hooks.md', () => {
       app.use(
         '/items',
         create(Item, {
-          pre: async (context) => {
+          pre: async (_context) => {
             return { startTime: Date.now() };
           },
           post: async (context) => {
@@ -613,11 +613,11 @@ describe('Documentation Examples: hooks.md', () => {
         '/items',
         create(Item, {
           pre: [
-            async (context) => {
+            async (_context) => {
               executionOrder.push('pre1');
               return { step: 1 };
             },
-            async (context) => {
+            async (_context) => {
               executionOrder.push('pre2');
               return { step: 2, finalPre: true };
             },
@@ -712,7 +712,7 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           list(Item, {
-            pre: async (context) => {
+            pre: async (_context) => {
               return { startTime: Date.now() };
             },
             post: async (context) => {
@@ -1001,7 +1001,7 @@ describe('Documentation Examples: hooks.md', () => {
 
   describe('Accessing Related Models', () => {
     test('context.models provides access to all models', async () => {
-      const { User, UserProfile, Post, app } =
+      const { User, _UserProfile, Post, app } =
         await buildUserWithRelationsApp();
 
       let modelsAvailable = null;
@@ -1050,7 +1050,7 @@ describe('Documentation Examples: hooks.md', () => {
       app.use(
         '/items',
         create(Item, {
-          pre: async (context) => {
+          pre: async (_context) => {
             throw new Error('Pre hook validation failed');
           },
         })
@@ -1113,7 +1113,7 @@ describe('Documentation Examples: hooks.md', () => {
               // Simulate notification that fails
               notificationAttempted = true;
               throw new Error('Notification service unavailable');
-            } catch (error) {
+            } catch (_error) {
               // Log error but don't fail the request
               context.payload.warning = 'Notification could not be sent';
             }

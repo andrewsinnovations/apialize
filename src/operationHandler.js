@@ -1,13 +1,4 @@
-const {
-  express,
-  apializeContext,
-  ensureFn,
-  filterMiddlewareFns,
-  buildHandlers,
-  extractOption,
-  extractBooleanOption,
-  extractMiddleware,
-} = require('./utils');
+const { express, ensureFn, buildHandlers } = require('./utils');
 const {
   withTransactionAndHooks,
   withHooksOnly,
@@ -564,7 +555,7 @@ function destroy(model, options, modelOptions) {
 }
 
 function list(model, options, modelOptions) {
-  const { router, handlers, config } = createOperationHandler(
+  const { router, handlers } = createOperationHandler(
     model,
     OPERATION_TYPES.LIST,
     options,

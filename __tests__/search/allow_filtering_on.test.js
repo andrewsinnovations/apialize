@@ -316,7 +316,7 @@ describe('Filtering Field Controls', () => {
         {},
         {
           allow_filtering_on: ['category'],
-          pre: async (req, context) => {
+          pre: async (req, _context) => {
             // Use built-in context helper to apply filter on disallowed field
             const { Sequelize } = require('sequelize');
             req.apialize.apply_where({ score: { [Sequelize.Op.gte]: 80 } });

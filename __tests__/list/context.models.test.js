@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, create } = require('../../src');
+const { list, _create } = require('../../src');
 
 describe('context.models - availability across operations', () => {
   let sequelize;

@@ -39,10 +39,10 @@ describe('VRM Multi-Tenant Application', () => {
       Organization,
       User,
       Customer,
-      Vehicle,
-      CustomerVehicle,
-      ServiceRecord,
-      Part,
+      _Vehicle,
+      _CustomerVehicle,
+      _ServiceRecord,
+      _Part,
     } = models;
     const app = express();
     app.use(bodyParser.json());
@@ -97,7 +97,7 @@ describe('VRM Multi-Tenant Application', () => {
             },
           },
         });
-      } catch (error) {
+      } catch (_error) {
         res
           .status(500)
           .json({ success: false, error: 'Internal server error' });
@@ -148,7 +148,7 @@ describe('VRM Multi-Tenant Application', () => {
     app.use('/api/customers', single(Customer, customerOptions));
     app.use('/api/customers', patch(Customer, customerOptions));
     app.use('/api/customers', destroy(Customer, customerOptions));
-    app.use((err, req, res, next) => {
+    app.use((err, req, res, _next) => {
       res.status(500).json({
         success: false,
         error: err.message || 'Internal server error',

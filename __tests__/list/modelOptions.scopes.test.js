@@ -4,12 +4,12 @@ const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
 const {
   list,
-  create,
-  single,
-  update,
-  patch,
-  destroy,
-  search,
+  _create,
+  _single,
+  _update,
+  _patch,
+  _destroy,
+  _search,
 } = require('../../src');
 
 /**

@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, create } = require('../../src');
+const { _list, create } = require('../../src');
 
 describe('context.models - availability across operations', () => {
   let sequelize;
@@ -127,11 +127,9 @@ describe('context.models - availability across operations', () => {
     const { User, Post, app } = await buildAppAndModels();
 
     let capturedModels = null;
-    let capturedInMiddleware = null;
 
     const testMiddleware = async (req, res, next) => {
       // At this point, apializeContext has run but operation context may not be built yet
-      capturedInMiddleware = req.apialize ? req.apialize.models : undefined;
       next();
     };
 

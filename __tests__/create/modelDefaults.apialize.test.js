@@ -3,13 +3,13 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const {
-  single,
+  _single,
   create,
-  list,
-  update,
-  patch,
-  destroy,
-  search,
+  _list,
+  _update,
+  _patch,
+  _destroy,
+  _search,
 } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
@@ -206,10 +206,10 @@ describe('Model-based apialize configuration', () => {
           timestamps: false,
           apialize: {
             default: {
-              pre: (context) => {
+              pre: (_context) => {
                 hooksRan.push('model-pre');
               },
-              post: (context) => {
+              post: (_context) => {
                 hooksRan.push('model-post');
               },
             },

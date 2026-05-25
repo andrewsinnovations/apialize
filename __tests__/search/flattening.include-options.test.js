@@ -1,7 +1,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
-const { Sequelize, DataTypes, Op } = require('sequelize');
+const { Sequelize, DataTypes, _Op } = require('sequelize');
 const { search } = require('../../src');
 
 describe('Response Flattening - Full Include Options Support', () => {

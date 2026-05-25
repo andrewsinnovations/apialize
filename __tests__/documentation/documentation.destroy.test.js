@@ -333,11 +333,11 @@ describe('Documentation Examples: destroy.md', () => {
       const ctx = await buildAppAndModel({
         destroyOptions: {
           pre: [
-            async (ctx) => {
+            async (_ctx) => {
               executionOrder.push('pre1');
               return { step: 1 };
             },
-            async (ctx) => {
+            async (_ctx) => {
               executionOrder.push('pre2');
               return { step: 2 };
             },
@@ -658,10 +658,10 @@ describe('Documentation Examples: destroy.md', () => {
       const ctx = await buildAppAndModel({
         destroyOptions: {
           pre: [
-            async (ctx) => {
+            async (_ctx) => {
               return { step: 1 };
             },
-            async (ctx) => {
+            async (_ctx) => {
               return { step: 2 };
             },
           ],
@@ -715,7 +715,7 @@ describe('Documentation Examples: destroy.md', () => {
       const { app } = ctx;
 
       const id1 = await createItem(app, { name: 'Item 1', category: 'test' });
-      const id2 = await createItem(app, { name: 'Item 2', category: 'test' });
+      const _id2 = await createItem(app, { name: 'Item 2', category: 'test' });
 
       // Verify both exist in list
       const beforeList = await request(app).get('/items');

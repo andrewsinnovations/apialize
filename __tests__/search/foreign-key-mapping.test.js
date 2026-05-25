@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { search, list } = require('../../src');
+const { search, _list } = require('../../src');
 
 describe('Foreign Key Mapping with relation_id_mapping', () => {
   let sequelize;
@@ -266,7 +266,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
         name: 'John Lennon',
       });
 
-      const song = await Song.create({
+      const _song = await Song.create({
         external_id: 'song-imagine',
         title: 'Imagine',
         lead_vocalist_id: artist.id,

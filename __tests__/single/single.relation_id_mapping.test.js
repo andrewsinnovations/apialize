@@ -141,7 +141,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('maps single related model foreign key to UUID', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/employees',
@@ -180,7 +180,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('maps multiple related models foreign keys', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/employees',
@@ -230,7 +230,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('works without explicit includes - auto-created from flattening', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/employees',
@@ -266,7 +266,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('applies both relation_id_mapping and flattening', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/employees',
@@ -330,7 +330,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('relation_id_mapping works with array flattening configs', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/employees',
@@ -381,7 +381,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('works with no includes and no flattening', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       // Even without includes, the foreign keys should still be mapped
       app.use(
@@ -412,7 +412,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('handles null relation_id_mapping gracefully', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/employees',
@@ -441,7 +441,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('handles empty relation_id_mapping array', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/employees',
@@ -470,7 +470,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('maps IDs for nested includes', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/employees',
@@ -525,7 +525,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('works alongside standard id_mapping', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { dept1 } = await seedData(Company, Department, Employee);
+      const { _dept1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/departments',
@@ -560,7 +560,7 @@ describe('Single Operation - relation_id_mapping', () => {
     test('does not break when no includes are present', async () => {
       const ctx = await buildAppAndModels();
       const { Company, Department, Employee, app } = ctx;
-      const { emp1 } = await seedData(Company, Department, Employee);
+      const { _emp1 } = await seedData(Company, Department, Employee);
 
       app.use(
         '/employees',

@@ -9,7 +9,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
   let Category;
   let app;
   let createdCategory;
-  let createdTeam;
+  
 
   beforeAll(async () => {
     sequelize = new Sequelize('sqlite::memory:', {
@@ -66,7 +66,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
 
     // Create test data
     createdCategory = await Category.create({ name: 'Test Category' });
-    createdTeam = await Team.create({
+    await Team.create({
       name: 'Team 1',
       category_id: createdCategory.id,
     });
@@ -127,7 +127,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
     it('should filter by category_id using array of UUIDs (in operator)', async () => {
       // Create another category and team
       const category2 = await Category.create({ name: 'Category 2' });
-      const team2 = await Team.create({
+      const _team2 = await Team.create({
         name: 'Team 2',
         category_id: category2.id,
       });
@@ -152,7 +152,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
 
     it('should handle null category_id with LEFT JOIN', async () => {
       // Create a team without a category
-      const teamWithoutCategory = await Team.create({
+      const _teamWithoutCategory = await Team.create({
         name: 'Team Without Category',
         category_id: null,
       });

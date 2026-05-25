@@ -5,11 +5,11 @@ const { Sequelize, DataTypes } = require('sequelize');
 const {
   single,
   create,
-  list,
-  update,
-  patch,
-  destroy,
-  search,
+  _list,
+  _update,
+  _patch,
+  _destroy,
+  _search,
 } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
@@ -407,7 +407,7 @@ describe('Model-based apialize configuration', () => {
         state_id: state.id,
       });
 
-      const location = await Location.create({
+      const _location = await Location.create({
         location_code: 'LOC-001',
         name: 'Downtown Office',
         city_id: city.id,
@@ -491,7 +491,7 @@ describe('Model-based apialize configuration', () => {
         state_id: state.id,
       });
 
-      const location = await Location.create({
+      const _location = await Location.create({
         location_code: 'LOC-002',
         name: 'Sydney Office',
         city_id: city.id,
@@ -568,7 +568,7 @@ describe('Model-based apialize configuration', () => {
       );
 
       // Create a test record
-      const item = await CustomContextModel.create({
+      const _item = await CustomContextModel.create({
         external_id: 'EXT-001',
         alt_id: 'ALT-001',
         name: 'Test Item',

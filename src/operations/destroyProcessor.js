@@ -50,7 +50,7 @@ function executeDestroy(
   });
 }
 
-async function processDestroyRequest(context, config, req, res) {
+async function processDestroyRequest(context, config, req, _res) {
   const id = extractIdFromRequest(req);
   const ownershipWhere = getOwnershipWhere(req);
 

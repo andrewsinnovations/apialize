@@ -111,7 +111,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
     });
 
     test('allows all fields when allowed_fields is null', async () => {
-      const { Item, app } = await buildAppAndModel({
+      const { _Item, app } = await buildAppAndModel({
         allowed_fields: null,
       });
 
@@ -145,7 +145,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
     });
 
     test('allows creating with fields not in blocked_fields list', async () => {
-      const { Item, app } = await buildAppAndModel({
+      const { _Item, app } = await buildAppAndModel({
         blocked_fields: ['cost', 'internal_notes'],
       });
 
@@ -239,7 +239,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       const { Item, app } = await buildAppAndModel(
         {
           blocked_fields: ['internal_notes'],
-          pre: async (req, context) => {
+          pre: async (req, _context) => {
             // Pre-hook can set blocked fields
             req.apialize.set_value('internal_notes', 'Set in pre-hook');
           },
@@ -259,7 +259,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
     });
 
     test('user cannot set blocked field even if middleware sets allowed field', async () => {
-      const { Item, app } = await buildAppAndModel(
+      const { _Item, app } = await buildAppAndModel(
         {
           blocked_fields: ['cost'],
           middleware: [

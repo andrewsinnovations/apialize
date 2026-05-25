@@ -9,7 +9,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
   let Category;
   let app;
   let createdCategory;
-  let createdTeam;
+  
 
   beforeAll(async () => {
     sequelize = new Sequelize('sqlite::memory:', {
@@ -66,7 +66,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
 
     // Create test data
     createdCategory = await Category.create({ name: 'Test Category' });
-    createdTeam = await Team.create({
+    await Team.create({
       name: 'Team 1',
       category_id: createdCategory.id,
     });

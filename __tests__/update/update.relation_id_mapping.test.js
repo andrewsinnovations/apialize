@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { create, update, single } = require('../../src');
+const { _create, update, single } = require('../../src');
 
 async function buildAppAndModels() {
   const sequelize = new Sequelize('sqlite::memory:', { logging: false });

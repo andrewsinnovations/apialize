@@ -161,7 +161,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
     test('auto-created include works with id_mapping', async () => {
       const ctx = await buildAppAndModels();
       const { Person, PersonNames, Address, app } = ctx;
-      const { person1 } = await seedData(Person, PersonNames, Address);
+      const { _person1 } = await seedData(Person, PersonNames, Address);
 
       app.use(
         '/persons',
@@ -260,7 +260,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
 
     test('auto-created include with custom required option', async () => {
       const ctx = await buildAppAndModels();
-      const { Person, PersonNames, Address, app } = ctx;
+      const { Person, PersonNames, _Address, app } = ctx;
 
       // Create person without name
       const person3 = await Person.create({

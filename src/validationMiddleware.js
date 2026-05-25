@@ -37,7 +37,7 @@ function validateDataTypes(model, data) {
     }
 
     for (const fieldName in item) {
-      if (!item.hasOwnProperty(fieldName)) {
+      if (!Object.hasOwn(item, fieldName)) {
         continue;
       }
 

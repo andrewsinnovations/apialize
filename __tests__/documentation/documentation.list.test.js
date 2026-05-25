@@ -891,7 +891,7 @@ describe('Documentation Examples: list.md', () => {
     test('modelOptions.attributes limits returned fields', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
-      const { Item, app } = ctx;
+      const { Item, _app } = ctx;
 
       // Re-mount with modelOptions
       const appWithOptions = express();
@@ -1078,7 +1078,7 @@ describe('Documentation Examples: list.md', () => {
 
       const ctx = await buildAppAndModel({
         listOptions: {
-          pre: async (context) => {
+          pre: async (_context) => {
             preHookCalled = true;
             return { timestamp: 12345 };
           },

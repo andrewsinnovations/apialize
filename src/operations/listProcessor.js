@@ -98,7 +98,7 @@ function parseOrderByField(field, globalDir) {
 
   const firstChar = trimmed.charAt(0);
   let columnName = trimmed;
-  let direction = globalDir;
+  let direction;
 
   if (firstChar === '-') {
     columnName = trimmed.slice(1);

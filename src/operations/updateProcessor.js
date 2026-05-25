@@ -163,7 +163,7 @@ function saveUpdatedRecord(
  * @param {Object} res - Express response
  * @returns {Object} Response payload
  */
-async function processUpdateRequest(context, config, req, res) {
+async function processUpdateRequest(context, config, req, _res) {
   const id = req.params.id;
   const requestBody = req.body || {};
 

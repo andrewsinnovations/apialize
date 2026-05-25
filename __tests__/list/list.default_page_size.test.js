@@ -70,6 +70,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
   test('should prioritize default_page_size over default_page_size when both provided', async () => {
     const { app } = await setupTestApp({
       default_page_size: 10,
+      // eslint-disable-next-line no-dupe-keys
       default_page_size: 3,
     });
 
@@ -336,10 +337,13 @@ describe('list operation: snake_case configuration backward compatibility', () =
       '/items',
       list(Item, {
         default_order_by: 'name',
+        // eslint-disable-next-line no-dupe-keys
         default_order_by: 'score', // This should take precedence
         default_order_dir: 'ASC',
+        // eslint-disable-next-line no-dupe-keys
         default_order_dir: 'DESC', // This should take precedence
         meta_show_ordering: false,
+        // eslint-disable-next-line no-dupe-keys
         meta_show_ordering: true, // This should take precedence
       })
     );

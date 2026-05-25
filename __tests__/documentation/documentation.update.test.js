@@ -492,7 +492,7 @@ describe('Documentation Examples: update.md', () => {
     test('post hook can access preResult and modify payload', async () => {
       const ctx = await buildAppAndModel({
         updateOptions: {
-          pre: async (context) => {
+          pre: async (_context) => {
             return { startTime: 12345 };
           },
           post: async (context) => {

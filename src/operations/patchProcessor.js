@@ -137,7 +137,7 @@ async function validatePatchData(model, provided, validate, res) {
   }
 }
 
-async function processPatchRequest(context, config, req, res) {
+async function processPatchRequest(context, config, req, _res) {
   const id = extractIdFromRequest(req);
   const requestBody = req.body || {};
 

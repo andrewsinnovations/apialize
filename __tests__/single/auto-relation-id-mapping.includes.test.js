@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, search, single } = require('../../src');
+const { _list, _search, single } = require('../../src');
 
 describe('Auto Relation ID Mapping - Included Models in Response', () => {
   let sequelize;

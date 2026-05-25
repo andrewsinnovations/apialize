@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { search, list } = require('../../src');
+const { search, _list } = require('../../src');
 
 async function buildAppAndModels() {
   const sequelize = new Sequelize('sqlite::memory:', { logging: false });
@@ -142,7 +142,7 @@ describe('relation_id_mapping feature', () => {
       const ctx = await buildAppAndModels();
       sequelize = ctx.sequelize;
       const { Artist, Album, Song, app } = ctx;
-      const seedData = await seed(Artist, Album, Song);
+      const _seedData = await seed(Artist, Album, Song);
 
       // Configure search with relation_id_mapping
       app.use(

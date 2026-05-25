@@ -35,7 +35,7 @@ describe('cancel_operation', () => {
 
   it('should cancel operation with custom statusCode', () => {
     const boundCancel = cancel_operation.bind(mockContext);
-    const result = boundCancel(403);
+    const _result = boundCancel(403);
 
     expect(mockContext._ctx._cancelled).toBe(true);
     expect(mockContext._ctx._cancelStatusCode).toBe(403);

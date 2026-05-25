@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, single, create } = require('../../src');
+const { _list, single, create } = require('../../src');
 
 describe('Model Options Where Clause Merging', () => {
   let sequelize;

@@ -107,7 +107,7 @@ describe('patch operation: comprehensive options coverage', () => {
   test('empty patch responds success when record exists, otherwise 404', async () => {
     const ctx = await build();
     sequelize = ctx.sequelize;
-    const { Item, app } = ctx;
+    const { _Item, app } = ctx;
     const created = await request(app)
       .post('/items')
       .send({ external_id: 'p-2', name: 'X' });
@@ -209,7 +209,7 @@ describe('patch operation: comprehensive options coverage', () => {
       },
     });
     sequelize = ctx.sequelize;
-    const { Item, app } = ctx;
+    const { _Item, app } = ctx;
 
     const created = await request(app)
       .post('/items')
@@ -258,7 +258,7 @@ describe('patch operation: comprehensive options coverage', () => {
       },
     });
     sequelize = ctx.sequelize;
-    const { Item, app } = ctx;
+    const { _Item, app } = ctx;
 
     // First create an item
     const created = await request(app)

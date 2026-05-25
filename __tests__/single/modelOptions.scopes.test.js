@@ -3,13 +3,13 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
 const {
-  list,
-  create,
+  _list,
+  _create,
   single,
-  update,
-  patch,
-  destroy,
-  search,
+  _update,
+  _patch,
+  _destroy,
+  _search,
 } = require('../../src');
 
 /**

@@ -54,7 +54,7 @@ describe('Context snake_case aliases', () => {
 
   describe('id_mapping snake_case alias', () => {
     test('should be available in destroy pre and post hooks', async () => {
-      const created = await Item.create({
+      const _created = await Item.create({
         external_id: 'ext-5',
         name: 'To Delete',
       });

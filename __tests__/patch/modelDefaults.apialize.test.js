@@ -5,11 +5,11 @@ const { Sequelize, DataTypes } = require('sequelize');
 const {
   single,
   create,
-  list,
-  update,
+  _list,
+  _update,
   patch,
-  destroy,
-  search,
+  _destroy,
+  _search,
 } = require('../../src');
 
 describe('Model-based apialize configuration', () => {

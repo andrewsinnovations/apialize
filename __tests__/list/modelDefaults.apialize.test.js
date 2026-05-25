@@ -3,13 +3,13 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const {
-  single,
+  _single,
   create,
   list,
-  update,
-  patch,
-  destroy,
-  search,
+  _update,
+  _patch,
+  _destroy,
+  _search,
 } = require('../../src');
 
 describe('Model-based apialize configuration', () => {

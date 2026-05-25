@@ -6,10 +6,10 @@ const {
   single,
   create,
   list,
-  update,
-  patch,
-  destroy,
-  search,
+  _update,
+  _patch,
+  _destroy,
+  _search,
   crud,
 } = require('../../src');
 
@@ -145,10 +145,10 @@ describe('Documentation - Model Configuration Examples', () => {
           apialize: {
             default: {
               id_mapping: 'sku',
-              pre: async (context) => {
+              pre: async (_context) => {
                 hooksRan.push('pre');
               },
-              post: async (context) => {
+              post: async (_context) => {
                 hooksRan.push('post');
               },
             },

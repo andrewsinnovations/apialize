@@ -268,11 +268,11 @@ describe('single() with nested related models using external_id mapping', () => 
     const album = await Album.findByPk(albumRes.body.id);
 
     // Create songs - some for this album, some for other albums
-    const song1Res = await request(app)
+    const _song1Res = await request(app)
       .post('/songs')
       .send({ title: 'Song 1', artistId: artist.id, albumId: album.id });
 
-    const song2Res = await request(app)
+    const _song2Res = await request(app)
       .post('/songs')
       .send({ title: 'Song 2', artistId: artist.id, albumId: album.id });
 

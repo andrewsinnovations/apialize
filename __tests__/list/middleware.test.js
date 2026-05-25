@@ -7,7 +7,7 @@ const { Sequelize, DataTypes } = require('sequelize');
 describe('middleware access control for odd numbers (Sequelize)', () => {
   let sequelize;
   let NumberModel;
-  let model;
+  let _model;
   let app;
 
   // Middleware that rejects even numbers

@@ -1,5 +1,3 @@
-const Sequelize = require('sequelize');
-
 const FLATTENING_AUTO_CREATED = Symbol('apializeFlatteningAutoCreated');
 
 function getModelAttributes(model) {
@@ -146,7 +144,7 @@ function validateDataType(model, columnName, value) {
 
   try {
     return validateDataTypeByName(typeName, value);
-  } catch (error) {
+  } catch (_error) {
     return true;
   }
 }
@@ -547,7 +545,7 @@ function getSequelizeOp(model) {
 
   try {
     return require('sequelize').Op;
-  } catch (error) {
+  } catch (_error) {
     return {};
   }
 }
@@ -1355,13 +1353,13 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
 
     for (let i = 0; i < includeOptions.length; i++) {
       const option = includeOptions[i];
-      if (flatteningConfig.hasOwnProperty(option)) {
+      if (Object.hasOwn(flatteningConfig, option)) {
         autoInclude[option] = flatteningConfig[option];
       }
     }
 
     // Set required to true by default if not explicitly specified
-    if (!autoInclude.hasOwnProperty('required')) {
+    if (!Object.hasOwn(autoInclude, 'required')) {
       autoInclude.required = true;
     }
 
@@ -1496,7 +1494,7 @@ function applyAttributeMapping(flattenedRow, includedData, attributeMap) {
 
   for (let i = 0; i < attributeEntries.length; i++) {
     const [sourceAttr, targetField] = attributeEntries[i];
-    const hasSourceAttribute = includedData.hasOwnProperty(sourceAttr);
+    const hasSourceAttribute = Object.hasOwn(includedData, sourceAttr);
 
     if (hasSourceAttribute) {
       flattenedRow[targetField] = includedData[sourceAttr];

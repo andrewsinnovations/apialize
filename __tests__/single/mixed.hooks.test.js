@@ -1,8 +1,8 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
-const { Sequelize, DataTypes, Op } = require('sequelize');
-const { create, single, update, list } = require('../../src');
+const { Sequelize, DataTypes, _Op } = require('sequelize');
+const { create, single, update, _list } = require('../../src');
 
 async function build() {
   const sequelize = new Sequelize('sqlite::memory:', { logging: false });
@@ -54,10 +54,10 @@ async function build() {
     '/items',
     create(Item, {
       pre: [
-        async (ctx) => {
+        async (_ctx) => {
           return { createStep: 1 };
         },
-        async (ctx) => {
+        async (_ctx) => {
           return { createStep: 2 };
         },
       ],
@@ -71,7 +71,7 @@ async function build() {
   app.use(
     '/items',
     update(Item, {
-      pre: async (ctx) => {
+      pre: async (_ctx) => {
         return { updateStep: 1 };
       },
       post: [

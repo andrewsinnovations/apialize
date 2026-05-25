@@ -121,7 +121,7 @@ function getIncludesFromContext(req, model, modelOptions) {
  * @param {Object} res - Express response
  * @returns {Object} Response payload
  */
-async function processSingleRequest(context, config, req, res) {
+async function processSingleRequest(context, config, req, _res) {
   const paramValue = req.params[config.param_name];
   const ownershipWhere = getOwnershipWhere(req);
 

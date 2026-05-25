@@ -49,7 +49,7 @@ async function build({
   return { sequelize, Item, app };
 }
 
-async function seed(Item, rows) {
+async function _seed(Item, rows) {
   await Item.bulkCreate(rows);
 }
 
@@ -189,7 +189,7 @@ describe('update operation: comprehensive options coverage', () => {
       updateOptions: { middleware: [parentMiddleware] },
     });
     sequelize = ctx.sequelize;
-    const { Item, app } = ctx;
+    const { _Item, app } = ctx;
 
     const t1 = await request(app)
       .post('/items')
@@ -276,7 +276,7 @@ describe('update operation: comprehensive options coverage', () => {
       },
     });
     sequelize = ctx.sequelize;
-    const { Item, app } = ctx;
+    const { _Item, app } = ctx;
 
     const created = await request(app)
       .post('/items')
@@ -328,7 +328,7 @@ describe('update operation: comprehensive options coverage', () => {
       },
     });
     sequelize = ctx.sequelize;
-    const { Item, app } = ctx;
+    const { _Item, app } = ctx;
 
     // First create an item
     const created = await request(app)

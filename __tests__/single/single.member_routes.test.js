@@ -76,7 +76,7 @@ describe('single member_routes', () => {
           {
             path: 'touch',
             method: 'post',
-            async handler(req, res) {
+            async handler(req, _res) {
               // Modify using ORM instance then don't return anything
               const inst = req.apialize.rawRecord;
               await inst.update({ name: inst.get('name') + '!' });

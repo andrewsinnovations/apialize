@@ -137,7 +137,7 @@ async function executeCreateOperation(
   );
 }
 
-async function processCreateRequest(context, config, req, res) {
+async function processCreateRequest(context, config, req, _res) {
   const rawBody = extractRequestBody(req);
 
   const isValidRequest = validateBulkCreateRequest(

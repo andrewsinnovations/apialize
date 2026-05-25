@@ -66,7 +66,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
       name: 'Ludwig van Beethoven',
     });
 
-    const album = await Album.create({
+    const _album = await Album.create({
       external_id: 'album-symphony-9',
       title: 'Symphony No. 9',
       composer_id: artist.id, // Using custom FK name
@@ -149,7 +149,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
       name: 'Herbert von Karajan',
     });
 
-    const album = await Album.create({
+    const _album = await Album.create({
       external_id: 'album-symphony-9',
       title: 'Symphony No. 9',
       artist_id: artist.id,

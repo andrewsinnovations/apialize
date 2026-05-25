@@ -1,5 +1,3 @@
-const { Op } = require('sequelize');
-
 function ensureApializeStructure(req) {
   if (!req || !req.apialize) {
     throw new Error('Helper must be called on req.apialize object');

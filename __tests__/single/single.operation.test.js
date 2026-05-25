@@ -142,7 +142,7 @@ describe('single operation: comprehensive options coverage', () => {
   test('related recursion mounted via single() nested router works for get/list & write ops scoping', async () => {
     const {
       sequelize: s,
-      User,
+      _User,
       Post: P2,
       app,
     } = await build({ relatedConfig: true });
@@ -172,7 +172,7 @@ describe('single operation: comprehensive options coverage', () => {
     const executionOrder = [];
     const {
       sequelize: s,
-      User,
+      _User,
       app,
     } = await build({
       singleOptions: {

@@ -235,7 +235,7 @@ describe('Documentation: single.md examples', () => {
       app.use(
         '/users',
         single(User, {
-          pre: async (context) => {
+          pre: async (_context) => {
             return { startTime: Date.now() };
           },
           post: async (context) => {
@@ -278,11 +278,11 @@ describe('Documentation: single.md examples', () => {
         '/users',
         single(User, {
           pre: [
-            async (context) => {
+            async (_context) => {
               executionOrder.push('pre1');
               return { step: 1 };
             },
-            async (context) => {
+            async (_context) => {
               executionOrder.push('pre2');
               return { step: 2, finalPre: true };
             },

@@ -40,7 +40,7 @@ describe('VRM Multi-Tenant Application', () => {
       User,
       Customer,
       Vehicle,
-      CustomerVehicle,
+      _CustomerVehicle,
       ServiceRecord,
       Part,
     } = models;
@@ -97,7 +97,7 @@ describe('VRM Multi-Tenant Application', () => {
             },
           },
         });
-      } catch (error) {
+      } catch (_error) {
         res
           .status(500)
           .json({ success: false, error: 'Internal server error' });
@@ -194,7 +194,7 @@ describe('VRM Multi-Tenant Application', () => {
     app.use('/api/parts', search(Part, partsOptions));
     app.use('/api/parts', create(Part, partsOptions));
 
-    app.use((err, req, res, next) => {
+    app.use((err, req, res, _next) => {
       res.status(500).json({
         success: false,
         error: err.message || 'Internal server error',

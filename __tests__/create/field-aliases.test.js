@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, search, single, create, update, patch } = require('../../src');
+const { _list, _search, _single, create, _update, _patch } = require('../../src');
 
 describe('Field Aliases', () => {
   let sequelize;
@@ -40,7 +40,7 @@ describe('Field Aliases', () => {
     return { sequelize, Person, app };
   }
 
-  async function seedData(Person) {
+  async function _seedData(Person) {
     await Person.create({
       person_name: 'John Doe',
       person_age: 30,

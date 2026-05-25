@@ -6,7 +6,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { single, create } = require('../../src');
+const { single, _create } = require('../../src');
 
 describe('Documentation: single_member_routes.md examples', () => {
   let sequelize;
@@ -135,7 +135,7 @@ describe('Documentation: single_member_routes.md examples', () => {
             {
               path: 'profile',
               method: 'get',
-              async handler(req, res) {
+              async handler(req, _res) {
                 return { success: true, userName: req.apialize.record.name };
               },
             },
@@ -176,14 +176,14 @@ describe('Documentation: single_member_routes.md examples', () => {
             {
               path: 'profile',
               method: 'get',
-              async handler(req) {
+              async handler(_req) {
                 return { path: 'profile' };
               },
             },
             {
               path: '/stats',
               method: 'get',
-              async handler(req) {
+              async handler(_req) {
                 return { path: '/stats' };
               },
             },
@@ -228,7 +228,7 @@ describe('Documentation: single_member_routes.md examples', () => {
             {
               path: 'custom',
               method: 'get',
-              async handler(req, res) {
+              async handler(_req, _res) {
                 return { success: true, data: 'some data' };
               },
             },
@@ -268,7 +268,7 @@ describe('Documentation: single_member_routes.md examples', () => {
             {
               path: 'touch',
               method: 'post',
-              async handler(req, res) {
+              async handler(req, _res) {
                 await req.apialize.rawRecord.update({ viewed_at: new Date() });
                 // Returns undefined - should use default single payload
               },
@@ -520,7 +520,7 @@ describe('Documentation: single_member_routes.md examples', () => {
             {
               path: 'public-action',
               method: 'get',
-              async handler(req) {
+              async handler(_req) {
                 return { public: true };
               },
             },
@@ -528,7 +528,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               path: 'admin-action',
               method: 'post',
               middleware: [adminOnly],
-              async handler(req) {
+              async handler(_req) {
                 return { success: true };
               },
             },
@@ -861,7 +861,7 @@ describe('Documentation: single_member_routes.md examples', () => {
             {
               path: 'profile',
               method: 'get',
-              async handler(req) {
+              async handler(_req) {
                 handlerCalled = true;
                 return { shouldNot: 'reach' };
               },

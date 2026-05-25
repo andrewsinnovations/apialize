@@ -48,7 +48,7 @@ function names(res) {
   return res.body.data.map((r) => r.name);
 }
 
-function ids(res) {
+function _ids(res) {
   return res.body.data.map((r) => r.id);
 }
 
@@ -484,7 +484,7 @@ describe('list operation: comprehensive options coverage', () => {
   test('pre/post hooks receive context with transaction and can mutate payload', async () => {
     const ctx = await buildAppAndModel();
     sequelize = ctx.sequelize;
-    const { Item, app } = ctx;
+    const { Item, _app } = ctx;
 
     await seed(Item, [
       { external_id: 'u1', name: 'A', category: 'A', score: 1 },

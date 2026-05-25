@@ -1,15 +1,15 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
-const { Sequelize, DataTypes, Op } = require('sequelize');
+const { Sequelize, DataTypes, _Op } = require('sequelize');
 const {
   single,
   create,
-  list,
-  update,
-  patch,
-  destroy,
-  search,
+  _list,
+  _update,
+  _patch,
+  _destroy,
+  _search,
 } = require('../../src');
 
 describe('Model-based apialize model_options in context', () => {

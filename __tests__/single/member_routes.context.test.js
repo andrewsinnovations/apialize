@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { single, create } = require('../../src');
+const { single, _create } = require('../../src');
 
 describe('member_routes - context parameter', () => {
   let sequelize;
@@ -218,7 +218,7 @@ describe('member_routes - context parameter', () => {
           {
             path: 'legacy',
             method: 'get',
-            async handler(req, res) {
+            async handler(req, _res) {
               // Old signature - only req and res
               return {
                 success: true,

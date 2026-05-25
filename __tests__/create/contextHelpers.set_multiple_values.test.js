@@ -203,7 +203,7 @@ describe('Context Helper: set_multiple_values', () => {
 
   test('set_multiple_values works in pre-hook', async () => {
     const { Item, app } = await buildAppAndModel({
-      pre: async (req, context) => {
+      pre: async (req, _context) => {
         req.apialize.set_multiple_values({
           description: 'Set in pre-hook',
           status: 'draft',

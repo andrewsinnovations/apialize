@@ -229,10 +229,10 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
                 },
               ],
               // Hooks for posts
-              pre: async (ctx) => {
+              pre: async (_ctx) => {
                 executionLog.push('post-pre-hook');
               },
-              post: async (ctx) => {
+              post: async (_ctx) => {
                 executionLog.push('post-post-hook');
               },
             },
@@ -251,10 +251,10 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
                     },
                   ],
                   // Hooks for comments
-                  pre: async (ctx) => {
+                  pre: async (_ctx) => {
                     executionLog.push('comment-pre-hook');
                   },
-                  post: async (ctx) => {
+                  post: async (_ctx) => {
                     executionLog.push('comment-post-hook');
                   },
                 },

@@ -39,10 +39,10 @@ describe('VRM Multi-Tenant Application', () => {
       Organization,
       User,
       Customer,
-      Vehicle,
-      CustomerVehicle,
-      ServiceRecord,
-      Part,
+      _Vehicle,
+      _CustomerVehicle,
+      _ServiceRecord,
+      _Part,
     } = models;
     const app = express();
     app.use(bodyParser.json());
@@ -97,7 +97,7 @@ describe('VRM Multi-Tenant Application', () => {
             },
           },
         });
-      } catch (error) {
+      } catch (_error) {
         res
           .status(500)
           .json({ success: false, error: 'Internal server error' });
@@ -148,7 +148,7 @@ describe('VRM Multi-Tenant Application', () => {
     app.use('/api/customers', single(Customer, customerOptions));
     app.use('/api/customers', patch(Customer, customerOptions));
     app.use('/api/customers', destroy(Customer, customerOptions));
-    app.use((err, req, res, next) => {
+    app.use((err, req, res, _next) => {
       res.status(500).json({
         success: false,
         error: err.message || 'Internal server error',
@@ -182,7 +182,7 @@ describe('VRM Multi-Tenant Application', () => {
   }
 
   describe('Multi-Tenant Data Isolation', () => {
-    let org1, org2, token1, token2;
+    let org1, org2, token2;
 
     beforeEach(async () => {
       org1 = await createOrganization('Downtown Auto', 'downtown-auto');
@@ -194,9 +194,8 @@ describe('VRM Multi-Tenant Application', () => {
         'user@downtown.com'
       );
       await createUser(org2.id, 'elite_user', 'pass456', 'user@elite.com');
-      const login1 = await login('downtown_user', 'pass123');
+      await login('downtown_user', 'pass123');
       const login2 = await login('elite_user', 'pass456');
-      token1 = login1.body.token;
       token2 = login2.body.token;
     });
 

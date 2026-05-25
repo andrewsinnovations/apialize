@@ -2,7 +2,7 @@ const request = require('supertest');
 const express = require('express');
 const bodyParser = require('body-parser');
 const { Sequelize, DataTypes, Op } = require('sequelize');
-const { list, create } = require('../../src');
+const { list, _create } = require('../../src');
 
 describe('req.apialize Helper Functions', () => {
   let sequelize;

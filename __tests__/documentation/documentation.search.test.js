@@ -1197,7 +1197,7 @@ describe('Documentation Examples: search.md', () => {
 
       const ctx = await buildAppAndModel({
         searchOptions: {
-          pre: async (context) => {
+          pre: async (_context) => {
             preHookCalled = true;
             return { timestamp: 12345 };
           },
@@ -1226,7 +1226,7 @@ describe('Documentation Examples: search.md', () => {
     test('hooks example with queryTime calculation', async () => {
       const ctx = await buildAppAndModel({
         searchOptions: {
-          pre: async (context) => {
+          pre: async (_context) => {
             console.log('Query starting');
             return { startTime: Date.now() };
           },

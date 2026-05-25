@@ -48,7 +48,7 @@ describe('VRM Multi-Tenant Application', () => {
       CustomerVehicle,
       ServiceRecord,
       Part,
-      ServicePart,
+      _ServicePart,
     } = models;
 
     const app = express();
@@ -104,7 +104,7 @@ describe('VRM Multi-Tenant Application', () => {
             },
           },
         });
-      } catch (error) {
+      } catch (_error) {
         res
           .status(500)
           .json({ success: false, error: 'Internal server error' });
@@ -274,7 +274,7 @@ describe('VRM Multi-Tenant Application', () => {
     app.use('/api/parts', patch(Part, partsOptions));
     app.use('/api/parts', destroy(Part, partsOptions));
 
-    app.use((err, req, res, next) => {
+    app.use((err, req, res, _next) => {
       res.status(500).json({
         success: false,
         error: err.message || 'Internal server error',
@@ -339,18 +339,18 @@ describe('VRM Multi-Tenant Application', () => {
   }
 
   describe('Multi-Tenant Data Isolation', () => {
-    let org1, org2, user1, user2, token1, token2;
+    let org1, org2, token1, token2;
 
     beforeEach(async () => {
       org1 = await createOrganization('Downtown Auto', 'downtown-auto');
       org2 = await createOrganization('Elite Motors', 'elite-motors');
-      user1 = await createUser(
+      await createUser(
         org1.id,
         'downtown_user',
         'pass123',
         'user@downtown.com'
       );
-      user2 = await createUser(
+      await createUser(
         org2.id,
         'elite_user',
         'pass456',
@@ -406,11 +406,11 @@ describe('VRM Multi-Tenant Application', () => {
   });
 
   describe('Customer Management', () => {
-    let org, user, token;
+    let org, token;
 
     beforeEach(async () => {
       org = await createOrganization('Test Org', 'test-org');
-      user = await createUser(org.id, 'testuser', 'password', 'test@org.com');
+      await createUser(org.id, 'testuser', 'password', 'test@org.com');
       const loginRes = await login('testuser', 'password');
       token = loginRes.body.token;
     });
@@ -442,11 +442,11 @@ describe('VRM Multi-Tenant Application', () => {
   });
 
   describe('Vehicle Management', () => {
-    let org, user, token, customer;
+    let org, token, customer;
 
     beforeEach(async () => {
       org = await createOrganization('Auto Shop', 'auto-shop');
-      user = await createUser(
+      await createUser(
         org.id,
         'mechanic',
         'wrench123',
@@ -518,11 +518,11 @@ describe('VRM Multi-Tenant Application', () => {
   });
 
   describe('Service Records', () => {
-    let org, user, token, customer, vehicle;
+    let org, token, customer, vehicle;
 
     beforeEach(async () => {
       org = await createOrganization('Service Center', 'service-center');
-      user = await createUser(
+      await createUser(
         org.id,
         'advisor',
         'service123',
@@ -606,13 +606,13 @@ describe('VRM Multi-Tenant Application', () => {
   });
 
   describe('Parts Inventory (Global/Shared)', () => {
-    let org1, org2, user1, user2, token1, token2;
+    let org1, org2, token1, token2;
 
     beforeEach(async () => {
       org1 = await createOrganization('Shop 1', 'shop-1');
       org2 = await createOrganization('Shop 2', 'shop-2');
-      user1 = await createUser(org1.id, 'user1', 'pass1', 'user1@shop1.com');
-      user2 = await createUser(org2.id, 'user2', 'pass2', 'user2@shop2.com');
+      await createUser(org1.id, 'user1', 'pass1', 'user1@shop1.com');
+      await createUser(org2.id, 'user2', 'pass2', 'user2@shop2.com');
       const login1 = await login('user1', 'pass1');
       const login2 = await login('user2', 'pass2');
       token1 = login1.body.token;
@@ -786,11 +786,11 @@ describe('VRM Multi-Tenant Application', () => {
   });
 
   describe('List Operation Advanced Features', () => {
-    let org, user, token;
+    let org, token;
 
     beforeEach(async () => {
       org = await createOrganization('Advanced Test Org', 'advanced-test');
-      user = await createUser(org.id, 'advanceduser', 'adv123', 'adv@test.com');
+      await createUser(org.id, 'advanceduser', 'adv123', 'adv@test.com');
       const loginRes = await login('advanceduser', 'adv123');
       token = loginRes.body.token;
     });
@@ -944,7 +944,7 @@ describe('VRM Multi-Tenant Application', () => {
           '/test-customers',
           list(db.models.Customer, {
             middleware: authAndScope,
-            pre: async (context) => {
+            pre: async (_context) => {
               return { preExecuted: true, timestamp: Date.now() };
             },
             post: async (context) => {

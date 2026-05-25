@@ -124,7 +124,6 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
       .set(authA)
       .send({ data: 'A2' });
     if (createA1.status !== 201) {
-      // eslint-disable-next-line no-console
       console.log('createA1 error body', createA1.body);
     }
     expect(createA1.status).toBe(201);

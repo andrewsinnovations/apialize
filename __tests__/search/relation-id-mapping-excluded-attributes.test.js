@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, single, search } = require('../../src');
+const { _list, _single, search } = require('../../src');
 
 describe('relation_id_mapping with excluded attributes', () => {
   let sequelize;

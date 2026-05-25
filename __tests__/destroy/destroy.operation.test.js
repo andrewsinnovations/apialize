@@ -42,7 +42,7 @@ describe('destroy operation: comprehensive options coverage', () => {
   });
 
   test('default id mapping deletes by numeric id and returns success with id', async () => {
-    const { sequelize: s, app, Item } = await build();
+    const { sequelize: s, app, _Item } = await build();
     sequelize = s;
 
     const created = await request(app)

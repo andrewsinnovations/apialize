@@ -119,7 +119,7 @@ describe('All operations with apialize_context', () => {
   });
 
   test('update operation should support apialize_context', async () => {
-    const item = await TestModel.create({
+    const _item = await TestModel.create({
       name: 'Original',
       external_id: 'EXT-001',
       alt_id: 'ALT-001',

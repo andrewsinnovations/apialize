@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { search, list } = require('../../src');
+const { _search, list } = require('../../src');
 
 describe('Foreign Key Mapping with relation_id_mapping', () => {
   let sequelize;
@@ -397,7 +397,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
         name: 'Apple Records',
       });
 
-      const album = await Album.create({
+      const _album = await Album.create({
         external_id: 'album-abbey-road',
         title: 'Abbey Road',
         main_artist_id: artist.id,
@@ -488,7 +488,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
         name: 'Electronics',
       });
 
-      const product = await Product.create({
+      const _product = await Product.create({
         external_id: 'prod-laptop',
         name: 'Gaming Laptop',
         category_id: category.id,

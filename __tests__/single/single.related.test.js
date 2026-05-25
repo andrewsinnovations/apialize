@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { single, create, list } = require('../../src');
+const { single, create, _list } = require('../../src');
 
 describe('single() with related models', () => {
   let sequelize;
@@ -524,7 +524,7 @@ describe('single() with related models', () => {
       const postId = createRes.body.id;
 
       // Verify the post was created with proper foreign key
-      const post = await Post.findByPk(postId);
+      const _post = await Post.findByPk(postId);
 
       // READ LIST: GET /:id/posts
       const listRes = await request(app).get(`/users/${userId}/posts`);

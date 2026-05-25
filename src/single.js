@@ -244,7 +244,7 @@ function setupRelatedEndpoints(
         // Coerce the retrieved ID to match the parent model's ID type
         // This handles BIGINT returned as string from PostgreSQL
         return coerceToFieldType(rawId, parentModel, 'id');
-      } catch (error) {
+      } catch (_error) {
         return null;
       }
     };
@@ -447,40 +447,6 @@ function setupRelatedEndpoints(
       }
       return [];
     };
-
-    const buildBaseMiddleware = function (
-      parentFilters,
-      additionalMiddleware,
-      relatedOptions
-    ) {
-      const relatedMiddleware = getRelatedMiddleware(relatedOptions);
-      const middleware = [];
-
-      for (let i = 0; i < parentFilters.length; i++) {
-        middleware.push(parentFilters[i]);
-      }
-
-      for (let i = 0; i < additionalMiddleware.length; i++) {
-        middleware.push(additionalMiddleware[i]);
-      }
-
-      for (let i = 0; i < relatedMiddleware.length; i++) {
-        middleware.push(relatedMiddleware[i]);
-      }
-
-      return middleware;
-    };
-
-    const baseReadMiddleware = buildBaseMiddleware(
-      [parentFilterForRead],
-      [],
-      relatedOptions
-    );
-    const baseWriteMiddleware = buildBaseMiddleware(
-      [parentFilterForWrite],
-      [setForeignKeyMiddlewareFactory(parentParamName, true)],
-      relatedOptions
-    );
 
     const getOperationConfig = function (perOperation, opName) {
       const hasOperationConfig = perOperation && perOperation[opName];

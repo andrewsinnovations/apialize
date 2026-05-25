@@ -16,28 +16,6 @@ const {
   resolveAliasToInternal,
   checkFieldAllowed,
 } = require('../fieldAliasUtils');
-const { respondWithError } = require('./validateAndMapFields');
-
-const SEARCH_DEFAULTS = {
-  middleware: [],
-  defaultPageSize: 100,
-  maxPageSize: 1000,
-  defaultOrderBy: 'id',
-  defaultOrderDir: 'ASC',
-  metaShowOrdering: false,
-  allowFilteringOn: null,
-  blockFilteringOn: null,
-  allowOrderingOn: null,
-  blockOrderingOn: null,
-  pre: null,
-  post: null,
-  id_mapping: 'id',
-  relation_id_mapping: null,
-  path: '/search',
-  disableSubqueryOnIncludeRequest: true,
-  flattening: null,
-  aliases: null,
-};
 
 class ValidationError extends Error {
   constructor(message) {
@@ -59,7 +37,7 @@ function getSequelizeOp(model) {
 
   try {
     return require('sequelize').Op;
-  } catch (error) {
+  } catch (_error) {
     return {};
   }
 }
@@ -1065,137 +1043,6 @@ function extractSearchParameters(body) {
   };
 }
 
-function extractMergedOptions(searchOptions) {
-  const merged = Object.assign({}, SEARCH_DEFAULTS, searchOptions || {});
-
-  return {
-    defaultPageSize: merged.defaultPageSize,
-    maxPageSize: merged.maxPageSize,
-    defaultOrderBy: merged.defaultOrderBy,
-    defaultOrderDir: merged.defaultOrderDir,
-    metaShowOrdering: !!merged.metaShowOrdering,
-    idMapping: merged.id_mapping || 'id',
-    relationIdMapping: merged.relation_id_mapping,
-    disableSubqueryOnIncludeRequest: merged.disableSubqueryOnIncludeRequest,
-    flattening: merged.flattening,
-    allowOrderingOn: merged.allowOrderingOn,
-    blockOrderingOn: merged.blockOrderingOn,
-    aliases: merged.aliases,
-    pre: merged.pre,
-    post: merged.post,
-  };
-}
-
-async function executeSearchOperation(
-  model,
-  searchOptions,
-  modelOptions,
-  req,
-  res,
-  body = {}
-) {
-  const options = extractMergedOptions(searchOptions);
-  const { filters, ordering, paging } = extractSearchParameters(body);
-
-  const mergedReqOptions = mergeReqOptionsIntoModelOptions(req, modelOptions);
-  req.apialize.options = mergedReqOptions;
-
-  const Op = getSequelizeOp(model);
-
-  return await withTransactionAndHooks(
-    {
-      model,
-      options: { ...searchOptions, pre: options.pre, post: options.post },
-      req,
-      res,
-      modelOptions,
-      idMapping: options.idMapping,
-      useReqOptionsTransaction: true,
-    },
-    async (context) => {
-      const { page, pageSize } = processPaging(
-        paging,
-        options.defaultPageSize,
-        options.maxPageSize
-      );
-      req.apialize.options.limit = pageSize;
-      req.apialize.options.offset = (page - 1) * pageSize;
-
-      const includes = getIncludesFromContext(req, model);
-
-      const whereTree = buildWhere(
-        model,
-        filters || {},
-        Op,
-        includes,
-        options.relationIdMapping
-      );
-      if (whereTree && whereTree.__error) {
-        logBadRequest('Search bad request', whereTree.__error, body, req);
-        respondWithError(context, 400, 'Bad request');
-        return;
-      }
-
-      if (Reflect.ownKeys(whereTree).length) {
-        req.apialize.options.where = Object.assign(
-          {},
-          req.apialize.options.where || {},
-          whereTree
-        );
-      }
-
-      const orderArray = buildOrdering(
-        model,
-        ordering,
-        options.defaultOrderBy,
-        options.defaultOrderDir,
-        options.idMapping,
-        includes,
-        options.relationIdMapping,
-        options.flattening,
-        options.allowOrderingOn,
-        options.blockOrderingOn
-      );
-
-      if (orderArray && orderArray.error) {
-        logBadRequest('Search bad request', orderArray.error, body, req);
-        respondWithError(context, 400, 'Bad request');
-        return;
-      }
-
-      req.apialize.options.order = orderArray;
-
-      const result = await model.findAndCountAll(req.apialize.options);
-
-      const normalizeRowsFn = async (rows, idMappingParam) => {
-        return await normalizeRowsWithForeignKeys(
-          rows,
-          idMappingParam,
-          options.relationIdMapping,
-          model,
-          req.apialize.options.include
-        );
-      };
-
-      const response = await buildResponse(
-        result,
-        page,
-        pageSize,
-        undefined,
-        false,
-        options.metaShowOrdering,
-        false,
-        req,
-        options.idMapping,
-        normalizeRowsFn
-      );
-
-      context.payload = response;
-      return context.payload;
-    }
-  );
-}
-
 function processPaging(paging, defaultPageSize, maxPageSize) {
   let page = parseInt(paging.page, 10);
   if (isNaN(page) || page < 1) {
@@ -1302,7 +1149,7 @@ function configureSubqueryOptions(config, filters, ordering, req) {
   }
 }
 
-async function processSearchRequest(context, config, req, res) {
+async function processSearchRequest(context, config, req, _res) {
   const body = (req && req.body) || {};
   const { filters, ordering, paging } = extractSearchParameters(body);
 

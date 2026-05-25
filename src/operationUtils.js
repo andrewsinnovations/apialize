@@ -191,7 +191,7 @@ async function rollbackTransaction(transaction) {
 
   try {
     await transaction.rollback();
-  } catch (error) {
+  } catch (_error) {
     // Intentionally ignore rollback errors
   }
 }
@@ -315,7 +315,6 @@ function processSequelizeAssociations(model, relationIdMapping, fkMappings) {
     const mapping = findMappingForTargetModel(relationIdMapping, targetModel);
 
     if (mapping) {
-      const pkField = targetModel.primaryKeyAttribute || 'id';
       fkMappings[fkField] = {
         model: mapping.model,
         id_field: mapping.id_field,
@@ -368,7 +367,6 @@ function identifyForeignKeyFields(model, relationIdMapping) {
         const notAlreadyMapped = !fkMappings[fkName];
 
         if (attributeExists && notAlreadyMapped) {
-          const pkField = mapping.model.primaryKeyAttribute || 'id';
           fkMappings[fkName] = {
             model: mapping.model,
             id_field: mapping.id_field,
@@ -382,19 +380,6 @@ function identifyForeignKeyFields(model, relationIdMapping) {
 
   addPatternBasedForeignKeys(model, relationIdMapping, fkMappings);
   return fkMappings;
-}
-
-function isValidMappingInput(rows, relationIdMapping) {
-  if (!Array.isArray(rows)) {
-    return false;
-  }
-  if (!Array.isArray(relationIdMapping)) {
-    return false;
-  }
-  if (relationIdMapping.length === 0) {
-    return false;
-  }
-  return true;
 }
 
 function getModelForAssociations(sourceModel, relationIdMapping) {
@@ -415,7 +400,7 @@ function checkIfRowHasField(rows, fkField) {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const isValidRow = row && typeof row === 'object';
-    const hasField = isValidRow && row.hasOwnProperty(fkField);
+    const hasField = isValidRow && Object.hasOwn(row, fkField);
     if (hasField) {
       return true;
     }
@@ -437,40 +422,6 @@ function filterMappingsByExistingFields(allFkMappings, rows) {
   }
 
   return fkMappings;
-}
-
-async function mapForeignKeyValues(rows, relationIdMapping, sourceModel) {
-  if (!isValidMappingInput(rows, relationIdMapping)) {
-    return rows;
-  }
-
-  const modelForAssociations = getModelForAssociations(
-    sourceModel,
-    relationIdMapping
-  );
-  if (!modelForAssociations) {
-    return rows;
-  }
-
-  const allFkMappings = identifyForeignKeyFields(
-    modelForAssociations,
-    relationIdMapping
-  );
-  const fkMappings = filterMappingsByExistingFields(allFkMappings, rows);
-
-  const hasMappings = Object.keys(fkMappings).length > 0;
-  if (!hasMappings) {
-    return rows;
-  }
-
-  try {
-    const lookupsNeeded = collectForeignKeyValues(rows, fkMappings, false);
-    const lookupResults = await performBulkLookups(lookupsNeeded);
-    const mappedRows = applyMappingsToAllRows(rows, fkMappings, lookupResults);
-    return mappedRows;
-  } catch (error) {
-    throw new Error(`[Apialize] Foreign key mapping failed: ${error.message}`);
-  }
 }
 
 function getModelKey(mapping) {
@@ -593,7 +544,8 @@ async function performSingleModelLookup(lookup, modelKey) {
     return createIdMapping(records, lookup.pk_field, lookup.id_field);
   } catch (lookupError) {
     throw new Error(
-      `[Apialize] Failed to lookup external IDs for ${modelKey}: ${lookupError.message}`
+      `[Apialize] Failed to lookup external IDs for ${modelKey}: ${lookupError.message}`,
+      { cause: lookupError }
     );
   }
 }
@@ -690,7 +642,7 @@ function normalizeNestedIncludedModels(
 
     // Apply the nested model's own id_mapping if found
     if (nestedIdMapping && nestedIdMapping !== 'id') {
-      const hasIdField = value.hasOwnProperty(nestedIdMapping);
+      const hasIdField = Object.hasOwn(value, nestedIdMapping);
       if (hasIdField) {
         value.id = value[nestedIdMapping];
         delete value[nestedIdMapping];
@@ -704,7 +656,7 @@ function normalizeNestedIncludedModels(
         }
 
         // If the nested object has the id_field, normalize it
-        const hasIdField = value.hasOwnProperty(mapping.id_field);
+        const hasIdField = Object.hasOwn(value, mapping.id_field);
         if (hasIdField && value.id !== undefined) {
           value.id = value[mapping.id_field];
           delete value[mapping.id_field];
@@ -960,7 +912,7 @@ async function rollbackOnError(transaction) {
 
   try {
     await transaction.rollback();
-  } catch (error) {
+  } catch (_error) {
     // Intentionally ignore rollback errors during error handling
   }
 }
@@ -1051,40 +1003,36 @@ async function withHooksOnly(config, run) {
     Object.assign(context, params.contextExtras);
   }
 
-  try {
-    await executePreHooks(context, params.options);
+  await executePreHooks(context, params.options);
 
-    // If cancelled during pre hooks, return cancel response
-    // But only if the user hasn't already sent a response manually
-    if (context._cancelled && !context._responseSent) {
-      context._responseSent = true;
-      return context._cancelResponse;
-    }
-
-    // If response was already sent manually, skip the operation
-    if (context._responseSent) {
-      return undefined;
-    }
-
-    const result = await run(context);
-    // If the processor didn't explicitly populate context.payload, attach the result
-    // so post hooks can safely mutate the payload (parity with transactional path).
-    if (typeof context.payload === 'undefined' || context.payload === null) {
-      context.payload = result;
-    }
-    await executePostHooks(context, params.options);
-
-    // If cancelled during post hooks, return cancel response
-    if (context._cancelled && !context._responseSent) {
-      context._responseSent = true;
-      return context._cancelResponse;
-    }
-
-    // Return the (possibly mutated) payload
-    return context.payload;
-  } catch (error) {
-    throw error;
+  // If cancelled during pre hooks, return cancel response
+  // But only if the user hasn't already sent a response manually
+  if (context._cancelled && !context._responseSent) {
+    context._responseSent = true;
+    return context._cancelResponse;
   }
+
+  // If response was already sent manually, skip the operation
+  if (context._responseSent) {
+    return undefined;
+  }
+
+  const result = await run(context);
+  // If the processor didn't explicitly populate context.payload, attach the result
+  // so post hooks can safely mutate the payload (parity with transactional path).
+  if (typeof context.payload === 'undefined' || context.payload === null) {
+    context.payload = result;
+  }
+  await executePostHooks(context, params.options);
+
+  // If cancelled during post hooks, return cancel response
+  if (context._cancelled && !context._responseSent) {
+    context._responseSent = true;
+    return context._cancelResponse;
+  }
+
+  // Return the (possibly mutated) payload
+  return context.payload;
 }
 
 /**
