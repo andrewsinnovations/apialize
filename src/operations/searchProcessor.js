@@ -1,6 +1,8 @@
 const {
   mergeReqOptionsIntoModelOptions,
   sanitizeForError,
+  isParanoidModel,
+  shouldIncludeDeleted,
 } = require('../utils');
 const { normalizeRowsWithForeignKeys } = require('../operationUtils');
 const {
@@ -1193,6 +1195,12 @@ async function processSearchRequest(context, config, req, _res) {
 
   req.apialize.options.limit = pageSize;
   req.apialize.options.offset = (page - 1) * pageSize;
+
+  if (isParanoidModel(context.model) && config.allowIncludeDeleted !== false) {
+    if (shouldIncludeDeleted(req)) {
+      req.apialize.options.paranoid = false;
+    }
+  }
 
   configureSubqueryOptions(config, filters, ordering, req);
 

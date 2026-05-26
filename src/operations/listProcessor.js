@@ -306,6 +306,7 @@ function createSearchOptions(mergedOptions, idMapping) {
   searchOptions.allowOrderingOn = mergedOptions.allowOrderingOn;
   searchOptions.blockOrderingOn = mergedOptions.blockOrderingOn;
   searchOptions.aliases = mergedOptions.aliases;
+  searchOptions.allowIncludeDeleted = mergedOptions.allowIncludeDeleted;
 
   return searchOptions;
 }

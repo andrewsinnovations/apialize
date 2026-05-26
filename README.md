@@ -234,6 +234,7 @@ For detailed information on advanced features, see the full documentation:
 - **[Context Helpers](./documentation/context_helpers.md)**: Utilities for middleware and hooks
 - **[Single Member Routes](./documentation/single_member_routes.md)**: Custom routes for single resources
 - **[Single Related Models](./documentation/single_related_models.md)**: Access related resources directly
+- **[OpenAPI Generation](./documentation/openapi.md)**: Auto-generate an OpenAPI 3.1 spec for Swagger UI, codegen pipelines, and OpenAI Custom GPTs
 
 ## License
 
@@ -270,3 +271,4 @@ https://github.com/andrewsinnovations/apialize
 - [context_helpers.md](./documentation/context_helpers.md) - Request context utilities
 - [single_member_routes.md](./documentation/single_member_routes.md) - Custom single resource routes
 - [single_related_models.md](./documentation/single_related_models.md) - Direct access to related resources
+- [openapi.md](./documentation/openapi.md) - OpenAPI 3.1 spec generation, Swagger UI, Custom GPTs

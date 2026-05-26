@@ -30,6 +30,7 @@ Apialize provides the following operations for building your API:
 | [Relation ID Mapping](relation_id_mapping.md)       | Map external IDs for related models in filters and responses         |
 | [Single - Member Routes](single_member_routes.md)   | Custom action routes on single resources                             |
 | [Single - Related Models](single_related_models.md) | Nested CRUD endpoints for related models                             |
+| [OpenAPI Generation](openapi.md)                    | Auto-generate an OpenAPI 3.1 spec for Swagger UI, codegen, GPT GPTs  |
 
 ## Quick Start
 

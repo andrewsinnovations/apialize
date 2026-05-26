@@ -1,4 +1,8 @@
-const { buildWhereClause } = require('../utils');
+const {
+  buildWhereClause,
+  isParanoidModel,
+  shouldIncludeDeleted,
+} = require('../utils');
 const {
   optionsWithTransaction,
   notFoundWithRollback,
@@ -158,6 +162,12 @@ async function processSingleRequest(context, config, req, _res) {
     config.id_mapping,
     paramValue
   );
+
+  if (isParanoidModel(context.model) && config.allowIncludeDeleted !== false) {
+    if (shouldIncludeDeleted(req)) {
+      queryOptions.paranoid = false;
+    }
+  }
 
   const findOptions = optionsWithTransaction(queryOptions, context.transaction);
 

@@ -1,0 +1,431 @@
+// Type definitions for apialize
+// Project: https://github.com/andrewsinnovations/apialize
+
+import type { Router, Request, Response, NextFunction, RequestHandler } from 'express';
+
+// ---------------------------------------------------------------------------
+// Sequelize model surface
+// ---------------------------------------------------------------------------
+// Apialize accepts any object that quacks like a Sequelize model. We type it
+// loosely so consumers don't have to install Sequelize types if they don't
+// use the matching helpers; consumers that do can pass their own model type.
+
+export interface ApializeModel {
+  name?: string;
+  tableName?: string;
+  rawAttributes?: Record<string, unknown>;
+  associations?: Record<string, unknown>;
+  options?: Record<string, unknown> & {
+    paranoid?: boolean;
+    timestamps?: boolean;
+    apialize?: ApializeModelDefaults;
+  };
+  // Methods used by apialize at runtime.
+  findOne?(...args: unknown[]): Promise<unknown>;
+  findAndCountAll?(...args: unknown[]): Promise<unknown>;
+  count?(...args: unknown[]): Promise<number>;
+  create?(...args: unknown[]): Promise<unknown>;
+  bulkCreate?(...args: unknown[]): Promise<unknown>;
+  update?(...args: unknown[]): Promise<unknown>;
+  destroy?(...args: unknown[]): Promise<number>;
+  scope?(...args: unknown[]): ApializeModel;
+  schema?(...args: unknown[]): ApializeModel;
+  [key: string]: unknown;
+}
+
+// ---------------------------------------------------------------------------
+// Hook context
+// ---------------------------------------------------------------------------
+
+export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
+  req: Request;
+  request: Request;
+  res: Response;
+  model: TModel;
+  options: Record<string, unknown>;
+  modelOptions: Record<string, unknown>;
+  model_options: Record<string, unknown>;
+  idMapping: string;
+  id_mapping: string;
+  transaction: unknown;
+  preResult: unknown;
+  payload: unknown;
+  apialize?: ApializeRequestContext;
+  /** Set when `cancel_operation` was called from a hook. */
+  _cancelled?: boolean;
+  /** Convenience helpers attached during request handling. */
+  cancel_operation?(payload?: unknown, statusCode?: number): void;
+  set_value?(name: string, value: unknown): void;
+  set_values?(values: Record<string, unknown>): void;
+  apply_where?(where: Record<string, unknown>): void;
+  set_attribute?(name: string, value: unknown): void;
+  [key: string]: unknown;
+}
+
+export type ApializeHook<TModel extends ApializeModel = ApializeModel> = (
+  context: ApializeContext<TModel>
+) => unknown | Promise<unknown>;
+
+export type ApializeHookList<TModel extends ApializeModel = ApializeModel> =
+  | ApializeHook<TModel>
+  | ApializeHook<TModel>[];
+
+// ---------------------------------------------------------------------------
+// Per-operation options
+// ---------------------------------------------------------------------------
+
+export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeModel> {
+  /** Express middleware run before the operation handler. */
+  middleware?: RequestHandler[];
+  /** Pre-hook (or array of hooks) executed inside the transaction. */
+  pre?: ApializeHookList<TModel>;
+  /** Post-hook (or array of hooks) executed inside the transaction. */
+  post?: ApializeHookList<TModel>;
+  /** Maps an external API field name → internal database column. */
+  field_aliases?: Record<string, string>;
+  /** Synonym for `field_aliases`. */
+  aliases?: Record<string, string>;
+  /** Per-context overrides; pulled from `Model.options.apialize`. */
+  apialize_context?: string;
+  /** Automatically build relation_id_mapping from associations. */
+  auto_relation_id_mapping?: boolean;
+  /** Map relationships to a custom id field on the target model. */
+  relation_id_mapping?:
+    | Array<{ model: ApializeModel; id_field: string; pk_field?: string }>
+    | Record<string, string>;
+}
+
+export interface ListOptions<TModel extends ApializeModel = ApializeModel>
+  extends ApializeBaseOptions<TModel> {
+  default_page_size?: number;
+  max_page_size?: number;
+  default_order_by?: string;
+  default_order_dir?: 'ASC' | 'DESC';
+  allow_filtering?: boolean;
+  allow_ordering?: boolean;
+  allow_filtering_on?: string[];
+  block_filtering_on?: string[];
+  allow_ordering_on?: string[];
+  block_ordering_on?: string[];
+  meta_show_filters?: boolean;
+  meta_show_ordering?: boolean;
+  disable_subquery?: boolean;
+  flattening?: unknown;
+  id_mapping?: string;
+  /** When the underlying model is `paranoid`, honor `?api:include_deleted=1`. */
+  allow_include_deleted?: boolean;
+}
+
+export interface SearchOptions<TModel extends ApializeModel = ApializeModel>
+  extends ListOptions<TModel> {
+  /** Mount path under the router (default `/search`). */
+  path?: string;
+}
+
+export interface SingleOptions<TModel extends ApializeModel = ApializeModel>
+  extends ApializeBaseOptions<TModel> {
+  id_mapping?: string;
+  param_name?: string;
+  related?: Array<RelatedConfig | ApializeModel>;
+  member_routes?: MemberRouteConfig[];
+  flattening?: unknown;
+  /** When the underlying model is `paranoid`, honor `?api:include_deleted=1`. */
+  allow_include_deleted?: boolean;
+}
+
+export interface CreateOptions<TModel extends ApializeModel = ApializeModel>
+  extends ApializeBaseOptions<TModel> {
+  validate?: boolean;
+  allow_bulk_create?: boolean;
+  allowed_fields?: string[];
+  blocked_fields?: string[];
+  id_mapping?: string;
+}
+
+export interface UpdateOptions<TModel extends ApializeModel = ApializeModel>
+  extends ApializeBaseOptions<TModel> {
+  validate?: boolean;
+  allowed_fields?: string[];
+  blocked_fields?: string[];
+  id_mapping?: string;
+}
+
+export interface PatchOptions<TModel extends ApializeModel = ApializeModel>
+  extends UpdateOptions<TModel> {}
+
+export interface DestroyOptions<TModel extends ApializeModel = ApializeModel>
+  extends ApializeBaseOptions<TModel> {
+  id_mapping?: string;
+  /** When the underlying model is `paranoid`, honor `?api:force=1` for hard delete. */
+  allow_force_destroy?: boolean;
+}
+
+export interface ModelOptions {
+  attributes?: string[];
+  fields?: string[];
+  include?: unknown;
+  where?: Record<string, unknown>;
+  scopes?: unknown[];
+  schema?: string;
+  [key: string]: unknown;
+}
+
+// Per-operation/per-context defaults attached to `Model.options.apialize`.
+export interface ApializeModelDefaults {
+  default?: Record<string, unknown> & { model_options?: ModelOptions };
+  list?: ContextScopedOptions;
+  search?: ContextScopedOptions;
+  single?: ContextScopedOptions;
+  create?: ContextScopedOptions;
+  update?: ContextScopedOptions;
+  patch?: ContextScopedOptions;
+  destroy?: ContextScopedOptions;
+  apialize_id?: string;
+}
+
+export interface ContextScopedOptions {
+  default?: Record<string, unknown> & { model_options?: ModelOptions };
+  [contextName: string]: Record<string, unknown> | undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Related routes / member routes (used by `single`)
+// ---------------------------------------------------------------------------
+
+export interface RelatedConfig {
+  model: ApializeModel;
+  as?: string;
+  path?: string;
+  through?: ApializeModel | { model: ApializeModel; [key: string]: unknown };
+  through_attributes?: string[];
+  id_mapping?: string;
+  parent_id_mapping?: string;
+  related?: RelatedConfig[];
+  allow_create?: boolean;
+  allow_update?: boolean;
+  allow_patch?: boolean;
+  allow_destroy?: boolean;
+  allow_bulk_destroy?: boolean;
+  allow_bulk_destroy_confirm?: boolean;
+  [key: string]: unknown;
+}
+
+export interface MemberRouteConfig {
+  path: string;
+  method?:
+    | 'get'
+    | 'post'
+    | 'put'
+    | 'patch'
+    | 'delete'
+    | 'GET'
+    | 'POST'
+    | 'PUT'
+    | 'PATCH'
+    | 'DELETE';
+  handler: (context: ApializeContext) => unknown | Promise<unknown>;
+  middleware?: RequestHandler[];
+}
+
+// ---------------------------------------------------------------------------
+// Routers returned by every operation builder
+// ---------------------------------------------------------------------------
+
+export type OperationType =
+  | 'list'
+  | 'single'
+  | 'search'
+  | 'create'
+  | 'update'
+  | 'patch'
+  | 'destroy';
+
+export interface ApializeDescriptor<TModel extends ApializeModel = ApializeModel> {
+  model: TModel;
+  operationType: OperationType;
+  config: Record<string, unknown>;
+}
+
+export type ApializeRouter<TModel extends ApializeModel = ApializeModel> =
+  Router & {
+    apialize: {
+      _descriptor?: ApializeDescriptor<TModel>;
+      [key: string]: unknown;
+    };
+  };
+
+// ---------------------------------------------------------------------------
+// req.apialize context helpers
+// ---------------------------------------------------------------------------
+
+export interface ApializeRequestContext {
+  options: {
+    where?: Record<string, unknown>;
+    include?: unknown;
+    attributes?: string[];
+    [key: string]: unknown;
+  };
+  values: Record<string, unknown>;
+  body?: unknown;
+  apply_where(where: Record<string, unknown>): void;
+  set_value(name: string, value: unknown): void;
+  set_values(values: Record<string, unknown>): void;
+  get_value(name: string): unknown;
+  get_values(): Record<string, unknown>;
+  cancel_operation(payload?: unknown, statusCode?: number): void;
+  models?: Record<string, ApializeModel>;
+  [key: string]: unknown;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      apialize?: ApializeRequestContext;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Public builders
+// ---------------------------------------------------------------------------
+
+export function list<TModel extends ApializeModel = ApializeModel>(
+  model: TModel,
+  options?: ListOptions<TModel>,
+  modelOptions?: ModelOptions
+): ApializeRouter<TModel>;
+
+export function single<TModel extends ApializeModel = ApializeModel>(
+  model: TModel,
+  options?: SingleOptions<TModel>,
+  modelOptions?: ModelOptions
+): ApializeRouter<TModel>;
+
+export function create<TModel extends ApializeModel = ApializeModel>(
+  model: TModel,
+  options?: CreateOptions<TModel>,
+  modelOptions?: ModelOptions
+): ApializeRouter<TModel>;
+
+export function update<TModel extends ApializeModel = ApializeModel>(
+  model: TModel,
+  options?: UpdateOptions<TModel>,
+  modelOptions?: ModelOptions
+): ApializeRouter<TModel>;
+
+export function patch<TModel extends ApializeModel = ApializeModel>(
+  model: TModel,
+  options?: PatchOptions<TModel>,
+  modelOptions?: ModelOptions
+): ApializeRouter<TModel>;
+
+export function destroy<TModel extends ApializeModel = ApializeModel>(
+  model: TModel,
+  options?: DestroyOptions<TModel>,
+  modelOptions?: ModelOptions
+): ApializeRouter<TModel>;
+
+export function search<TModel extends ApializeModel = ApializeModel>(
+  model: TModel,
+  options?: SearchOptions<TModel>,
+  modelOptions?: ModelOptions
+): ApializeRouter<TModel>;
+
+export interface CrudOptions<TModel extends ApializeModel = ApializeModel>
+  extends ApializeBaseOptions<TModel> {
+  routes?: {
+    list?: ListOptions<TModel>;
+    search?: SearchOptions<TModel>;
+    single?: SingleOptions<TModel>;
+    create?: CreateOptions<TModel>;
+    update?: UpdateOptions<TModel>;
+    patch?: PatchOptions<TModel>;
+    destroy?: DestroyOptions<TModel>;
+  };
+}
+
+export function crud<TModel extends ApializeModel = ApializeModel>(
+  model: TModel,
+  options?: CrudOptions<TModel>,
+  modelOptions?: ModelOptions
+): Router;
+
+export function apializeContext(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void;
+
+// ---------------------------------------------------------------------------
+// OpenAPI generation
+// ---------------------------------------------------------------------------
+
+export interface OpenAPIInfo {
+  title?: string;
+  version?: string;
+  description?: string;
+  termsOfService?: string;
+  contact?: Record<string, unknown>;
+  license?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface OpenAPIRoute {
+  path: string;
+  router: ApializeRouter;
+}
+
+export interface OpenAPIBuildOptions {
+  info?: OpenAPIInfo;
+  routes?: OpenAPIRoute[];
+  servers?: Array<{ url: string; description?: string }>;
+  security?: Array<Record<string, string[]>>;
+  tags?: Array<{ name: string; description?: string }>;
+  components?: Record<string, unknown>;
+}
+
+export interface OpenAPIDocument {
+  openapi: string;
+  info: OpenAPIInfo;
+  paths: Record<string, Record<string, unknown>>;
+  components: {
+    schemas: Record<string, unknown>;
+    [key: string]: unknown;
+  };
+  servers?: Array<{ url: string; description?: string }>;
+  security?: Array<Record<string, string[]>>;
+  tags?: Array<{ name: string; description?: string }>;
+}
+
+export interface OpenAPIFunction {
+  (options?: OpenAPIBuildOptions): OpenAPIDocument;
+  /**
+   * Drop-in replacement for `app.use(path, ...handlers)` (or
+   * `router.use(...)`) that records the mounted handlers in an internal
+   * registry so `openapi.fromApp` can discover them automatically.
+   *
+   * Behaves identically to Express's `use` for routing purposes.
+   */
+  mount<T>(
+    parent: T,
+    path: string | string[] | RegExp,
+    ...handlers: Array<Router | RequestHandler>
+  ): T;
+  mount<T>(parent: T, ...handlers: Array<Router | RequestHandler>): T;
+
+  /**
+   * Build a spec from every apialize router registered on `app` via
+   * `openapi.mount`. Manually-provided `routes` (if any) are appended to
+   * the discovered set.
+   */
+  fromApp(app: unknown, options?: OpenAPIBuildOptions): OpenAPIDocument;
+}
+
+export const openapi: OpenAPIFunction;
+
+/**
+ * Top-level re-export of `openapi.mount`. Use as a drop-in for
+ * `app.use(path, router)` for any apialize router you want
+ * `openapi.fromApp(app)` to discover.
+ */
+export const mount: OpenAPIFunction['mount'];

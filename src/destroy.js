@@ -12,7 +12,6 @@ function destroy(model, options = {}, modelOptions = {}) {
   );
 
   router.delete('/:id', handlers);
-  router.apialize = {};
   return router;
 }
 

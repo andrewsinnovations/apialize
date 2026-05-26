@@ -1,0 +1,234 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+> History prior to 0.4.13 was reconstructed from the git log. Patch versions
+> that were published but did not appear as explicit version-bump commits
+> (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
+> 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
+
+## [Unreleased]
+
+## [0.5.0] - 2026-05-25
+
+### Added
+
+- `paranoid` / soft-delete awareness for `list`, `search`, `single` (including
+  `HEAD`), and `destroy`. Soft-deleted rows are excluded by default. To allow
+  clients to opt in via `?api:include_deleted=1` (or `include_deleted: true`
+  in the `search` body), the developer must set `allow_include_deleted: true`
+  on the operation — the default is `false`, so default behavior is unchanged
+  from the pre-feature library. To allow `?api:force=1` hard delete on
+  `destroy`, the developer must set `allow_force_destroy: true` (also default
+  `false`). Both behaviors are inert on non-paranoid models. The generated
+  OpenAPI spec only advertises `api:include_deleted` / `api:force` when their
+  respective opt-in flags are set, so the spec accurately reflects what each
+  endpoint actually accepts.
+- OpenAPI 3.1 spec generation via a new top-level `openapi({ info, routes,
+  servers, security, components })` export. Each operation builder now
+  attaches a descriptor (`router.apialize._descriptor`) carrying the model,
+  operation type, and resolved config; `openapi()` walks those descriptors
+  and emits paths, parameters, request bodies, response schemas, and a shared
+  `ApializeError` component. Sequelize attribute types are mapped to
+  JSON-Schema types/formats (INTEGER, BIGINT, UUID, DECIMAL, ENUM, BOOLEAN,
+  DATE, JSON, …) with nullability, defaults, and `maxLength` preserved.
+  Create input schemas exclude auto-increment IDs and managed timestamps and
+  mark `NOT NULL`-without-default fields as `required`. Paranoid models
+  advertise `api:include_deleted` on read operations and `api:force` on
+  `destroy`.
+- `openapi.mount(app, path, router)` (also re-exported as the top-level
+  `mount`) — a drop-in replacement for `app.use(path, router)` that records
+  the mount in a registry without monkey-patching Express. Routing behavior
+  is identical.
+- `openapi.fromApp(app, options)` — auto-discover every apialize router
+  registered with `mount()` (including ones nested inside plain
+  `express.Router()`s that also used `mount()`) and emit a complete spec, so
+  callers don't have to list every route twice. `crud(model)` now uses
+  `mount` internally, so it auto-discovers without any extra work.
+- `documentation/openapi.md` — guide covering Swagger UI hookup, OpenAI
+  Custom GPT specifics (servers/security, 30-operation limit, sub-spec
+  filtering), the full Sequelize-attribute → JSON-Schema mapping table, and
+  integration targets for Swagger UI, Postman, `openapi-generator-cli`,
+  `openapi-typescript`, Redoc / Stoplight / Scalar, and OpenAI tool-call /
+  MCP bridges.
+- TypeScript declarations (`index.d.ts`, with the `types` field wired up in
+  `package.json`) covering every public operation builder, options bag, hook
+  context, OpenAPI types, and an `Express.Request.apialize` augmentation.
+  A compile-only smoke fixture under `type-tests/` verifies the surface with
+  `tsc --strict --noEmit`.
+- `files` allowlist in `package.json` so npm publishes only `src/`,
+  `index.d.ts`, `README.md`, `CHANGELOG.md`, and `documentation/`.
+
+## [0.4.13] - 2026-05-24
+
+### Added
+
+- `is_null`, `not_null`, `is_empty`, `not_empty` filter operators, with tests
+  for null/empty handling.
+
+### Changed
+
+- Project-wide ESLint pass and lint error cleanup.
+- Flattening improvements.
+
+## [0.4.11] - 2026-03-20
+
+### Added
+
+- `count_only` mode for `list` and `search` (`api:count_only=1`) returning only
+  the row count.
+- HEAD optimization for `single` — issues a count query instead of loading the
+  full record (RFC 9110 §9.1).
+
+### Changed
+
+- HEAD handler now runs `pre` and `post` hooks consistently with GET.
+- Validation middleware delegates to Sequelize's built-in validation paths.
+- Processors simplified to use built-in `Object.assign` for value copying
+  instead of a custom helper.
+- Shared the create/patch/update record-preparation logic.
+- Documentation updates; dependencies bumped.
+
+## [0.4.10] - 2026-03-19
+
+### Added
+
+- `max_page_size` option for `list` and `search`.
+- Bulk-create body validation.
+
+### Changed
+
+- Standardized error-response shape across operations.
+- Refactored repeated validation logic to reduce divergence.
+- Performance: faster foreign-key mapping lookup; fixed slow bulk-operation FK
+  mapping path; removed repeated BIGINT coercion.
+- Tests reorganized into per-operation folders.
+- Dependency updates and project-wide formatting.
+
+### Fixed
+
+- `null == undefined` bypass in filter handling.
+- SQL `LIKE` wildcards (`%`, `_`, `\`) are now escaped in user-supplied values.
+- Sort direction is now strictly validated against `ASC`/`DESC`.
+- User-supplied field names sanitized in error messages to prevent reflected
+  XSS when responses are rendered.
+
+## [0.4.5] - 2025-12-05
+
+### Added
+
+- Field-aliasing support across all CRUD and search operations
+  (`field_aliases` / `aliases`).
+- `allow_ordering_on` / `block_ordering_on` for `list` and `search`.
+- Snake-case context helpers and body-value helpers.
+- Snake-case alias variants in context, with tests.
+- Tests for `auto_relation_id_mapping` and dependency updates.
+- `context.models` exposed to hooks and member routes.
+- Documentation tests and additional config-option coverage.
+
+### Changed
+
+- Repository field in `package.json` updated.
+- Filterable/orderable field options renamed for clarity
+  (`allow_filtering_on` / `allow_ordering_on`).
+- BIGINT primary-key conversion handled for relation mapping.
+
+### Fixed
+
+- Flattened field collision when an attribute was also renamed.
+
+## [0.4.2] - 2025-12-02
+
+### Added
+
+- `apialize_context` model_options extraction and merging — per-context
+  defaults for all operations, with full test coverage.
+- `cancel_operation` now supports a custom `statusCode`.
+
+### Changed
+
+- Removed obsolete test conversion helper scripts.
+
+## [0.3.2] - 2025-11-17
+
+### Added
+
+- `relation_id_mapping` for the `single` operation.
+- Reverse foreign-key mapping for UUID `external_id` filters.
+- `relation_id_mapping` support for foreign-key external IDs in create / update
+  / patch.
+- Related-search operation with parent-filter enforcement.
+- Snake-case configuration keys for `list` and `search`.
+- Array flattening config and `single`-operation flattening support
+  (including many-to-many).
+- Auto-creation of `include`s derived from flattening configuration.
+- Response flattening and subquery-disabling features.
+- Input-validation middleware for `create`, `update`, and `patch` (enabled by
+  default).
+
+### Changed
+
+- Unified CRUD operations under a shared handler.
+- Refactored `list` to delegate to `search` logic.
+- Standardized query-parameter and body keys for filtering and ordering.
+- Expanded FK-mapping and association test coverage.
+- Bulk-create response shape refactored; single-flattening tests added.
+- Comment and formatting cleanup in `single` processor.
+
+### Fixed
+
+- Middleware execution order for nested routes.
+
+## [0.1.11] - 2025-10-24
+
+### Added
+
+- `member_routes` support for `single()` with related tests.
+- Bulk-create support in the `create` helper.
+- Context helper functions for query control.
+- Advanced filtering and search support (`search` operation foundation).
+- Array `pre` / `post` hooks for all operations.
+- Pre/post hooks and request context for CRUD operations.
+- Multi-column text filtering for `list`.
+- Filtering on attributes of included models.
+- `id_mapping` for default ordering and response normalization.
+- `modelOptions.scopes` support across all operations.
+
+### Changed
+
+- Updated package metadata and keywords.
+- Improved single-model query-option merging.
+- Standardized code style and documentation.
+- Multi-column filter now uses configured fields.
+- Defer response sending in `single.js` until after hooks have run.
+
+### Fixed
+
+- Post-hook mutations now persist into the response payload.
+- Removed duplicate `id` field from `list` responses.
+- Normalized id field with `id_mapping` in `single.js`.
+
+## [0.1.0] - 2025-09-29
+
+### Added
+
+- Initial release: `list`, `single`, `create`, `update`, `patch`, `destroy`,
+  and the unified `crud` helper.
+- `id_mapping` option and additional `list()` options.
+- Related-models support and updated response shapes.
+- Recursive nested related routes in `single()`.
+- Bulk delete for related collections.
+
+[Unreleased]: https://github.com/andrewsinnovations/apialize/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/andrewsinnovations/apialize/compare/v0.4.13...v0.5.0
+[0.4.13]: https://github.com/andrewsinnovations/apialize/compare/v0.4.11...v0.4.13
+[0.4.11]: https://github.com/andrewsinnovations/apialize/compare/v0.4.10...v0.4.11
+[0.4.10]: https://github.com/andrewsinnovations/apialize/compare/v0.4.5...v0.4.10
+[0.4.5]: https://github.com/andrewsinnovations/apialize/compare/v0.4.2...v0.4.5
+[0.4.2]: https://github.com/andrewsinnovations/apialize/compare/v0.3.2...v0.4.2
+[0.3.2]: https://github.com/andrewsinnovations/apialize/compare/v0.1.11...v0.3.2
+[0.1.11]: https://github.com/andrewsinnovations/apialize/compare/v0.1.0...v0.1.11
+[0.1.0]: https://github.com/andrewsinnovations/apialize/releases/tag/v0.1.0

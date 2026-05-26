@@ -1,0 +1,13 @@
+{
+  "name": "apialize-type-tests",
+  "private": true,
+  "description": "Compile-only smoke test for index.d.ts. Run `npm install && npx tsc --project tsconfig.json` from this folder.",
+  "scripts": {
+    "type-check": "tsc --project tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  }
+}

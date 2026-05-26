@@ -12,7 +12,6 @@ function create(model, options = {}, modelOptions = {}) {
   );
 
   router.post('/', handlers);
-  router.apialize = {};
   return router;
 }
 

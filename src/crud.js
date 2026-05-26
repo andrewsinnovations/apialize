@@ -6,6 +6,7 @@ const update = require('./update');
 const patch = require('./patch');
 const destroy = require('./destroy');
 const search = require('./search');
+const { mount } = require('./openapi');
 
 function extractMiddleware(options) {
   if (options && Array.isArray(options.middleware)) {
@@ -48,7 +49,9 @@ function mountRoute(
   const combinedMiddleware = collectMiddleware(baseMiddleware, routeMiddleware);
   const routeOptions = { middleware: combinedMiddleware };
   const routeInstance = routeHandler(model, routeOptions, modelOptions);
-  router.use(routeInstance);
+  // Use mount() so the sub-router is recorded for openapi.fromApp discovery
+  // — behavior is identical to router.use(routeInstance) for HTTP routing.
+  mount(router, routeInstance);
 }
 
 function crud(model, options, modelOptions) {

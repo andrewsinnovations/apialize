@@ -19,7 +19,6 @@ function list(model, options = {}, modelOptions = {}) {
   };
 
   router.get('/', filteringMiddleware, ...handlers);
-  router.apialize = {};
   return router;
 }
 

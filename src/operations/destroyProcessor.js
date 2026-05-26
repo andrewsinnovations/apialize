@@ -2,15 +2,20 @@ const {
   getOwnershipWhere,
   buildWhereClause,
   extractIdFromRequest,
+  isParanoidModel,
+  shouldForceDestroy,
 } = require('../utils');
 const {
   optionsWithTransaction,
   notFoundWithRollback,
 } = require('../operationUtils');
 
-function buildDestroyOptions(modelOptions, where, transaction) {
+function buildDestroyOptions(modelOptions, where, transaction, force) {
   const txModelOptions = Object.assign({}, modelOptions);
   txModelOptions.where = where;
+  if (force) {
+    txModelOptions.force = true;
+  }
 
   return optionsWithTransaction(txModelOptions, transaction);
 }
@@ -31,7 +36,8 @@ function executeDestroy(
   idMapping,
   ownershipWhere,
   modelOptions,
-  context
+  context,
+  force
 ) {
   const where = buildWhereClause(ownershipWhere, idMapping, id);
 
@@ -42,7 +48,8 @@ function executeDestroy(
   const destroyOptions = buildDestroyOptions(
     modelOptions,
     where,
-    context.transaction
+    context.transaction,
+    force
   );
 
   return model.destroy(destroyOptions).then((affected) => {
@@ -60,13 +67,19 @@ async function processDestroyRequest(context, config, req, _res) {
   const where = buildWhereClause(ownershipWhere, config.id_mapping, id);
   context.where = where;
 
+  const force =
+    isParanoidModel(context.model) &&
+    config.allowForceDestroy === true &&
+    shouldForceDestroy(req);
+
   return await executeDestroy(
     context.model,
     id,
     config.id_mapping,
     ownershipWhere,
     context.modelOptions,
-    context
+    context,
+    force
   );
 }
 

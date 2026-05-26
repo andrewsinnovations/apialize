@@ -68,6 +68,7 @@ const OPERATION_DEFAULTS = {
     middleware: [],
     pre: null,
     post: null,
+    allowForceDestroy: false,
   },
   [OPERATION_TYPES.LIST]: {
     middleware: [],
@@ -90,6 +91,7 @@ const OPERATION_DEFAULTS = {
     disableSubqueryOnIncludeRequest: true,
     flattening: null,
     aliases: null,
+    allowIncludeDeleted: false,
   },
   [OPERATION_TYPES.SEARCH]: {
     middleware: [],
@@ -112,6 +114,7 @@ const OPERATION_DEFAULTS = {
     defaultOrderBy: 'id',
     defaultOrderDir: 'ASC',
     aliases: null,
+    allowIncludeDeleted: false,
   },
   [OPERATION_TYPES.SINGLE]: {
     middleware: [],
@@ -125,6 +128,7 @@ const OPERATION_DEFAULTS = {
     relation_id_mapping: null,
     auto_relation_id_mapping: true,
     aliases: null,
+    allowIncludeDeleted: false,
   },
 };
 
@@ -223,6 +227,13 @@ function buildOperationConfig(model, options = {}, operationType) {
   const isListOrSearch =
     operationType === OPERATION_TYPES.LIST ||
     operationType === OPERATION_TYPES.SEARCH;
+
+  if (mergedOptions.allow_include_deleted !== undefined) {
+    config.allowIncludeDeleted = mergedOptions.allow_include_deleted;
+  }
+  if (mergedOptions.allow_force_destroy !== undefined) {
+    config.allowForceDestroy = mergedOptions.allow_force_destroy;
+  }
 
   if (isListOrSearch) {
     if (mergedOptions.default_page_size !== undefined) {
@@ -499,6 +510,8 @@ function createOperationHandler(
     }
   });
 
+  router.apialize = { _descriptor: { model, operationType, config } };
+
   return { router, handlers, config };
 }
 
@@ -511,7 +524,6 @@ function create(model, options, modelOptions) {
   );
 
   router.post('/', ...handlers);
-  router.apialize = {};
   return router;
 }
 
@@ -524,7 +536,6 @@ function update(model, options, modelOptions) {
   );
 
   router.put('/:id', ...handlers);
-  router.apialize = {};
   return router;
 }
 
@@ -537,7 +548,6 @@ function patch(model, options, modelOptions) {
   );
 
   router.patch('/:id', ...handlers);
-  router.apialize = {};
   return router;
 }
 
@@ -550,7 +560,6 @@ function destroy(model, options, modelOptions) {
   );
 
   router.delete('/:id', ...handlers);
-  router.apialize = {};
   return router;
 }
 
@@ -568,7 +577,6 @@ function list(model, options, modelOptions) {
   };
 
   router.get('/', disableAutomaticFiltering, ...handlers);
-  router.apialize = {};
   return router;
 }
 
@@ -589,6 +597,8 @@ function single(model, options, modelOptions) {
     buildWhereClause,
     getOwnershipWhere,
     buildHandlers,
+    isParanoidModel,
+    shouldIncludeDeleted,
   } = require('./utils');
 
   const headContext = options ? options.apialize_context || 'default' : 'default';
@@ -631,7 +641,17 @@ function single(model, options, modelOptions) {
             (req.apialize && req.apialize.options && req.apialize.options.where) || {};
           const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, where);
 
-          const count = await effectiveModel.count({ where: fullWhere });
+          const countOptions = { where: fullWhere };
+          if (
+            isParanoidModel(effectiveModel) &&
+            config.allowIncludeDeleted !== false
+          ) {
+            if (shouldIncludeDeleted(req)) {
+              countOptions.paranoid = false;
+            }
+          }
+
+          const count = await effectiveModel.count(countOptions);
 
           context.exists = count > 0;
           context.payload = { exists: context.exists };
@@ -661,7 +681,6 @@ function single(model, options, modelOptions) {
   router.head(`/:${config.param_name}`, ...headHandlers);
   router.get(`/:${config.param_name}`, ...handlers);
 
-  router.apialize = {};
   return router;
 }
 

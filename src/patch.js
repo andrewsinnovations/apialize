@@ -12,7 +12,6 @@ function patch(model, options = {}, modelOptions = {}) {
   );
 
   router.patch('/:id', handlers);
-  router.apialize = {};
   return router;
 }
 

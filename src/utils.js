@@ -21,11 +21,69 @@ function isReservedQueryKey(key) {
   if (key === 'api:order_dir') {
     return true;
   }
+  if (key === 'api:include_deleted') {
+    return true;
+  }
+  if (key === 'api:force') {
+    return true;
+  }
+  if (key === 'api:count_only') {
+    return true;
+  }
   if (key.indexOf('.') !== -1) {
     return true;
   }
   if (key.indexOf(':') !== -1) {
     return true;
+  }
+  return false;
+}
+
+function toTruthyFlag(value) {
+  if (value === true) {
+    return true;
+  }
+  if (value === undefined || value === null || value === false) {
+    return false;
+  }
+  const normalized = String(value).toLowerCase();
+  return normalized === '1' || normalized === 'true' || normalized === 'yes';
+}
+
+function isParanoidModel(model) {
+  return !!(model && model.options && model.options.paranoid === true);
+}
+
+function shouldIncludeDeleted(req) {
+  if (!req) {
+    return false;
+  }
+  const query = req.query || {};
+  if (toTruthyFlag(query['api:include_deleted'])) {
+    return true;
+  }
+  const body = req.body || {};
+  if (body && typeof body === 'object' && !Array.isArray(body)) {
+    if (toTruthyFlag(body.include_deleted)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function shouldForceDestroy(req) {
+  if (!req) {
+    return false;
+  }
+  const query = req.query || {};
+  if (toTruthyFlag(query['api:force'])) {
+    return true;
+  }
+  const body = req.body || {};
+  if (body && typeof body === 'object' && !Array.isArray(body)) {
+    if (toTruthyFlag(body.force)) {
+      return true;
+    }
   }
   return false;
 }
@@ -397,4 +455,8 @@ module.exports.handleValidationError = handleValidationError;
 module.exports.extractRawAttributes = extractRawAttributes;
 module.exports.extractAffectedCount = extractAffectedCount;
 module.exports.validateAllowedFields = validateAllowedFields;
+module.exports.isParanoidModel = isParanoidModel;
+module.exports.shouldIncludeDeleted = shouldIncludeDeleted;
+module.exports.shouldForceDestroy = shouldForceDestroy;
+module.exports.toTruthyFlag = toTruthyFlag;
 module.exports.sanitizeForError = sanitizeForError;

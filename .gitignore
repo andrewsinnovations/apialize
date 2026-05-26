@@ -137,3 +137,6 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Type-check fixture: lockfile is generated locally
+type-tests/package-lock.json
