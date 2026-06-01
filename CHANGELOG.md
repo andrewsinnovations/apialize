@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `error` option on every operation (and on the `createApialize` config) — a
+  function called as `(error, info)` whenever an operation throws, where `info`
+  carries `{ operation, source, req, res }`. When omitted, apialize logs the
+  error with [pino](https://github.com/pinojs/pino) to stderr (replacing the
+  previous `console.error` calls). The handler follows the same precedence as
+  other options (built-in pino default < instance default < model config <
+  call-site), and `createApialize({ error })` is a top-level shortcut for
+  `default.error`. Because the handler is resolved from configuration,
+  different instances/endpoints can use independent logging setups; only the
+  built-in pino fallback is shared. Adds `pino` as a runtime dependency.
 - `createApialize(config)` — builds an apialize instance pre-bound to
   application-wide default options that can be shared across a codebase. The
   returned object mirrors the top-level module (`crud`, `list`, `single`,

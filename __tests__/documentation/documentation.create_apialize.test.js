@@ -409,4 +409,124 @@ describe('Documentation: createApialize', () => {
       expect(spec.paths['/users/{id}']).toBeDefined();
     });
   });
+
+  describe('create_apialize.md - Error logging', () => {
+    // A pre-hook that always throws, so the operation hits its error path.
+    function boom() {
+      throw new Error('boom');
+    }
+
+    test('top-level error shortcut is called as (error, info)', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Item = defineItem();
+      await sequelize.sync({ force: true });
+
+      // const apialize = createApialize({
+      //   error: (err, info) => { myLogger.error({ err, operation: info.operation }, err.message); },
+      // });
+      const calls = [];
+      const apialize = createApialize({
+        error: (err, info) => {
+          calls.push({ message: err.message, operation: info.operation });
+        },
+      });
+
+      const app = express();
+      app.use(express.json());
+      app.use('/items', apialize.list(Item, { pre: boom }));
+
+      const res = await request(app).get('/items');
+      expect(res.status).toBe(500);
+      expect(calls).toEqual([{ message: 'boom', operation: 'list' }]);
+    });
+
+    test('default block error with a per-operation override', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Item = defineItem();
+      await sequelize.sync({ force: true });
+
+      // const apialize = createApialize({
+      //   default: { error: defaultLogger },
+      //   create: { error: alertOnCreateFailure },
+      // });
+      const defaultLogger = jest.fn();
+      const alertOnCreateFailure = jest.fn();
+      const apialize = createApialize({
+        default: { error: defaultLogger },
+        create: { error: alertOnCreateFailure },
+      });
+
+      const app = express();
+      app.use(express.json());
+      app.use('/items', apialize.create(Item, { pre: boom }));
+      app.use('/items', apialize.list(Item, { pre: boom }));
+
+      // create failures go to the create-specific handler
+      await request(app).post('/items').send({ name: 'X' });
+      expect(alertOnCreateFailure).toHaveBeenCalledTimes(1);
+      expect(defaultLogger).not.toHaveBeenCalled();
+
+      // list falls back to the default-block handler
+      await request(app).get('/items');
+      expect(defaultLogger).toHaveBeenCalledTimes(1);
+      expect(alertOnCreateFailure).toHaveBeenCalledTimes(1);
+    });
+
+    test('call-site error overrides the instance logger', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Item = defineItem();
+      await sequelize.sync({ force: true });
+
+      const instanceLogger = jest.fn();
+      const listLogger = jest.fn();
+      const apialize = createApialize({ error: instanceLogger });
+
+      const app = express();
+      app.use(express.json());
+      // app.use('/users', apialize.list(User, { error: listLogger }));
+      app.use('/items', apialize.list(Item, { pre: boom, error: listLogger }));
+
+      await request(app).get('/items');
+      expect(listLogger).toHaveBeenCalledTimes(1);
+      expect(instanceLogger).not.toHaveBeenCalled();
+    });
+
+    test('different instances use independent logging setups', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Item = defineItem();
+      await sequelize.sync({ force: true });
+
+      const loggerA = jest.fn();
+      const loggerB = jest.fn();
+      const apiA = createApialize({ error: loggerA });
+      const apiB = createApialize({ error: loggerB });
+
+      const app = express();
+      app.use(express.json());
+      app.use('/a', apiA.list(Item, { pre: boom }));
+      app.use('/b', apiB.list(Item, { pre: boom }));
+
+      await request(app).get('/a');
+      await request(app).get('/b');
+
+      expect(loggerA).toHaveBeenCalledTimes(1);
+      expect(loggerB).toHaveBeenCalledTimes(1);
+    });
+
+    test('the built-in pino fallback handles errors when none is configured', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Item = defineItem();
+      await sequelize.sync({ force: true });
+
+      const apialize = createApialize({ default: { id_mapping: 'id' } });
+
+      const app = express();
+      app.use(express.json());
+      app.use('/items', apialize.list(Item, { pre: boom }));
+
+      const res = await request(app).get('/items');
+      expect(res.status).toBe(500);
+      expect(res.body.success).toBe(false);
+    });
+  });
 });

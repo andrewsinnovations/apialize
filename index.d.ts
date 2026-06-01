@@ -77,6 +77,30 @@ export type ApializeHookList<TModel extends ApializeModel = ApializeModel> =
   | ApializeHook<TModel>[];
 
 // ---------------------------------------------------------------------------
+// Error handler
+// ---------------------------------------------------------------------------
+
+/** Contextual details passed to an error handler. */
+export interface ApializeErrorInfo {
+  /** The operation that threw (e.g. `'create'`, `'list'`). */
+  operation?: OperationType;
+  /** Where within the operation the error originated (e.g. `'HEAD'`). */
+  source?: string;
+  req?: Request;
+  res?: Response;
+  [key: string]: unknown;
+}
+
+/**
+ * Called whenever an operation throws. Defaults to a pino-backed logger that
+ * writes the error to stderr.
+ */
+export type ApializeErrorHandler = (
+  error: unknown,
+  info: ApializeErrorInfo
+) => void;
+
+// ---------------------------------------------------------------------------
 // Per-operation options
 // ---------------------------------------------------------------------------
 
@@ -85,6 +109,11 @@ export interface ApializeBaseOptions<
 > {
   /** Express middleware run before the operation handler. */
   middleware?: RequestHandler[];
+  /**
+   * Called when the operation throws. Defaults to a pino-backed logger that
+   * writes the error to stderr.
+   */
+  error?: ApializeErrorHandler;
   /** Pre-hook (or array of hooks) executed inside the transaction. */
   pre?: ApializeHookList<TModel>;
   /** Post-hook (or array of hooks) executed inside the transaction. */
@@ -396,6 +425,11 @@ export type InstanceOperationConfig = Record<string, unknown> & {
  *   built-in defaults < instance defaults < model apialize config < call-site options
  */
 export interface CreateApializeConfig {
+  /**
+   * Top-level shortcut for `default.error` — applies to every operation. An
+   * `error` set on a specific block takes precedence.
+   */
+  error?: ApializeErrorHandler;
   default?: InstanceOperationConfig;
   list?: InstanceOperationConfig;
   search?: InstanceOperationConfig;

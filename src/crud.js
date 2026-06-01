@@ -45,10 +45,14 @@ function mountRoute(
   baseMiddleware,
   routeMiddleware,
   modelOptions,
-  instanceConfig
+  instanceConfig,
+  errorOption
 ) {
   const combinedMiddleware = collectMiddleware(baseMiddleware, routeMiddleware);
   const routeOptions = { middleware: combinedMiddleware };
+  if (typeof errorOption === 'function') {
+    routeOptions.error = errorOption;
+  }
   const routeInstance = routeHandler(
     model,
     routeOptions,
@@ -77,13 +81,14 @@ function crud(model, options, modelOptions, instanceConfig) {
 
   const m = modelOptions;
   const c = instanceConfig;
-  mountRoute(router, list, model, middleware, routes.list, m, c);
-  mountRoute(router, search, model, middleware, routes.search, m, c);
-  mountRoute(router, single, model, middleware, routes.single, m, c);
-  mountRoute(router, create, model, middleware, routes.create, m, c);
-  mountRoute(router, update, model, middleware, routes.update, m, c);
-  mountRoute(router, patch, model, middleware, routes.patch, m, c);
-  mountRoute(router, destroy, model, middleware, routes.destroy, m, c);
+  const e = options.error;
+  mountRoute(router, list, model, middleware, routes.list, m, c, e);
+  mountRoute(router, search, model, middleware, routes.search, m, c, e);
+  mountRoute(router, single, model, middleware, routes.single, m, c, e);
+  mountRoute(router, create, model, middleware, routes.create, m, c, e);
+  mountRoute(router, update, model, middleware, routes.update, m, c, e);
+  mountRoute(router, patch, model, middleware, routes.patch, m, c, e);
+  mountRoute(router, destroy, model, middleware, routes.destroy, m, c, e);
 
   return router;
 }

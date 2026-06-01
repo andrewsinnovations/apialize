@@ -10,6 +10,7 @@ const {
   mergeModelAndUserOptions,
   resolveInstanceConfig,
 } = require('./operationUtils');
+const { resolveErrorLogger } = require('./logger');
 
 // Import operation handlers for related endpoints
 const list = require('./list');
@@ -134,7 +135,8 @@ function setupRelatedEndpoints(
   related,
   parentIdMapping,
   parentModelOptions,
-  parentParamName = 'id'
+  parentParamName = 'id',
+  errorLogger = resolveErrorLogger()
 ) {
   for (let i = 0; i < related.length; i++) {
     const relatedConfig = related[i];
@@ -805,7 +807,12 @@ function setupRelatedEndpoints(
               const deleted = await relatedModel.destroy(destroyOptions);
               return res.json({ success: true, deleted, ids });
             } catch (err) {
-              console.error('[Apialize] Bulk delete error:', err);
+              errorLogger(err, {
+                operation: 'destroy',
+                source: 'bulk-delete',
+                req,
+                res,
+              });
               return res.status(500).json({
                 success: false,
                 error: getErrorMessage(err),
@@ -815,8 +822,8 @@ function setupRelatedEndpoints(
         );
       }
     }
-    relatedRouter.use(function (err, _req, res, _next) {
-      console.error('[Apialize] Related route error:', err);
+    relatedRouter.use(function (err, req, res, _next) {
+      errorLogger(err, { operation: 'single', source: 'related-route', req, res });
       res.status(500).json({ success: false, error: getErrorMessage(err) });
     });
     router.use(`/:${parentParamName}/${endpointPath}`, relatedRouter);
@@ -1131,7 +1138,8 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
       related,
       idMapping,
       modelOptions,
-      paramName
+      paramName,
+      resolveErrorLogger(mergedOptions.error)
     );
   }
 

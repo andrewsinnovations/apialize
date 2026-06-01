@@ -36,10 +36,18 @@ function validateInstanceConfig(config) {
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
 
+    // `error` is a top-level convenience shortcut for `default.error`.
+    if (key === 'error') {
+      if (typeof config.error !== 'function') {
+        throw new Error('createApialize(config): error must be a function');
+      }
+      continue;
+    }
+
     if (VALID_CONFIG_KEYS.indexOf(key) === -1) {
       throw new Error(
         `createApialize(config): unknown key '${key}'. ` +
-          `Valid keys are: ${VALID_CONFIG_KEYS.join(', ')}`
+          `Valid keys are: ${VALID_CONFIG_KEYS.join(', ')}, error`
       );
     }
 
@@ -52,6 +60,24 @@ function validateInstanceConfig(config) {
       );
     }
   }
+}
+
+/**
+ * Folds a top-level `error` shortcut into the `default` block so it applies to
+ * every operation. An `error` set directly on `default` takes precedence.
+ * @param {Object} config - The validated config
+ * @returns {Object} - Normalized config without a top-level `error`
+ */
+function normalizeInstanceConfig(config) {
+  if (typeof config.error !== 'function') {
+    return config;
+  }
+
+  const { error, ...rest } = config;
+  return {
+    ...rest,
+    default: { error, ...(rest.default || {}) },
+  };
 }
 
 /**
@@ -75,8 +101,9 @@ function validateInstanceConfig(config) {
  * @param {Object} config - Instance-level defaults
  * @returns {Object} - An apialize-like object bound to the defaults
  */
-function createApialize(config = {}) {
-  validateInstanceConfig(config);
+function createApialize(rawConfig = {}) {
+  validateInstanceConfig(rawConfig);
+  const config = normalizeInstanceConfig(rawConfig);
 
   return {
     crud: (model, options, modelOptions) =>

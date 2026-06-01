@@ -188,6 +188,7 @@ The following are the default configuration values that apialize uses for each o
 | `default_order_dir`        | `'ASC'` | `'ASC'`     | -      | -       | -      | -      | -       |
 | `default_page_size`        | `100`   | `100`       | -      | -       | -      | -      | -       |
 | `disable_subquery`         | `true`  | `true`      | -      | -       | -      | -      | -       |
+| `error`                    | `pino`  | `pino`      | `pino` | `pino`  | `pino` | `pino` | `pino`  |
 | `flattening`               | `null`  | `null`      | `null` | -       | -      | -      | -       |
 | `id_mapping`               | `'id'`  | `'id'`      | `'id'` | `'id'`  | `'id'` | `'id'` | `'id'`  |
 | `member_routes`            | -       | -           | `[]`   | -       | -      | -      | -       |

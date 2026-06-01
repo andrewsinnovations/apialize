@@ -1,4 +1,5 @@
 const { express, ensureFn, buildHandlers } = require('./utils');
+const { resolveErrorLogger } = require('./logger');
 const {
   withTransactionAndHooks,
   withHooksOnly,
@@ -337,6 +338,10 @@ function validateOperationConfig(config, operationType, model) {
     throw new Error(`[${operationType}] middleware must be an array`);
   }
 
+  if (config.error && typeof config.error !== 'function') {
+    throw new Error(`[${operationType}] error must be a function`);
+  }
+
   if (config.id_mapping && typeof config.id_mapping !== 'string') {
     throw new Error(`[${operationType}] id_mapping must be a string`);
   }
@@ -507,7 +512,11 @@ function createOperationHandler(
         }
       }
     } catch (error) {
-      console.error(`[Apialize ${operationType}] Error:`, error);
+      resolveErrorLogger(config.error)(error, {
+        operation: operationType,
+        req,
+        res,
+      });
 
       if (!res.headersSent) {
         const isDevelopment = process.env.NODE_ENV === 'development';
@@ -710,7 +719,12 @@ function single(model, options, modelOptions, instanceConfig) {
         }
       }
     } catch (error) {
-      console.error('[Apialize single HEAD] Error:', error);
+      resolveErrorLogger(config.error)(error, {
+        operation: OPERATION_TYPES.SINGLE,
+        source: 'HEAD',
+        req,
+        res,
+      });
 
       if (!res.headersSent) {
         res.status(500).end();

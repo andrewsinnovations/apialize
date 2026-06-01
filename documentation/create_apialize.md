@@ -96,6 +96,47 @@ app.use('/users', apialize.list(User));
 app.use('/users', apialize.list(User, { default_page_size: 100 }));
 ```
 
+## Error logging
+
+Every operation accepts an `error` function that is called whenever the
+operation throws. By default apialize logs the error with
+[pino](https://github.com/pinojs/pino) to stderr; supply your own function to
+plug in any logging or alerting you like:
+
+```javascript
+const apialize = createApialize({
+  // Top-level shortcut: applies to every operation.
+  error: (err, info) => {
+    myLogger.error({ err, operation: info.operation }, err.message);
+  },
+});
+```
+
+The handler receives `(error, info)`, where `info` includes `operation` (the
+operation that threw), an optional `source` (e.g. `'HEAD'`), and the `req` /
+`res` for the failing request.
+
+You can also set `error` inside a `default` block, inside a specific operation
+block, or at the call site — it follows the same precedence as every other
+option:
+
+```javascript
+const apialize = createApialize({
+  default: { error: defaultLogger },
+  // `create` failures go somewhere more visible.
+  create: { error: alertOnCreateFailure },
+});
+
+// This endpoint overrides the instance logger entirely.
+app.use('/users', apialize.list(User, { error: listLogger }));
+```
+
+Because the handler is resolved from configuration, **different apialize
+instances (or individual endpoints) use independent logging setups** — give
+each `createApialize` call its own `error` function and they will not interfere
+with one another. The only shared global is the built-in pino fallback, which
+is used solely when no `error` function is configured.
+
 ## OpenAPI
 
 The instance exposes the same `openapi` and `mount` helpers as the top-level
