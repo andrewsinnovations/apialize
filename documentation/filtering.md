@@ -49,12 +49,12 @@ Both operations support the same filtering capabilities, just with different syn
 
 ### Null & Empty
 
-| Operator  | List Syntax         | Search Syntax                         | Description                                          |
-| --------- | ------------------- | ------------------------------------- | ---------------------------------------------------- |
-| Is null   | `?field:is_null`    | `{ "field": { "is_null": true } }`    | Field is `NULL`                                      |
-| Not null  | `?field:not_null`   | `{ "field": { "not_null": true } }`   | Field is not `NULL`                                  |
-| Is empty  | `?field:is_empty`   | `{ "field": { "is_empty": true } }`   | Field is `NULL` or empty string (string fields only) |
-| Not empty | `?field:not_empty`  | `{ "field": { "not_empty": true } }`  | Field is not `NULL` and not empty string             |
+| Operator  | List Syntax        | Search Syntax                        | Description                                          |
+| --------- | ------------------ | ------------------------------------ | ---------------------------------------------------- |
+| Is null   | `?field:is_null`   | `{ "field": { "is_null": true } }`   | Field is `NULL`                                      |
+| Not null  | `?field:not_null`  | `{ "field": { "not_null": true } }`  | Field is not `NULL`                                  |
+| Is empty  | `?field:is_empty`  | `{ "field": { "is_empty": true } }`  | Field is `NULL` or empty string (string fields only) |
+| Not empty | `?field:not_empty` | `{ "field": { "not_empty": true } }` | Field is not `NULL` and not empty string             |
 
 `is_null` and `not_null` accept any column type. `is_empty` and `not_empty` apply only to string columns and return **400 Bad Request** if used against a numeric, boolean, or date column.
 

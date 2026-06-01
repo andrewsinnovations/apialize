@@ -1,7 +1,13 @@
 // Type definitions for apialize
 // Project: https://github.com/andrewsinnovations/apialize
 
-import type { Router, Request, Response, NextFunction, RequestHandler } from 'express';
+import type {
+  Router,
+  Request,
+  Response,
+  NextFunction,
+  RequestHandler,
+} from 'express';
 
 // ---------------------------------------------------------------------------
 // Sequelize model surface
@@ -74,7 +80,9 @@ export type ApializeHookList<TModel extends ApializeModel = ApializeModel> =
 // Per-operation options
 // ---------------------------------------------------------------------------
 
-export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeModel> {
+export interface ApializeBaseOptions<
+  TModel extends ApializeModel = ApializeModel,
+> {
   /** Express middleware run before the operation handler. */
   middleware?: RequestHandler[];
   /** Pre-hook (or array of hooks) executed inside the transaction. */
@@ -95,8 +103,9 @@ export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeMode
     | Record<string, string>;
 }
 
-export interface ListOptions<TModel extends ApializeModel = ApializeModel>
-  extends ApializeBaseOptions<TModel> {
+export interface ListOptions<
+  TModel extends ApializeModel = ApializeModel,
+> extends ApializeBaseOptions<TModel> {
   default_page_size?: number;
   max_page_size?: number;
   default_order_by?: string;
@@ -116,14 +125,16 @@ export interface ListOptions<TModel extends ApializeModel = ApializeModel>
   allow_include_deleted?: boolean;
 }
 
-export interface SearchOptions<TModel extends ApializeModel = ApializeModel>
-  extends ListOptions<TModel> {
+export interface SearchOptions<
+  TModel extends ApializeModel = ApializeModel,
+> extends ListOptions<TModel> {
   /** Mount path under the router (default `/search`). */
   path?: string;
 }
 
-export interface SingleOptions<TModel extends ApializeModel = ApializeModel>
-  extends ApializeBaseOptions<TModel> {
+export interface SingleOptions<
+  TModel extends ApializeModel = ApializeModel,
+> extends ApializeBaseOptions<TModel> {
   id_mapping?: string;
   param_name?: string;
   related?: Array<RelatedConfig | ApializeModel>;
@@ -133,8 +144,9 @@ export interface SingleOptions<TModel extends ApializeModel = ApializeModel>
   allow_include_deleted?: boolean;
 }
 
-export interface CreateOptions<TModel extends ApializeModel = ApializeModel>
-  extends ApializeBaseOptions<TModel> {
+export interface CreateOptions<
+  TModel extends ApializeModel = ApializeModel,
+> extends ApializeBaseOptions<TModel> {
   validate?: boolean;
   allow_bulk_create?: boolean;
   allowed_fields?: string[];
@@ -142,19 +154,22 @@ export interface CreateOptions<TModel extends ApializeModel = ApializeModel>
   id_mapping?: string;
 }
 
-export interface UpdateOptions<TModel extends ApializeModel = ApializeModel>
-  extends ApializeBaseOptions<TModel> {
+export interface UpdateOptions<
+  TModel extends ApializeModel = ApializeModel,
+> extends ApializeBaseOptions<TModel> {
   validate?: boolean;
   allowed_fields?: string[];
   blocked_fields?: string[];
   id_mapping?: string;
 }
 
-export interface PatchOptions<TModel extends ApializeModel = ApializeModel>
-  extends UpdateOptions<TModel> {}
+export interface PatchOptions<
+  TModel extends ApializeModel = ApializeModel,
+> extends UpdateOptions<TModel> {}
 
-export interface DestroyOptions<TModel extends ApializeModel = ApializeModel>
-  extends ApializeBaseOptions<TModel> {
+export interface DestroyOptions<
+  TModel extends ApializeModel = ApializeModel,
+> extends ApializeBaseOptions<TModel> {
   id_mapping?: string;
   /** When the underlying model is `paranoid`, honor `?api:force=1` for hard delete. */
   allow_force_destroy?: boolean;
@@ -240,7 +255,9 @@ export type OperationType =
   | 'patch'
   | 'destroy';
 
-export interface ApializeDescriptor<TModel extends ApializeModel = ApializeModel> {
+export interface ApializeDescriptor<
+  TModel extends ApializeModel = ApializeModel,
+> {
   model: TModel;
   operationType: OperationType;
   config: Record<string, unknown>;
@@ -331,8 +348,9 @@ export function search<TModel extends ApializeModel = ApializeModel>(
   modelOptions?: ModelOptions
 ): ApializeRouter<TModel>;
 
-export interface CrudOptions<TModel extends ApializeModel = ApializeModel>
-  extends ApializeBaseOptions<TModel> {
+export interface CrudOptions<
+  TModel extends ApializeModel = ApializeModel,
+> extends ApializeBaseOptions<TModel> {
   routes?: {
     list?: ListOptions<TModel>;
     search?: SearchOptions<TModel>;
@@ -355,6 +373,102 @@ export function apializeContext(
   res: Response,
   next: NextFunction
 ): void;
+
+// ---------------------------------------------------------------------------
+// createApialize — application-wide default options
+// ---------------------------------------------------------------------------
+
+/**
+ * Per-operation option defaults usable inside a `createApialize` config.
+ * Both the snake_case option names (e.g. `default_page_size`) and the
+ * internal camelCase names (e.g. `defaultPageSize`) are accepted, plus an
+ * optional `model_options` block applied to that operation.
+ */
+export type InstanceOperationConfig = Record<string, unknown> & {
+  model_options?: ModelOptions;
+};
+
+/**
+ * Configuration accepted by {@link createApialize}. A `default` block applies
+ * to every operation; each per-operation block overrides it for that
+ * operation only. Resolution precedence, lowest to highest:
+ *
+ *   built-in defaults < instance defaults < model apialize config < call-site options
+ */
+export interface CreateApializeConfig {
+  default?: InstanceOperationConfig;
+  list?: InstanceOperationConfig;
+  search?: InstanceOperationConfig;
+  single?: InstanceOperationConfig;
+  create?: InstanceOperationConfig;
+  update?: InstanceOperationConfig;
+  patch?: InstanceOperationConfig;
+  destroy?: InstanceOperationConfig;
+}
+
+/**
+ * An apialize instance returned by {@link createApialize}. Mirrors the
+ * top-level module, but every builder is pre-bound to the supplied defaults.
+ */
+export interface ApializeInstance {
+  crud<TModel extends ApializeModel = ApializeModel>(
+    model: TModel,
+    options?: CrudOptions<TModel>,
+    modelOptions?: ModelOptions
+  ): Router;
+  list<TModel extends ApializeModel = ApializeModel>(
+    model: TModel,
+    options?: ListOptions<TModel>,
+    modelOptions?: ModelOptions
+  ): ApializeRouter<TModel>;
+  single<TModel extends ApializeModel = ApializeModel>(
+    model: TModel,
+    options?: SingleOptions<TModel>,
+    modelOptions?: ModelOptions
+  ): ApializeRouter<TModel>;
+  create<TModel extends ApializeModel = ApializeModel>(
+    model: TModel,
+    options?: CreateOptions<TModel>,
+    modelOptions?: ModelOptions
+  ): ApializeRouter<TModel>;
+  update<TModel extends ApializeModel = ApializeModel>(
+    model: TModel,
+    options?: UpdateOptions<TModel>,
+    modelOptions?: ModelOptions
+  ): ApializeRouter<TModel>;
+  patch<TModel extends ApializeModel = ApializeModel>(
+    model: TModel,
+    options?: PatchOptions<TModel>,
+    modelOptions?: ModelOptions
+  ): ApializeRouter<TModel>;
+  destroy<TModel extends ApializeModel = ApializeModel>(
+    model: TModel,
+    options?: DestroyOptions<TModel>,
+    modelOptions?: ModelOptions
+  ): ApializeRouter<TModel>;
+  search<TModel extends ApializeModel = ApializeModel>(
+    model: TModel,
+    options?: SearchOptions<TModel>,
+    modelOptions?: ModelOptions
+  ): ApializeRouter<TModel>;
+  openapi: OpenAPIFunction;
+  mount: OpenAPIFunction['mount'];
+  apializeContext: typeof apializeContext;
+  /** The resolved defaults supplied to `createApialize`. */
+  defaults: CreateApializeConfig;
+}
+
+/**
+ * Creates an apialize instance pre-bound to application-wide default options
+ * so they can be shared across a codebase.
+ *
+ *   const apialize = createApialize({
+ *     default: { id_mapping: 'uuid' },
+ *     search: { defaultPageSize: 25, maxPageSize: 200 },
+ *   });
+ *   app.use('/users', apialize.crud(User));
+ */
+export function createApialize(config?: CreateApializeConfig): ApializeInstance;
 
 // ---------------------------------------------------------------------------
 // OpenAPI generation

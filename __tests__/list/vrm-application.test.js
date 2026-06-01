@@ -350,12 +350,7 @@ describe('VRM Multi-Tenant Application', () => {
         'pass123',
         'user@downtown.com'
       );
-      await createUser(
-        org2.id,
-        'elite_user',
-        'pass456',
-        'user@elite.com'
-      );
+      await createUser(org2.id, 'elite_user', 'pass456', 'user@elite.com');
       const login1 = await login('downtown_user', 'pass123');
       const login2 = await login('elite_user', 'pass456');
       token1 = login1.body.token;
@@ -446,12 +441,7 @@ describe('VRM Multi-Tenant Application', () => {
 
     beforeEach(async () => {
       org = await createOrganization('Auto Shop', 'auto-shop');
-      await createUser(
-        org.id,
-        'mechanic',
-        'wrench123',
-        'mechanic@shop.com'
-      );
+      await createUser(org.id, 'mechanic', 'wrench123', 'mechanic@shop.com');
       const loginRes = await login('mechanic', 'wrench123');
       token = loginRes.body.token;
       customer = await db.models.Customer.create({
@@ -522,12 +512,7 @@ describe('VRM Multi-Tenant Application', () => {
 
     beforeEach(async () => {
       org = await createOrganization('Service Center', 'service-center');
-      await createUser(
-        org.id,
-        'advisor',
-        'service123',
-        'advisor@service.com'
-      );
+      await createUser(org.id, 'advisor', 'service123', 'advisor@service.com');
       const loginRes = await login('advisor', 'service123');
       token = loginRes.body.token;
       customer = await db.models.Customer.create({

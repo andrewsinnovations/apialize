@@ -120,15 +120,15 @@ app.use('/docs', requireAdmin, swaggerUi.serve, swaggerUi.setup(spec));
 
 ## Integration Targets
 
-| Tool | What it consumes |
-| --- | --- |
-| **Swagger UI** (`swagger-ui-express`) | spec object or URL |
-| **Postman / Insomnia** | URL pointing at `/openapi.json` |
-| **`openapi-generator-cli`** (Java SDKs etc.) | URL pointing at `/openapi.json` |
-| **`openapi-typescript`** (TS types) | URL pointing at `/openapi.json` |
-| **Stoplight / Redoc / Scalar** docs sites | URL pointing at `/openapi.json` |
-| **OpenAI Custom GPT Actions** | publicly reachable URL |
-| **OpenAI function-calling / MCP** | spec fetched at startup and bridged in code |
+| Tool                                         | What it consumes                            |
+| -------------------------------------------- | ------------------------------------------- |
+| **Swagger UI** (`swagger-ui-express`)        | spec object or URL                          |
+| **Postman / Insomnia**                       | URL pointing at `/openapi.json`             |
+| **`openapi-generator-cli`** (Java SDKs etc.) | URL pointing at `/openapi.json`             |
+| **`openapi-typescript`** (TS types)          | URL pointing at `/openapi.json`             |
+| **Stoplight / Redoc / Scalar** docs sites    | URL pointing at `/openapi.json`             |
+| **OpenAI Custom GPT Actions**                | publicly reachable URL                      |
+| **OpenAI function-calling / MCP**            | spec fetched at startup and bridged in code |
 
 Every tool that accepts a URL can consume `/openapi.json` directly. Tools
 that prefer a local file can `curl` it from your dev or staging server.
@@ -215,7 +215,7 @@ In your Custom GPT, paste `https://api.example.com/openapi.json` into the
 ### Constraints to plan for
 
 - **30-operation limit per GPT.** If your spec has more operations than that,
-  generate a *subset* spec per GPT — see
+  generate a _subset_ spec per GPT — see
   [Filtering Routes for Sub-Specs](#filtering-routes-for-sub-specs).
 - **No `localhost`.** OpenAI's servers must be able to reach the URL. Use a
   staging deploy or a tunnel (ngrok / cloudflared) for development.
@@ -228,7 +228,9 @@ In your Custom GPT, paste `https://api.example.com/openapi.json` into the
 `openapi.fromApp` returns a regular object — clip it before serving:
 
 ```javascript
-const fullSpec = openapi.fromApp(app, { info: { title: 'My API', version: '1.0' } });
+const fullSpec = openapi.fromApp(app, {
+  info: { title: 'My API', version: '1.0' },
+});
 
 // e.g. only expose /items/* to a GPT
 function pickPaths(spec, prefix) {
@@ -303,34 +305,34 @@ When you call `openapi.fromApp(app)`, every discovered router contributes:
 
 ### Paths and HTTP methods
 
-| Operation | Path | Method |
-| --- | --- | --- |
-| `list(Model)` | `/<mount>` | `GET` |
-| `single(Model)` | `/<mount>/{id}` | `GET` |
-| `create(Model)` | `/<mount>` | `POST` |
-| `update(Model)` | `/<mount>/{id}` | `PUT` |
-| `patch(Model)` | `/<mount>/{id}` | `PATCH` |
-| `destroy(Model)` | `/<mount>/{id}` | `DELETE` |
-| `search(Model)` | `/<mount>/search` (or `path` option) | `POST` |
+| Operation        | Path                                 | Method   |
+| ---------------- | ------------------------------------ | -------- |
+| `list(Model)`    | `/<mount>`                           | `GET`    |
+| `single(Model)`  | `/<mount>/{id}`                      | `GET`    |
+| `create(Model)`  | `/<mount>`                           | `POST`   |
+| `update(Model)`  | `/<mount>/{id}`                      | `PUT`    |
+| `patch(Model)`   | `/<mount>/{id}`                      | `PATCH`  |
+| `destroy(Model)` | `/<mount>/{id}`                      | `DELETE` |
+| `search(Model)`  | `/<mount>/search` (or `path` option) | `POST`   |
 
 ### Sequelize attribute → JSON Schema
 
-| Sequelize type | JSON Schema |
-| --- | --- |
-| `INTEGER`, `SMALLINT`, … | `type: 'integer', format: 'int32'` |
-| `BIGINT` | `type: 'integer', format: 'int64'` |
-| `FLOAT`, `REAL` | `type: 'number', format: 'float'` |
-| `DOUBLE` | `type: 'number', format: 'double'` |
-| `DECIMAL`, `NUMERIC` | `type: 'string', format: 'decimal'` |
-| `BOOLEAN` | `type: 'boolean'` |
-| `STRING(n)`, `CHAR(n)` | `type: 'string', maxLength: n` |
-| `TEXT` | `type: 'string'` |
-| `DATE` | `type: 'string', format: 'date-time'` |
-| `DATEONLY` | `type: 'string', format: 'date'` |
-| `UUID`, `UUIDV4` | `type: 'string', format: 'uuid'` |
-| `ENUM(…)` | `type: 'string', enum: […]` |
-| `JSON`, `JSONB` | `type: 'object'` |
-| `BLOB` | `type: 'string', format: 'binary'` |
+| Sequelize type           | JSON Schema                           |
+| ------------------------ | ------------------------------------- |
+| `INTEGER`, `SMALLINT`, … | `type: 'integer', format: 'int32'`    |
+| `BIGINT`                 | `type: 'integer', format: 'int64'`    |
+| `FLOAT`, `REAL`          | `type: 'number', format: 'float'`     |
+| `DOUBLE`                 | `type: 'number', format: 'double'`    |
+| `DECIMAL`, `NUMERIC`     | `type: 'string', format: 'decimal'`   |
+| `BOOLEAN`                | `type: 'boolean'`                     |
+| `STRING(n)`, `CHAR(n)`   | `type: 'string', maxLength: n`        |
+| `TEXT`                   | `type: 'string'`                      |
+| `DATE`                   | `type: 'string', format: 'date-time'` |
+| `DATEONLY`               | `type: 'string', format: 'date'`      |
+| `UUID`, `UUIDV4`         | `type: 'string', format: 'uuid'`      |
+| `ENUM(…)`                | `type: 'string', enum: […]`           |
+| `JSON`, `JSONB`          | `type: 'object'`                      |
+| `BLOB`                   | `type: 'string', format: 'binary'`    |
 
 Nullability (`allowNull: true`) becomes `type: ['<base>', 'null']`.
 `defaultValue` becomes `default`. `comment` becomes `description`.

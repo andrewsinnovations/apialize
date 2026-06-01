@@ -96,10 +96,7 @@ describe('single HEAD endpoint', () => {
     const app = express();
     app.use(bodyParser.json());
     app.use('/items', create(Item));
-    app.use(
-      '/items',
-      single(Item, {}, { where: { active: true } })
-    );
+    app.use('/items', single(Item, {}, { where: { active: true } }));
 
     const created = await request(app)
       .post('/items')

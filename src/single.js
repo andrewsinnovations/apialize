@@ -8,6 +8,7 @@ const {
   normalizeId,
   applyEndpointConfiguration,
   mergeModelAndUserOptions,
+  resolveInstanceConfig,
 } = require('./operationUtils');
 
 // Import operation handlers for related endpoints
@@ -312,7 +313,9 @@ function setupRelatedEndpoints(
 
         if (hasParentId) {
           // Check if this is a many-to-many relationship with a through table
-          const throughNormalized = normalizeThroughConfig(relatedConfig.through);
+          const throughNormalized = normalizeThroughConfig(
+            relatedConfig.through
+          );
 
           if (throughNormalized) {
             // Many-to-many: use include with through table
@@ -346,7 +349,9 @@ function setupRelatedEndpoints(
           }
         } else {
           // No parent ID found - filter to return no results
-          const throughNormalizedNone = normalizeThroughConfig(relatedConfig.through);
+          const throughNormalizedNone = normalizeThroughConfig(
+            relatedConfig.through
+          );
 
           if (throughNormalizedNone) {
             // For many-to-many, use an impossible condition
@@ -1082,18 +1087,20 @@ function setupMemberRoutes(
   }
 }
 
-function single(model, options = {}, modelOptions = {}) {
+function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   // Merge model-based apialize configuration with user options for the single wrapper
   // Use apialize_context if specified, otherwise use 'default'
   const context = options.apialize_context || 'default';
+  const instanceOptions = resolveInstanceConfig(instanceConfig, 'single');
   const mergedOptions = mergeModelAndUserOptions(
     model,
     options,
     'single',
-    context
+    context,
+    instanceOptions
   );
 
-  const router = baseSingle(model, mergedOptions, modelOptions);
+  const router = baseSingle(model, mergedOptions, modelOptions, instanceConfig);
 
   const idMapping = extractStringOption(mergedOptions, 'id_mapping', 'id');
   const paramName = extractStringOption(mergedOptions, 'param_name', 'id');

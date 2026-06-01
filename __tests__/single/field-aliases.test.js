@@ -2,7 +2,14 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { _list, _search, single, _create, _update, _patch } = require('../../src');
+const {
+  _list,
+  _search,
+  single,
+  _create,
+  _update,
+  _patch,
+} = require('../../src');
 
 describe('Field Aliases', () => {
   let sequelize;

@@ -5,6 +5,8 @@ const {
   applyEndpointConfiguration,
   mergeModelAndUserOptions,
   mergeModelAndUserModelOptions,
+  resolveInstanceConfig,
+  resolveInstanceModelOptions,
 } = require('./operationUtils');
 
 const { processCreateRequest } = require('./operations/createProcessor');
@@ -208,18 +210,25 @@ function generateAutoRelationIdMapping(model) {
   return autoMapping;
 }
 
-function buildOperationConfig(model, options = {}, operationType) {
+function buildOperationConfig(
+  model,
+  options = {},
+  operationType,
+  instanceConfig = {}
+) {
   const defaults = OPERATION_DEFAULTS[operationType];
   if (!defaults) {
     throw new Error(`Unknown operation type: ${operationType}`);
   }
 
   const context = options.apialize_context || 'default';
+  const instanceOptions = resolveInstanceConfig(instanceConfig, operationType);
   const mergedOptions = mergeModelAndUserOptions(
     model,
     options,
     operationType,
-    context
+    context,
+    instanceOptions
   );
 
   const config = { ...defaults, ...mergedOptions };
@@ -392,11 +401,17 @@ function createOperationHandler(
   model,
   operationType,
   options = {},
-  modelOptions = {}
+  modelOptions = {},
+  instanceConfig = {}
 ) {
   validateModelForOperation(model, operationType);
 
-  const config = buildOperationConfig(model, options, operationType);
+  const config = buildOperationConfig(
+    model,
+    options,
+    operationType,
+    instanceConfig
+  );
   validateOperationConfig(config, operationType, model);
 
   const processor = OPERATION_PROCESSORS[operationType];
@@ -406,11 +421,16 @@ function createOperationHandler(
 
   // Merge modelOptions from apialize context with provided modelOptions
   const context = options.apialize_context || 'default';
+  const instanceModelOptions = resolveInstanceModelOptions(
+    instanceConfig,
+    operationType
+  );
   const effectiveModelOptions = mergeModelAndUserModelOptions(
     model,
     modelOptions,
     operationType,
-    context
+    context,
+    instanceModelOptions
   );
 
   const router = express.Router({ mergeParams: true });
@@ -580,12 +600,13 @@ function list(model, options, modelOptions) {
   return router;
 }
 
-function single(model, options, modelOptions) {
+function single(model, options, modelOptions, instanceConfig) {
   const { router, handlers, config } = createOperationHandler(
     model,
     OPERATION_TYPES.SINGLE,
     options,
-    modelOptions
+    modelOptions,
+    instanceConfig
   );
 
   // Register the optimized HEAD route BEFORE GET, because Express
@@ -601,12 +622,19 @@ function single(model, options, modelOptions) {
     shouldIncludeDeleted,
   } = require('./utils');
 
-  const headContext = options ? options.apialize_context || 'default' : 'default';
+  const headContext = options
+    ? options.apialize_context || 'default'
+    : 'default';
+  const headInstanceModelOptions = resolveInstanceModelOptions(
+    instanceConfig,
+    OPERATION_TYPES.SINGLE
+  );
   const headModelOptions = mergeModelAndUserModelOptions(
     model,
     modelOptions,
     OPERATION_TYPES.SINGLE,
-    headContext
+    headContext,
+    headInstanceModelOptions
   );
 
   const headHandlers = buildHandlers(config.middleware, async (req, res) => {
@@ -634,12 +662,24 @@ function single(model, options, modelOptions) {
         async (context) => {
           const paramValue = req.params[config.param_name];
           const ownershipWhere = getOwnershipWhere(req);
-          const where = buildWhereClause(ownershipWhere, config.id_mapping, paramValue);
+          const where = buildWhereClause(
+            ownershipWhere,
+            config.id_mapping,
+            paramValue
+          );
 
           const modelWhere = (headModelOptions && headModelOptions.where) || {};
           const reqOptionsWhere =
-            (req.apialize && req.apialize.options && req.apialize.options.where) || {};
-          const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, where);
+            (req.apialize &&
+              req.apialize.options &&
+              req.apialize.options.where) ||
+            {};
+          const fullWhere = Object.assign(
+            {},
+            modelWhere,
+            reqOptionsWhere,
+            where
+          );
 
           const countOptions = { where: fullWhere };
           if (

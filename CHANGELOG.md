@@ -12,6 +12,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `createApialize(config)` — builds an apialize instance pre-bound to
+  application-wide default options that can be shared across a codebase. The
+  returned object mirrors the top-level module (`crud`, `list`, `single`,
+  `create`, `update`, `patch`, `destroy`, `search`, `mount`, `openapi`,
+  `apializeContext`), with every builder applying the supplied defaults. The
+  config accepts a global `default` block plus an optional block per operation;
+  both snake_case and camelCase option names are supported, along with a
+  per-block `model_options`. Resolution precedence is built-in defaults <
+  instance defaults < model `apialize` config < call-site options. See
+  [documentation/create_apialize.md](./documentation/create_apialize.md).
+
 ## [0.5.0] - 2026-05-25
 
 ### Added
@@ -28,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   respective opt-in flags are set, so the spec accurately reflects what each
   endpoint actually accepts.
 - OpenAPI 3.1 spec generation via a new top-level `openapi({ info, routes,
-  servers, security, components })` export. Each operation builder now
+servers, security, components })` export. Each operation builder now
   attaches a descriptor (`router.apialize._descriptor`) carrying the model,
   operation type, and resolved config; `openapi()` walks those descriptors
   and emits paths, parameters, request bodies, response schemas, and a shared

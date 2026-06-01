@@ -8,12 +8,13 @@ function disableQueryFilters(req, res, next) {
   next();
 }
 
-function search(model, options = {}, modelOptions = {}) {
+function search(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const { router, handlers } = createOperationHandler(
     model,
     OPERATION_TYPES.SEARCH,
     options,
-    modelOptions
+    modelOptions,
+    instanceConfig
   );
 
   const mountPath = options.path || '/search';

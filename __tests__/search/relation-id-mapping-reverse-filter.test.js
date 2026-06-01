@@ -9,7 +9,6 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
   let Category;
   let app;
   let createdCategory;
-  
 
   beforeAll(async () => {
     sequelize = new Sequelize('sqlite::memory:', {

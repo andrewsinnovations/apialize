@@ -78,7 +78,11 @@ describe('paranoid (soft-delete) awareness', () => {
     });
 
     test('api:force=1 hard-deletes when allow_force_destroy is true', async () => {
-      const { sequelize: s, Item, app } = await build({
+      const {
+        sequelize: s,
+        Item,
+        app,
+      } = await build({
         destroyOptions: { allow_force_destroy: true },
       });
       sequelize = s;
@@ -108,7 +112,11 @@ describe('paranoid (soft-delete) awareness', () => {
     });
 
     test('api:force=1 is ignored on a non-paranoid model (no error)', async () => {
-      const { sequelize: s, Item, app } = await build({
+      const {
+        sequelize: s,
+        Item,
+        app,
+      } = await build({
         paranoid: false,
         destroyOptions: { allow_force_destroy: true },
       });
@@ -161,11 +169,7 @@ describe('paranoid (soft-delete) awareness', () => {
 
       const res = await request(app).get('/items?api:include_deleted=1');
       expect(res.status).toBe(200);
-      expect(res.body.data.map((r) => r.name).sort()).toEqual([
-        'A',
-        'B',
-        'C',
-      ]);
+      expect(res.body.data.map((r) => r.name).sort()).toEqual(['A', 'B', 'C']);
       expect(res.body.meta.paging.count).toBe(3);
     });
 
@@ -231,10 +235,7 @@ describe('paranoid (soft-delete) awareness', () => {
       await request(app).delete(`/items/${id1}`);
 
       const without = await request(app).post('/items/search').send({});
-      expect(without.body.data.map((r) => r.name).sort()).toEqual([
-        'B',
-        'C',
-      ]);
+      expect(without.body.data.map((r) => r.name).sort()).toEqual(['B', 'C']);
 
       const withDeleted = await request(app)
         .post('/items/search')
@@ -258,11 +259,7 @@ describe('paranoid (soft-delete) awareness', () => {
       const res = await request(app)
         .post('/items/search?api:include_deleted=1')
         .send({});
-      expect(res.body.data.map((r) => r.name).sort()).toEqual([
-        'A',
-        'B',
-        'C',
-      ]);
+      expect(res.body.data.map((r) => r.name).sort()).toEqual(['A', 'B', 'C']);
     });
   });
 
@@ -285,9 +282,7 @@ describe('paranoid (soft-delete) awareness', () => {
       const [id] = await seed(app, ['A']);
       await request(app).delete(`/items/${id}`);
 
-      const res = await request(app).get(
-        `/items/${id}?api:include_deleted=1`
-      );
+      const res = await request(app).get(`/items/${id}?api:include_deleted=1`);
       expect(res.status).toBe(404);
     });
 
@@ -300,9 +295,7 @@ describe('paranoid (soft-delete) awareness', () => {
       const [id] = await seed(app, ['A']);
       await request(app).delete(`/items/${id}`);
 
-      const res = await request(app).get(
-        `/items/${id}?api:include_deleted=1`
-      );
+      const res = await request(app).get(`/items/${id}?api:include_deleted=1`);
       expect(res.status).toBe(200);
       expect(res.body.record).toMatchObject({ id, name: 'A' });
     });
@@ -351,9 +344,7 @@ describe('paranoid (soft-delete) awareness', () => {
       const [id] = await seed(app, ['A']);
       await request(app).delete(`/items/${id}`);
 
-      const res = await request(app).get(
-        `/items/${id}?api:include_deleted=1`
-      );
+      const res = await request(app).get(`/items/${id}?api:include_deleted=1`);
       expect(res.status).toBe(404);
     });
   });

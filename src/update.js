@@ -3,12 +3,13 @@ const {
   OPERATION_TYPES,
 } = require('./operationHandler');
 
-function update(model, options = {}, modelOptions = {}) {
+function update(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const { router, handlers } = createOperationHandler(
     model,
     OPERATION_TYPES.UPDATE,
     options,
-    modelOptions
+    modelOptions,
+    instanceConfig
   );
 
   router.put('/:id', handlers);

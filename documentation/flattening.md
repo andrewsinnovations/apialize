@@ -393,8 +393,14 @@ Multiple flattening entries can reference the same related model under different
 
 ```javascript
 // Two associations to the same target model
-Person.belongsTo(PersonNames, { foreignKey: 'primary_name_id', as: 'PrimaryName' });
-Person.belongsTo(PersonNames, { foreignKey: 'backup_name_id', as: 'BackupName' });
+Person.belongsTo(PersonNames, {
+  foreignKey: 'primary_name_id',
+  as: 'PrimaryName',
+});
+Person.belongsTo(PersonNames, {
+  foreignKey: 'backup_name_id',
+  as: 'BackupName',
+});
 
 app.use(
   '/persons',

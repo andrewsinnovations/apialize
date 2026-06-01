@@ -1039,7 +1039,15 @@ function setupFiltering(
     }
 
     if (
-      !validateFilterValue(attribute, value, rawKey, targetModel, req, res, operator)
+      !validateFilterValue(
+        attribute,
+        value,
+        rawKey,
+        targetModel,
+        req,
+        res,
+        operator
+      )
     ) {
       return false;
     }

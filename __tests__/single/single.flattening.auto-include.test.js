@@ -575,7 +575,11 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
       const PersonNames = sequelize.define(
         'PersonNames',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           first_name: { type: DataTypes.STRING, allowNull: true },
           last_name: { type: DataTypes.STRING, allowNull: true },
         },
@@ -585,7 +589,11 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
       const Person = sequelize.define(
         'Person',
         {
-          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
           login: { type: DataTypes.STRING, allowNull: false },
           primary_name_id: { type: DataTypes.INTEGER, allowNull: true },
           backup_name_id: { type: DataTypes.INTEGER, allowNull: true },
@@ -593,13 +601,25 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
         { timestamps: false, tableName: 'persons' }
       );
 
-      Person.belongsTo(PersonNames, { foreignKey: 'primary_name_id', as: 'PrimaryName' });
-      Person.belongsTo(PersonNames, { foreignKey: 'backup_name_id', as: 'BackupName' });
+      Person.belongsTo(PersonNames, {
+        foreignKey: 'primary_name_id',
+        as: 'PrimaryName',
+      });
+      Person.belongsTo(PersonNames, {
+        foreignKey: 'backup_name_id',
+        as: 'BackupName',
+      });
 
       await sequelize.sync({ force: true });
 
-      const primary = await PersonNames.create({ first_name: 'John', last_name: 'Doe' });
-      const backup = await PersonNames.create({ first_name: 'Johnny', last_name: 'D.' });
+      const primary = await PersonNames.create({
+        first_name: 'John',
+        last_name: 'Doe',
+      });
+      const backup = await PersonNames.create({
+        first_name: 'Johnny',
+        last_name: 'D.',
+      });
       const person = await Person.create({
         login: 'john.doe@example.com',
         primary_name_id: primary.id,
@@ -622,12 +642,18 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
             {
               model: PersonNames,
               as: 'PrimaryName',
-              attributes: [['first_name', 'primary_first'], ['last_name', 'primary_last']],
+              attributes: [
+                ['first_name', 'primary_first'],
+                ['last_name', 'primary_last'],
+              ],
             },
             {
               model: PersonNames,
               as: 'BackupName',
-              attributes: [['first_name', 'backup_first'], ['last_name', 'backup_last']],
+              attributes: [
+                ['first_name', 'backup_first'],
+                ['last_name', 'backup_last'],
+              ],
             },
           ],
         })

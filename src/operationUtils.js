@@ -1398,24 +1398,97 @@ function extractModelApializeModelOptions(
 }
 
 /**
+ * Resolves the flat option object for an operation from an instance-level
+ * configuration created via `createApialize`. The instance config mirrors the
+ * model-level apialize shape but is flat: a global `default` block applied to
+ * every operation plus an optional per-operation block.
+ *
+ *   { default: { id_mapping: 'uuid' }, search: { defaultPageSize: 25 } }
+ *
+ * `model_options` is resolved separately (see resolveInstanceModelOptions) and
+ * is therefore stripped from the returned object.
+ * @param {Object} instanceConfig - Instance-level defaults
+ * @param {String} operationType - The operation type
+ * @returns {Object} - Flat option object for the operation
+ */
+function resolveInstanceConfig(instanceConfig, operationType) {
+  const out = {};
+  if (!instanceConfig || typeof instanceConfig !== 'object') {
+    return out;
+  }
+
+  if (instanceConfig.default && typeof instanceConfig.default === 'object') {
+    Object.assign(out, instanceConfig.default);
+  }
+
+  const operationBlock = operationType && instanceConfig[operationType];
+  if (operationBlock && typeof operationBlock === 'object') {
+    Object.assign(out, operationBlock);
+  }
+
+  // model_options is merged through the separate model-options pipeline.
+  delete out.model_options;
+
+  return out;
+}
+
+/**
+ * Resolves the `model_options` for an operation from an instance-level
+ * configuration. Global `default.model_options` is applied first, then the
+ * per-operation `model_options`.
+ * @param {Object} instanceConfig - Instance-level defaults
+ * @param {String} operationType - The operation type
+ * @returns {Object} - Merged model_options
+ */
+function resolveInstanceModelOptions(instanceConfig, operationType) {
+  const out = {};
+  if (!instanceConfig || typeof instanceConfig !== 'object') {
+    return out;
+  }
+
+  const defaultModelOptions =
+    instanceConfig.default && instanceConfig.default.model_options;
+  if (defaultModelOptions && typeof defaultModelOptions === 'object') {
+    Object.assign(out, defaultModelOptions);
+  }
+
+  const operationBlock = operationType && instanceConfig[operationType];
+  const operationModelOptions = operationBlock && operationBlock.model_options;
+  if (operationModelOptions && typeof operationModelOptions === 'object') {
+    Object.assign(out, operationModelOptions);
+  }
+
+  return out;
+}
+
+/**
  * Merges model-based apialize configuration with user-provided options
- * Model configuration is applied first, then user options override
+ * Instance-level defaults are applied first, then model configuration, then
+ * user options (most specific wins):
+ *
+ *   instance defaults < model apialize config < call-site options
+ *
  * @param {Object} model - Sequelize model
  * @param {Object} userOptions - User-provided options
  * @param {String} operationType - The operation type
  * @param {String} context - Optional context name
+ * @param {Object} instanceOptions - Resolved instance-level option defaults
  * @returns {Object} - Merged configuration
  */
 function mergeModelAndUserOptions(
   model,
   userOptions = {},
   operationType,
-  context = 'default'
+  context = 'default',
+  instanceOptions = {}
 ) {
   const modelConfig = extractModelApializeConfig(model, operationType, context);
   const merged = {};
 
-  // Apply model configuration first
+  // Apply instance-level defaults first (lowest precedence)
+  Object.assign(merged, instanceOptions);
+
+  // Then model configuration (overrides instance defaults)
   Object.assign(merged, modelConfig);
 
   // Then apply user options (these take precedence)
@@ -1437,7 +1510,8 @@ function mergeModelAndUserModelOptions(
   model,
   userModelOptions = {},
   operationType,
-  context = 'default'
+  context = 'default',
+  instanceModelOptions = {}
 ) {
   const model_model_options = extractModelApializeModelOptions(
     model,
@@ -1446,7 +1520,10 @@ function mergeModelAndUserModelOptions(
   );
   const merged = {};
 
-  // Apply model model_options first
+  // Apply instance-level model_options first (lowest precedence)
+  Object.assign(merged, instanceModelOptions);
+
+  // Then model model_options (overrides instance defaults)
   Object.assign(merged, model_model_options);
 
   // Then apply user model_options (these take precedence)
@@ -1474,4 +1551,6 @@ module.exports = {
   extractModelApializeModelOptions: extractModelApializeModelOptions,
   mergeModelAndUserOptions: mergeModelAndUserOptions,
   mergeModelAndUserModelOptions: mergeModelAndUserModelOptions,
+  resolveInstanceConfig: resolveInstanceConfig,
+  resolveInstanceModelOptions: resolveInstanceModelOptions,
 };

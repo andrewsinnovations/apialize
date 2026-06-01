@@ -1,0 +1,106 @@
+const crud = require('./crud');
+const list = require('./list');
+const single = require('./single');
+const create = require('./create');
+const update = require('./update');
+const patch = require('./patch');
+const destroy = require('./destroy');
+const search = require('./search');
+const openapi = require('./openapi');
+const { apializeContext } = require('./utils');
+
+// Top-level keys allowed in a createApialize() configuration. `default` applies
+// to every operation; the rest scope to a single operation.
+const VALID_CONFIG_KEYS = [
+  'default',
+  'list',
+  'search',
+  'single',
+  'create',
+  'update',
+  'patch',
+  'destroy',
+];
+
+function validateInstanceConfig(config) {
+  const isObject =
+    config && typeof config === 'object' && !Array.isArray(config);
+  if (!isObject) {
+    throw new Error(
+      'createApialize(config): config must be an object, e.g. ' +
+        "createApialize({ default: { id_mapping: 'uuid' } })"
+    );
+  }
+
+  const keys = Object.keys(config);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+
+    if (VALID_CONFIG_KEYS.indexOf(key) === -1) {
+      throw new Error(
+        `createApialize(config): unknown key '${key}'. ` +
+          `Valid keys are: ${VALID_CONFIG_KEYS.join(', ')}`
+      );
+    }
+
+    const block = config[key];
+    const isValidBlock =
+      block && typeof block === 'object' && !Array.isArray(block);
+    if (!isValidBlock) {
+      throw new Error(
+        `createApialize(config): '${key}' must be an object of option defaults`
+      );
+    }
+  }
+}
+
+/**
+ * Builds an apialize instance with application-wide default options.
+ *
+ * The returned object mirrors the top-level apialize module (crud, list,
+ * single, create, update, patch, destroy, search, mount, ...) but every
+ * builder is pre-bound to the supplied defaults. Precedence, lowest to
+ * highest:
+ *
+ *   built-in defaults < instance defaults < model apialize config < call-site options
+ *
+ * Example:
+ *
+ *   const apialize = createApialize({
+ *     default: { id_mapping: 'uuid' },
+ *     search: { defaultPageSize: 25, maxPageSize: 200 },
+ *   });
+ *   app.use('/users', apialize.crud(User));
+ *
+ * @param {Object} config - Instance-level defaults
+ * @returns {Object} - An apialize-like object bound to the defaults
+ */
+function createApialize(config = {}) {
+  validateInstanceConfig(config);
+
+  return {
+    crud: (model, options, modelOptions) =>
+      crud(model, options, modelOptions, config),
+    list: (model, options, modelOptions) =>
+      list(model, options, modelOptions, config),
+    single: (model, options, modelOptions) =>
+      single(model, options, modelOptions, config),
+    create: (model, options, modelOptions) =>
+      create(model, options, modelOptions, config),
+    update: (model, options, modelOptions) =>
+      update(model, options, modelOptions, config),
+    patch: (model, options, modelOptions) =>
+      patch(model, options, modelOptions, config),
+    destroy: (model, options, modelOptions) =>
+      destroy(model, options, modelOptions, config),
+    search: (model, options, modelOptions) =>
+      search(model, options, modelOptions, config),
+    openapi,
+    mount: openapi.mount,
+    apializeContext,
+    // The resolved defaults, exposed for introspection.
+    defaults: config,
+  };
+}
+
+module.exports = createApialize;

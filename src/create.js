@@ -3,12 +3,13 @@ const {
   OPERATION_TYPES,
 } = require('./operationHandler');
 
-function create(model, options = {}, modelOptions = {}) {
+function create(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const { router, handlers } = createOperationHandler(
     model,
     OPERATION_TYPES.CREATE,
     options,
-    modelOptions
+    modelOptions,
+    instanceConfig
   );
 
   router.post('/', handlers);

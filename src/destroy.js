@@ -3,12 +3,13 @@ const {
   OPERATION_TYPES,
 } = require('./operationHandler');
 
-function destroy(model, options = {}, modelOptions = {}) {
+function destroy(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const { router, handlers } = createOperationHandler(
     model,
     OPERATION_TYPES.DESTROY,
     options,
-    modelOptions
+    modelOptions,
+    instanceConfig
   );
 
   router.delete('/:id', handlers);

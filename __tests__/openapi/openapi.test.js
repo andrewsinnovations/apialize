@@ -99,7 +99,9 @@ describe('openapi generation', () => {
     expect(input.properties.createdAt).toBeUndefined();
     expect(input.properties.updatedAt).toBeUndefined();
     // external_id and name are NOT NULL with no default → required
-    expect(input.required).toEqual(expect.arrayContaining(['external_id', 'name', 'kind']));
+    expect(input.required).toEqual(
+      expect.arrayContaining(['external_id', 'name', 'kind'])
+    );
     // qty has a default and active has a default → not required
     expect(input.required).not.toEqual(expect.arrayContaining(['qty']));
     expect(input.required).not.toEqual(expect.arrayContaining(['active']));
@@ -109,8 +111,14 @@ describe('openapi generation', () => {
     const { Widget } = buildModel({ paranoid: true });
     const spec = openapi({
       routes: [
-        { path: '/widgets', router: list(Widget, { allow_include_deleted: true }) },
-        { path: '/widgets', router: single(Widget, { allow_include_deleted: true }) },
+        {
+          path: '/widgets',
+          router: list(Widget, { allow_include_deleted: true }),
+        },
+        {
+          path: '/widgets',
+          router: single(Widget, { allow_include_deleted: true }),
+        },
         {
           path: '/widgets',
           router: destroy(Widget, { allow_force_destroy: true }),
@@ -160,8 +168,14 @@ describe('openapi generation', () => {
     const { Widget } = buildModel({ paranoid: false });
     const spec = openapi({
       routes: [
-        { path: '/widgets', router: list(Widget, { allow_include_deleted: true }) },
-        { path: '/widgets', router: destroy(Widget, { allow_force_destroy: true }) },
+        {
+          path: '/widgets',
+          router: list(Widget, { allow_include_deleted: true }),
+        },
+        {
+          path: '/widgets',
+          router: destroy(Widget, { allow_force_destroy: true }),
+        },
       ],
     });
 

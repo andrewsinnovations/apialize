@@ -2,7 +2,14 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { _create, _update, _patch, list, _search, _single } = require('../../src');
+const {
+  _create,
+  _update,
+  _patch,
+  list,
+  _search,
+  _single,
+} = require('../../src');
 
 describe('auto_relation_id_mapping feature', () => {
   let sequelize;

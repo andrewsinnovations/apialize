@@ -496,7 +496,7 @@ describe('VRM Multi-Tenant Application', () => {
 
   describe('Multi-Tenant Data Isolation', () => {
     let org1, org2;
-    
+
     let token1;
 
     beforeEach(async () => {
@@ -509,12 +509,7 @@ describe('VRM Multi-Tenant Application', () => {
         'pass123',
         'user@downtown.com'
       );
-      await createUser(
-        org2.id,
-        'elite_user',
-        'pass456',
-        'user@elite.com'
-      );
+      await createUser(org2.id, 'elite_user', 'pass456', 'user@elite.com');
 
       const login1 = await login('downtown_user', 'pass123');
       await login('elite_user', 'pass456');

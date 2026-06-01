@@ -3,12 +3,13 @@ const {
   OPERATION_TYPES,
 } = require('./operationHandler');
 
-function list(model, options = {}, modelOptions = {}) {
+function list(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const { router, handlers } = createOperationHandler(
     model,
     OPERATION_TYPES.LIST,
     options,
-    modelOptions
+    modelOptions,
+    instanceConfig
   );
 
   const filteringMiddleware = function (req, _res, next) {

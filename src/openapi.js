@@ -340,19 +340,19 @@ function errorResponseSchema() {
 
 function commonErrorResponses() {
   return {
-    '400': {
+    400: {
       description: 'Bad Request',
       content: {
         'application/json': { schema: refTo('ApializeError') },
       },
     },
-    '404': {
+    404: {
       description: 'Not Found',
       content: {
         'application/json': { schema: refTo('ApializeError') },
       },
     },
-    '500': {
+    500: {
       description: 'Internal Server Error',
       content: {
         'application/json': { schema: refTo('ApializeError') },
@@ -559,7 +559,7 @@ function descriptorToOperation(descriptor, schemas) {
           ...paranoidParameter(model, config),
         ],
         responses: {
-          '200': {
+          200: {
             description: 'OK',
             content: {
               'application/json': {
@@ -585,7 +585,7 @@ function descriptorToOperation(descriptor, schemas) {
           },
         },
         responses: {
-          '200': {
+          200: {
             description: 'OK',
             content: {
               'application/json': {
@@ -605,9 +605,12 @@ function descriptorToOperation(descriptor, schemas) {
         operationId: `get${resourceName}`,
         tags,
         summary: `Get a single ${resourceName} by id`,
-        parameters: [idParameter(idMapping), ...paranoidParameter(model, config)],
+        parameters: [
+          idParameter(idMapping),
+          ...paranoidParameter(model, config),
+        ],
         responses: {
-          '200': {
+          200: {
             description: 'OK',
             content: {
               'application/json': {
@@ -652,7 +655,7 @@ function descriptorToOperation(descriptor, schemas) {
           content: { 'application/json': { schema: requestSchema } },
         },
         responses: {
-          '201': {
+          201: {
             description: 'Created',
             content: {
               'application/json': { schema: createResponseSchema() },
@@ -690,7 +693,7 @@ function descriptorToOperation(descriptor, schemas) {
           },
         },
         responses: {
-          '200': {
+          200: {
             description: 'OK',
             content: {
               'application/json': {
@@ -723,7 +726,7 @@ function descriptorToOperation(descriptor, schemas) {
         summary: `Delete a ${resourceName}`,
         parameters: params,
         responses: {
-          '200': {
+          200: {
             description: 'OK',
             content: {
               'application/json': { schema: destroyResponseSchema() },
@@ -762,8 +765,7 @@ function endpointPathFor(basePath, operationType, config) {
     case 'create':
       return trimmedBase || '/';
     case 'search': {
-      const searchPath =
-        (config && config.path) || '/search';
+      const searchPath = (config && config.path) || '/search';
       const normalized = searchPath.startsWith('/')
         ? searchPath
         : `/${searchPath}`;
@@ -900,9 +902,7 @@ function recordMount(parent, path, handler) {
   if (!parent || !handler) {
     return;
   }
-  const isApializeRouter = !!(
-    handler.apialize && handler.apialize._descriptor
-  );
+  const isApializeRouter = !!(handler.apialize && handler.apialize._descriptor);
   const looksLikeRouter =
     typeof handler === 'function' &&
     (Array.isArray(handler.stack) || typeof handler.use === 'function');
