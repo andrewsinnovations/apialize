@@ -529,4 +529,161 @@ describe('Documentation: createApialize', () => {
       expect(res.body.success).toBe(false);
     });
   });
+
+  describe('create_apialize.md - Custom response serializer', () => {
+    test('default-block serializer wraps every response', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Item = defineItem();
+      await sequelize.sync({ force: true });
+      await seedItems(Item, 2);
+
+      // const apialize = createApialize({
+      //   default: {
+      //     serialize: (req, context) => ({
+      //       status: 'ok', operation: context.operationType, result: context.payload,
+      //     }),
+      //   },
+      // });
+      const apialize = createApialize({
+        default: {
+          serialize: (req, context) => ({
+            status: 'ok',
+            operation: context.operationType,
+            result: context.payload,
+          }),
+        },
+      });
+
+      const app = express();
+      app.use(express.json());
+      app.use('/items', apialize.list(Item));
+
+      const res = await request(app).get('/items');
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('ok');
+      expect(res.body.operation).toBe('list');
+      expect(res.body.result.data.length).toBe(2);
+    });
+
+    test('per-operation serializer overrides the default block', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Item = defineItem();
+      await sequelize.sync({ force: true });
+      await seedItems(Item, 1);
+
+      // const apialize = createApialize({
+      //   default: { serialize: wrapEnvelope },
+      //   single: { serialize: (req, context) => context.payload.record },
+      // });
+      const apialize = createApialize({
+        default: {
+          serialize: (req, context) => ({ wrapped: context.payload }),
+        },
+        single: { serialize: (req, context) => context.payload.record },
+      });
+
+      const app = express();
+      app.use(express.json());
+      app.use('/items', apialize.single(Item));
+
+      const res = await request(app).get('/items/1');
+      // single returns the bare record, not the wrapped envelope
+      expect(res.body.wrapped).toBeUndefined();
+      expect(res.body).toMatchObject({ id: 1, name: 'Item 1' });
+    });
+
+    test('call-site serializer overrides the instance serializer', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Item = defineItem();
+      await sequelize.sync({ force: true });
+      await seedItems(Item, 1);
+
+      const apialize = createApialize({
+        default: { serialize: () => ({ from: 'instance' }) },
+      });
+
+      const app = express();
+      app.use(express.json());
+      app.use(
+        '/items',
+        apialize.list(Item, { serialize: () => ({ from: 'call-site' }) })
+      );
+
+      const res = await request(app).get('/items');
+      expect(res.body).toEqual({ from: 'call-site' });
+    });
+
+    test('crud serializer applies to all operations, branching on operationType', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Item = defineItem();
+      await sequelize.sync({ force: true });
+      await seedItems(Item, 1);
+
+      const apialize = createApialize({});
+
+      const app = express();
+      app.use(express.json());
+      app.use(
+        '/items',
+        apialize.crud(Item, {
+          serialize: (req, context) => ({
+            op: context.operationType,
+            body: context.payload,
+          }),
+        })
+      );
+
+      const listed = await request(app).get('/items');
+      expect(listed.body.op).toBe('list');
+
+      const created = await request(app).post('/items').send({ name: 'C' });
+      expect(created.status).toBe(201);
+      expect(created.body.op).toBe('create');
+    });
+  });
+
+  describe('create_apialize.md - Per-record serializer', () => {
+    test('serialize_record reshapes records, keeping the envelope', async () => {
+      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      const Cycle = sequelize.define(
+        'Cycle',
+        {
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          name: { type: DataTypes.STRING(100), allowNull: false },
+        },
+        { tableName: 'cycles', timestamps: false }
+      );
+      await sequelize.sync({ force: true });
+      await Cycle.bulkCreate([{ name: 'Q1' }, { name: 'Q2' }]);
+
+      // const serializeCycle = (cycle) => ({ id: cycle.id, name: cycle.name });
+      // const apialize = createApialize({ default: { serialize_record: serializeCycle } });
+      const serializeCycle = (cycle) => ({ id: cycle.id, label: cycle.name });
+      const apialize = createApialize({
+        default: { serialize_record: serializeCycle },
+      });
+
+      const app = express();
+      app.use(express.json());
+      app.use('/cycles', apialize.crud(Cycle));
+
+      // list: per-row, envelope intact
+      const listed = await request(app).get('/cycles');
+      expect(listed.body.success).toBe(true);
+      expect(listed.body.meta).toBeDefined();
+      expect(listed.body.data).toEqual([
+        { id: 1, label: 'Q1' },
+        { id: 2, label: 'Q2' },
+      ]);
+
+      // single: once, envelope intact
+      const got = await request(app).get('/cycles/1');
+      expect(got.body.success).toBe(true);
+      expect(got.body.record).toEqual({ id: 1, label: 'Q1' });
+    });
+  });
 });

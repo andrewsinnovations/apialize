@@ -137,6 +137,79 @@ each `createApialize` call its own `error` function and they will not interfere
 with one another. The only shared global is the built-in pino fallback, which
 is used solely when no `error` function is configured.
 
+## Custom response serializer
+
+Every operation accepts a `serialize` function that replaces the response
+envelope. It receives `(req, context)` — where `context.payload` holds the
+default envelope the endpoint would have returned — and whatever object it
+returns becomes the response body. When omitted, the endpoint returns its
+default envelope unchanged.
+
+```javascript
+const apialize = createApialize({
+  // Wrap every response in a common envelope.
+  default: {
+    serialize: (req, context) => ({
+      status: 'ok',
+      operation: context.operationType,
+      result: context.payload,
+    }),
+  },
+});
+```
+
+`serialize` runs after `post` hooks, so it sees any mutations they made. The
+`context` carries `operationType` (`'list'`, `'single'`, `'create'`, …), which
+is handy when one serializer covers several operations. Like every other
+option, `serialize` can be set in the `default` block, a specific operation
+block, or at the call site, and follows the same precedence:
+
+```javascript
+const apialize = createApialize({
+  default: { serialize: wrapEnvelope },
+  // `single` returns the bare record instead.
+  single: { serialize: (req, context) => context.payload.record },
+});
+
+// This endpoint overrides the instance serializer.
+app.use('/users', apialize.list(User, { serialize: customListEnvelope }));
+```
+
+A `serialize` passed to `crud(Model, { serialize })` applies to all mounted
+operations; branch on `context.operationType` to shape each one.
+
+### Per-record serializer
+
+When you only need to reshape each record — not the envelope — use
+`serialize_record: (record, context) => object`. It is applied **per-row** to
+each item of `data` for list/search and **once** to the `record` for single,
+leaving the standard envelope (`{ success, data, meta }` / `{ success, record }`)
+intact. This lets a single record-shaping function be shared across endpoints:
+
+```javascript
+// One function, reused everywhere.
+const serializeCycle = (cycle) => ({
+  id: cycle.id,
+  name: cycle.name,
+  owner: cycle.owner && { id: cycle.owner.id, name: cycle.owner.name },
+});
+
+const apialize = createApialize({
+  default: { serialize_record: serializeCycle },
+});
+
+app.use('/cycles', apialize.crud(Cycle));
+// GET /cycles      -> { success, meta, data: [serializeCycle(row), ...] }
+// GET /cycles/:id  -> { success, record: serializeCycle(row) }
+```
+
+The record passed in is the fully normalized object (after flattening, aliases,
+and relation-id mapping), so you shape the wire format from the final record.
+`serialize_record` runs before `serialize`, so you can combine them: reshape
+each record, then reshape the envelope. Both can be set in the `default` block,
+a specific operation block, the `crud` options, or at the call site, following
+the standard precedence.
+
 ## OpenAPI
 
 The instance exposes the same `openapi` and `mount` helpers as the top-level

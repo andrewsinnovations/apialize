@@ -53,6 +53,8 @@ export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
   model_options: Record<string, unknown>;
   idMapping: string;
   id_mapping: string;
+  /** The operation that produced this context (e.g. `'list'`, `'create'`). */
+  operationType?: OperationType;
   transaction: unknown;
   preResult: unknown;
   payload: unknown;
@@ -100,6 +102,26 @@ export type ApializeErrorHandler = (
   info: ApializeErrorInfo
 ) => void;
 
+/**
+ * Custom response serializer. Receives the request and the operation context
+ * (with `context.payload` holding the default envelope) and returns the object
+ * that becomes the response body. When omitted, the endpoint's default
+ * envelope is returned unchanged.
+ */
+export type ApializeSerializer<TModel extends ApializeModel = ApializeModel> = (
+  req: Request,
+  context: ApializeContext<TModel>
+) => unknown | Promise<unknown>;
+
+/**
+ * Per-record serializer. Applied to each row of `data` for list/search and to
+ * the `record` for single, replacing each record with the returned object.
+ * The envelope is left intact — use `serialize` to reshape the envelope.
+ */
+export type ApializeRecordSerializer<
+  TModel extends ApializeModel = ApializeModel,
+> = (record: any, context: ApializeContext<TModel>) => unknown | Promise<unknown>;
+
 // ---------------------------------------------------------------------------
 // Per-operation options
 // ---------------------------------------------------------------------------
@@ -114,6 +136,17 @@ export interface ApializeBaseOptions<
    * writes the error to stderr.
    */
   error?: ApializeErrorHandler;
+  /**
+   * Custom response serializer. Receives `(req, context)` and returns the
+   * object used as the response body, replacing the default envelope.
+   */
+  serialize?: ApializeSerializer<TModel>;
+  /**
+   * Per-record serializer applied to each row (list/search) or the record
+   * (single), receiving `(record, context)`. Runs before `serialize` and
+   * leaves the envelope shape intact.
+   */
+  serialize_record?: ApializeRecordSerializer<TModel>;
   /** Pre-hook (or array of hooks) executed inside the transaction. */
   pre?: ApializeHookList<TModel>;
   /** Post-hook (or array of hooks) executed inside the transaction. */
@@ -415,6 +448,9 @@ export function apializeContext(
  */
 export type InstanceOperationConfig = Record<string, unknown> & {
   model_options?: ModelOptions;
+  error?: ApializeErrorHandler;
+  serialize?: ApializeSerializer;
+  serialize_record?: ApializeRecordSerializer;
 };
 
 /**

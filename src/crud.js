@@ -46,12 +46,20 @@ function mountRoute(
   routeMiddleware,
   modelOptions,
   instanceConfig,
-  errorOption
+  errorOption,
+  serializeOption,
+  serializeRecordOption
 ) {
   const combinedMiddleware = collectMiddleware(baseMiddleware, routeMiddleware);
   const routeOptions = { middleware: combinedMiddleware };
   if (typeof errorOption === 'function') {
     routeOptions.error = errorOption;
+  }
+  if (typeof serializeOption === 'function') {
+    routeOptions.serialize = serializeOption;
+  }
+  if (typeof serializeRecordOption === 'function') {
+    routeOptions.serialize_record = serializeRecordOption;
   }
   const routeInstance = routeHandler(
     model,
@@ -82,13 +90,15 @@ function crud(model, options, modelOptions, instanceConfig) {
   const m = modelOptions;
   const c = instanceConfig;
   const e = options.error;
-  mountRoute(router, list, model, middleware, routes.list, m, c, e);
-  mountRoute(router, search, model, middleware, routes.search, m, c, e);
-  mountRoute(router, single, model, middleware, routes.single, m, c, e);
-  mountRoute(router, create, model, middleware, routes.create, m, c, e);
-  mountRoute(router, update, model, middleware, routes.update, m, c, e);
-  mountRoute(router, patch, model, middleware, routes.patch, m, c, e);
-  mountRoute(router, destroy, model, middleware, routes.destroy, m, c, e);
+  const s = options.serialize;
+  const sr = options.serialize_record;
+  mountRoute(router, list, model, middleware, routes.list, m, c, e, s, sr);
+  mountRoute(router, search, model, middleware, routes.search, m, c, e, s, sr);
+  mountRoute(router, single, model, middleware, routes.single, m, c, e, s, sr);
+  mountRoute(router, create, model, middleware, routes.create, m, c, e, s, sr);
+  mountRoute(router, update, model, middleware, routes.update, m, c, e, s, sr);
+  mountRoute(router, patch, model, middleware, routes.patch, m, c, e, s, sr);
+  mountRoute(router, destroy, model, middleware, routes.destroy, m, c, e, s, sr);
 
   return router;
 }

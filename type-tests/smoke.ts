@@ -11,11 +11,16 @@ import {
   destroy,
   search,
   crud,
+  createApialize,
   openapi,
   mount,
   apializeContext,
   ApializeModel,
   ApializeContext,
+  ApializeErrorHandler,
+  ApializeSerializer,
+  ApializeRecordSerializer,
+  CreateApializeConfig,
   ListOptions,
   CreateOptions,
   SearchOptions,
@@ -72,12 +77,31 @@ const createOpts: CreateOptions = {
 
 const searchOpts: SearchOptions = { path: '/query' };
 
+const logError: ApializeErrorHandler = (err, info) => {
+  void err;
+  void info.operation;
+};
+
+const wrapEnvelope: ApializeSerializer = (req, context) => ({
+  method: req.method,
+  operation: context.operationType,
+  result: context.payload,
+});
+
+const serializeRecord: ApializeRecordSerializer = (record, context) => ({
+  id: record.id,
+  op: context.operationType,
+});
+
 const destroyOpts: DestroyOptions = {
   allow_force_destroy: true,
 };
 
-app.use('/items', list(Item, listOpts));
-app.use('/items', single(Item, { id_mapping: 'external_id' }));
+app.use(
+  '/items',
+  list(Item, { ...listOpts, error: logError, serialize_record: serializeRecord })
+);
+app.use('/items', single(Item, { id_mapping: 'external_id', serialize: wrapEnvelope }));
 app.use('/items', create(Item, createOpts));
 app.use('/items', update(Item));
 app.use('/items', patch(Item));
@@ -89,8 +113,24 @@ mount(app, '/auto', list(Item));
 mount(app, '/auto', single(Item));
 openapi.mount(app, '/auto', create(Item));
 
-app.use('/api/items', crud(Item));
+app.use('/api/items', crud(Item, { error: logError, serialize: wrapEnvelope }));
 app.use(apializeContext);
+
+// createApialize: shared instance with application-wide defaults.
+const apializeConfig: CreateApializeConfig = {
+  error: logError,
+  default: { id_mapping: 'uuid', serialize: wrapEnvelope },
+  search: { defaultPageSize: 25, maxPageSize: 200 },
+  list: { serialize_record: serializeRecord },
+  single: { serialize: (req, context) => context.payload },
+};
+const apialize = createApialize(apializeConfig);
+app.use('/shared', apialize.crud(Item));
+app.use('/shared', apialize.list(Item, { error: logError }));
+const sharedSpec: OpenAPIDocument = apialize.openapi.fromApp(app, {
+  info: { title: 'Shared', version: '1.0.0' },
+});
+void sharedSpec.paths;
 
 const spec: OpenAPIDocument = openapi({
   info: { title: 'X', version: '1.0.0' },

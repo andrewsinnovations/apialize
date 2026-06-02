@@ -342,6 +342,14 @@ function validateOperationConfig(config, operationType, model) {
     throw new Error(`[${operationType}] error must be a function`);
   }
 
+  if (config.serialize && typeof config.serialize !== 'function') {
+    throw new Error(`[${operationType}] serialize must be a function`);
+  }
+
+  if (config.serialize_record && typeof config.serialize_record !== 'function') {
+    throw new Error(`[${operationType}] serialize_record must be a function`);
+  }
+
   if (config.id_mapping && typeof config.id_mapping !== 'string') {
     throw new Error(`[${operationType}] id_mapping must be a string`);
   }
@@ -460,7 +468,7 @@ function createOperationHandler(
         ? withHooksOnly
         : withTransactionAndHooks;
 
-      let contextExtras = {};
+      let contextExtras = { operationType };
       if (operationType === OPERATION_TYPES.DESTROY) {
         const {
           extractIdFromRequest,
@@ -470,7 +478,7 @@ function createOperationHandler(
         const id = extractIdFromRequest(req);
         const ownershipWhere = getOwnershipWhere(req);
         const where = buildWhereClause(ownershipWhere, config.id_mapping, id);
-        contextExtras = { id, where };
+        contextExtras = { operationType, id, where };
       }
 
       const payload = await executeWithContext(
@@ -482,6 +490,8 @@ function createOperationHandler(
           modelOptions: effectiveModelOptions,
           idMapping: config.id_mapping,
           contextExtras,
+          serialize: config.serialize,
+          serializeRecord: config.serialize_record,
         },
         async (context) => {
           return await processor(context, config, req, res);

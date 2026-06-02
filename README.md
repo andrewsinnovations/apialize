@@ -228,6 +228,7 @@ For detailed information on advanced features, see the full documentation:
 - **[Hooks & Middleware](./documentation/hooks.md)**: Add custom logic before and after operations
 - **[Filtering](./documentation/filtering.md)**: Complex query filters and operators
 - **[Flattening](./documentation/flattening.md)**: Flatten nested relationships into parent responses
+- **[Custom Serialization of Results](./documentation/serialization.md)**: Reshape each record or replace the whole response envelope
 - **[Field Aliases](./documentation/aliasing.md)**: Map external to internal field names
 - **[Relation ID Mapping](./documentation/relation_id_mapping.md)**: Use custom fields for relationships
 - **[createApialize](./documentation/create_apialize.md)**: Share application-wide default options across a single apialize object
@@ -267,6 +268,7 @@ https://github.com/andrewsinnovations/apialize
 - [hooks.md](./documentation/hooks.md) - Middleware and lifecycle hooks
 - [aliasing.md](./documentation/aliasing.md) - Field name aliasing
 - [flattening.md](./documentation/flattening.md) - Flatten nested relationships
+- [serialization.md](./documentation/serialization.md) - Custom serialization of results
 - [relation_id_mapping.md](./documentation/relation_id_mapping.md) - Custom relationship identifiers
 - [create_apialize.md](./documentation/create_apialize.md) - Application-wide default options via createApialize
 - [model_configuration.md](./documentation/model_configuration.md) - Per-model default configuration

@@ -14,6 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `serialize` option on every operation (and on the `createApialize` config /
+  `crud`) — a function called as `(req, context)` whose return value replaces
+  the response envelope. `context.payload` holds the default envelope the
+  endpoint would have returned, and `context.operationType` identifies the
+  operation. It runs after `post` hooks and follows the standard precedence
+  (instance default < model config < call-site). When omitted, the endpoint's
+  default envelope is returned unchanged. The operation context now also
+  exposes `operationType`.
+- `serialize_record` option — a per-record serializer called as
+  `(record, context)`, applied per-row to `data` for list/search and once to
+  `record` for single, leaving the envelope shape intact. Lets a single
+  record-shaping function be shared across endpoints (e.g. compact chips from
+  deep includes). Runs before `serialize`; supports async; configurable on the
+  operation, `crud`, or `createApialize` with the standard precedence.
 - `error` option on every operation (and on the `createApialize` config) — a
   function called as `(error, info)` whenever an operation throws, where `info`
   carries `{ operation, source, req, res }`. When omitted, apialize logs the

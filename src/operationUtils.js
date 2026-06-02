@@ -789,7 +789,77 @@ function extractConfigParams(config) {
     idMapping: (config && config.idMapping) || 'id',
     useReqOptionsTransaction: !!(config && config.useReqOptionsTransaction),
     contextExtras: (config && config.contextExtras) || null,
+    serialize: (config && config.serialize) || null,
+    serializeRecord: (config && config.serializeRecord) || null,
   };
+}
+
+/**
+ * Applies a per-record serializer to the records in the default envelope:
+ * each row of `data` (list/search) and the `record` (single). Each record is
+ * replaced by `serialize_record(record, context)`. The envelope itself is
+ * left intact — use `serialize` to reshape the envelope.
+ * @param {Object} params - Resolved config params (includes `serializeRecord`)
+ * @param {Object} context - The operation context
+ * @param {*} payload - The default envelope
+ * @returns {Promise<*>} - The payload with its records transformed
+ */
+async function applyRecordSerializer(params, context, payload) {
+  const fn = params.serializeRecord;
+  if (typeof fn !== 'function') {
+    return payload;
+  }
+  if (!payload || typeof payload !== 'object') {
+    return payload;
+  }
+  if (context._responseSent || context._rolledBack) {
+    return payload;
+  }
+  if (params.res && params.res.headersSent) {
+    return payload;
+  }
+
+  // list / search: transform each row.
+  if (Array.isArray(payload.data)) {
+    payload.data = await Promise.all(
+      payload.data.map((row) => fn(row, context))
+    );
+  }
+
+  // single (and any envelope exposing a single `record`).
+  if (payload.record !== undefined && payload.record !== null) {
+    payload.record = await fn(payload.record, context);
+  }
+
+  return payload;
+}
+
+/**
+ * Applies a custom `serialize` function to produce the final response envelope.
+ * The serializer receives `(req, context)` — with `context.payload` holding the
+ * default envelope — and returns the object that becomes the response body.
+ * When no serializer is configured, the default payload is returned unchanged.
+ * @param {Object} params - Resolved config params (includes `serialize`, `req`)
+ * @param {Object} context - The operation context
+ * @param {*} defaultPayload - The default envelope the endpoint would return
+ * @returns {Promise<*>} - The (possibly serialized) response body
+ */
+async function applySerialize(params, context, defaultPayload) {
+  if (typeof params.serialize !== 'function') {
+    return defaultPayload;
+  }
+
+  // Don't serialize when the handler already sent/cancelled the response.
+  if (context._responseSent || context._rolledBack) {
+    return defaultPayload;
+  }
+  if (params.res && params.res.headersSent) {
+    return defaultPayload;
+  }
+
+  // Expose the default envelope to the serializer via context.payload.
+  context.payload = defaultPayload;
+  return await params.serialize(params.req, context);
 }
 
 async function setupTransaction(model, context, useReqOptionsTransaction, req) {
@@ -979,7 +1049,13 @@ async function withTransactionAndHooks(config, run) {
 
     await commitTransaction(context, transaction);
 
-    return determineReturnValue(context, result);
+    const finalPayload = determineReturnValue(context, result);
+    const recordSerialized = await applyRecordSerializer(
+      params,
+      context,
+      finalPayload
+    );
+    return await applySerialize(params, context, recordSerialized);
   } catch (err) {
     await rollbackOnError(transaction);
     throw err;
@@ -1031,8 +1107,13 @@ async function withHooksOnly(config, run) {
     return context._cancelResponse;
   }
 
-  // Return the (possibly mutated) payload
-  return context.payload;
+  // Return the (possibly mutated, possibly serialized) payload
+  const recordSerialized = await applyRecordSerializer(
+    params,
+    context,
+    context.payload
+  );
+  return await applySerialize(params, context, recordSerialized);
 }
 
 /**

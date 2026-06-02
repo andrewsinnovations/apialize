@@ -27,6 +27,7 @@ Apialize provides the following operations for building your API:
 | [Context Helpers](context_helpers.md)               | Helper functions for filtering, scoping, and modifying data in hooks   |
 | [Filtering](filtering.md)                           | Filter operators and syntax for list and search operations             |
 | [Flattening](flattening.md)                         | Flatten nested relationships into parent records                       |
+| [Custom Serialization of Results](serialization.md) | Reshape each record or replace the whole response envelope             |
 | [Hooks](hooks.md)                                   | Pre and post hooks for custom logic during operations                  |
 | [Relation ID Mapping](relation_id_mapping.md)       | Map external IDs for related models in filters and responses           |
 | [Single - Member Routes](single_member_routes.md)   | Custom action routes on single resources                               |
@@ -201,4 +202,6 @@ The following are the default configuration values that apialize uses for each o
 | `pre`                      | `null`  | `null`      | `null` | `null`  | `null` | `null` | `null`  |
 | `related`                  | -       | -           | `[]`   | -       | -      | -      | -       |
 | `relation_id_mapping`      | `null`  | `null`      | `null` | `null`  | `null` | `null` | -       |
+| `serialize`                | `null`  | `null`      | `null` | `null`  | `null` | `null` | `null`  |
+| `serialize_record`         | `null`  | `null`      | `null` | -       | -      | -      | -       |
 | `validate`                 | -       | -           | -      | `true`  | `true` | `true` | -       |
