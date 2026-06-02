@@ -14,7 +14,11 @@ const {
 } = require('./validateAndMapFields');
 
 /**
- * Validates bulk create request
+ * Validates that bulk create is allowed when an array is provided.
+ * @param {Array|Object} rawBody - The request body
+ * @param {boolean} allowBulkCreate - Whether bulk creation is enabled
+ * @param {Object} context - The operation context
+ * @returns {boolean} True if request is valid
  */
 function validateBulkCreateRequest(rawBody, allowBulkCreate, context) {
   const isArrayRequest = Array.isArray(rawBody);
@@ -29,7 +33,10 @@ function validateBulkCreateRequest(rawBody, allowBulkCreate, context) {
 }
 
 /**
- * Extracts IDs from created instances
+ * Extracts IDs from created instances using the configured ID mapping.
+ * @param {Array} createdArray - Array of created model instances
+ * @param {string} idMapping - The property name to extract as ID
+ * @returns {Array} Array of extracted ID values
  */
 function extractIdsFromInstances(createdArray, idMapping) {
   const ids = [];
@@ -44,10 +51,14 @@ function extractIdsFromInstances(createdArray, idMapping) {
   return ids;
 }
 
+/**
+ * Builds options for bulk create operation with sensible defaults.
+ * @param {Object} createOptions - Base create options
+ * @returns {Object} Bulk create options
+ */
 function createBulkOptions(createOptions) {
   const bulkOptions = Object.assign({}, createOptions);
   bulkOptions.returning = true;
-  // Only set validate: true if not already specified in createOptions
   if (typeof bulkOptions.validate === 'undefined') {
     bulkOptions.validate = true;
   }
@@ -56,6 +67,15 @@ function createBulkOptions(createOptions) {
   return bulkOptions;
 }
 
+/**
+ * Handles bulk creation of multiple records.
+ * @param {Object} model - Sequelize model
+ * @param {Array} rawBody - Array of records to create
+ * @param {Object} createOptions - Create options
+ * @param {Object} context - Operation context
+ * @param {string} idMapping - ID field mapping
+ * @returns {Promise<Object>} Payload with success status and IDs
+ */
 function handleBulkCreate(model, rawBody, createOptions, context, idMapping) {
   ensureFn(model, 'bulkCreate');
 
@@ -69,6 +89,15 @@ function handleBulkCreate(model, rawBody, createOptions, context, idMapping) {
   });
 }
 
+/**
+ * Handles single record creation.
+ * @param {Object} model - Sequelize model
+ * @param {Object} req - Express request object
+ * @param {Object} createOptions - Create options
+ * @param {Object} context - Operation context
+ * @param {string} idMapping - ID field mapping
+ * @returns {Promise<Object>} Payload with success status and ID
+ */
 function handleSingleCreate(model, req, createOptions, context, idMapping) {
   const values = getProvidedValues(req);
 
@@ -80,6 +109,13 @@ function handleSingleCreate(model, req, createOptions, context, idMapping) {
   });
 }
 
+/**
+ * Determines what data should be validated based on operation type.
+ * Prefers processed values from middleware when available for single creates.
+ * @param {Array|Object} rawBody - The request body
+ * @param {Object} req - Express request object
+ * @returns {Array|Object} Data to validate
+ */
 function getDataToValidate(rawBody, req) {
   const isBulkOperation = Array.isArray(rawBody);
   if (isBulkOperation) {
@@ -97,6 +133,14 @@ function getDataToValidate(rawBody, req) {
   return rawBody;
 }
 
+/**
+ * Performs validation on data before creation.
+ * @param {Object} model - Sequelize model
+ * @param {Array|Object} rawBody - Data to validate
+ * @param {Object} req - Express request object
+ * @param {Object} context - Operation context
+ * @returns {Promise<Object>} Validation result with isValid flag
+ */
 async function performCreateValidation(model, rawBody, req, context) {
   try {
     const dataToValidate = getDataToValidate(rawBody, req);
@@ -108,6 +152,16 @@ async function performCreateValidation(model, rawBody, req, context) {
   }
 }
 
+/**
+ * Executes the appropriate create operation based on request type.
+ * @param {Object} model - Sequelize model
+ * @param {Object} req - Express request object
+ * @param {Array|Object} rawBody - Data to create
+ * @param {Object} createOptions - Create options
+ * @param {Object} context - Operation context
+ * @param {string} idMapping - ID field mapping
+ * @returns {Promise<Object>} Operation result payload
+ */
 async function executeCreateOperation(
   model,
   req,
@@ -137,6 +191,14 @@ async function executeCreateOperation(
   );
 }
 
+/**
+ * Processes a create request, handling both single and bulk creation.
+ * @param {Object} context - Operation context
+ * @param {Object} config - Configuration for the create operation
+ * @param {Object} req - Express request object
+ * @param {Object} _res - Express response object (unused)
+ * @returns {Promise<Object|undefined>} Operation result payload or undefined if error occurred
+ */
 async function processCreateRequest(context, config, req, _res) {
   const rawBody = extractRequestBody(req);
 
@@ -149,7 +211,6 @@ async function processCreateRequest(context, config, req, _res) {
     return;
   }
 
-  // Validate that all items are plain objects
   if (Array.isArray(rawBody)) {
     for (const item of rawBody) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
@@ -193,7 +254,6 @@ async function processCreateRequest(context, config, req, _res) {
     context.modelOptions
   );
 
-  // Add validate option from config to createOptions
   if (typeof config.validate !== 'undefined') {
     mergedCreateOptions.validate = config.validate;
   }

@@ -1,5 +1,11 @@
+/**
+ * @fileoverview List operation processor for handling list/listAll API requests.
+ * Processes query parameters for pagination, filtering, and ordering.
+ */
+
 const { processSearchRequest } = require('./searchProcessor');
 
+/** @const {Object} Default configuration options for list operations */
 const LIST_DEFAULTS = {
   middleware: [],
   allowFiltering: true,
@@ -22,6 +28,12 @@ const LIST_DEFAULTS = {
   aliases: null,
 };
 
+/**
+ * Extracts a valid page number from the query.
+ * @param {Object} query - The request query object
+ * @param {string} query['api:page'] - The requested page number
+ * @returns {number} A valid page number (minimum 1)
+ */
 function extractValidPage(query) {
   const page = parseInt(query['api:page'], 10);
   if (isNaN(page) || page < 1) {
@@ -30,6 +42,14 @@ function extractValidPage(query) {
   return page;
 }
 
+/**
+ * Calculates the effective page size, preferring model configuration over defaults.
+ * @param {Object} modelCfg - Model-specific configuration
+ * @param {number} [modelCfg.page_size] - Configured page size
+ * @param {Object} listOptions - List operation options
+ * @param {number} listOptions.defaultPageSize - Default page size if not configured
+ * @returns {number} The effective page size to use
+ */
 function calculateEffectivePageSize(modelCfg, listOptions) {
   if (Number.isInteger(modelCfg.page_size) && modelCfg.page_size > 0) {
     return modelCfg.page_size;
@@ -37,6 +57,14 @@ function calculateEffectivePageSize(modelCfg, listOptions) {
   return listOptions.defaultPageSize;
 }
 
+/**
+ * Extracts and validates the page size from the query, respecting maximum limits.
+ * @param {Object} query - The request query object
+ * @param {string} query['api:page_size'] - The requested page size
+ * @param {number} effectivePageSize - The calculated effective page size
+ * @param {number} maxPageSize - The maximum allowed page size
+ * @returns {number} A valid page size (at least 1, capped at maxPageSize if positive)
+ */
 function extractValidPageSize(query, effectivePageSize, maxPageSize) {
   const pageSize = parseInt(query['api:page_size'], 10);
   if (isNaN(pageSize) || pageSize < 1) {
@@ -48,6 +76,13 @@ function extractValidPageSize(query, effectivePageSize, maxPageSize) {
   return pageSize;
 }
 
+/**
+ * Sets up pagination parameters from the request query.
+ * @param {Object} query - The request query object
+ * @param {Object} modelCfg - Model configuration
+ * @param {Object} listOptions - List operation options
+ * @returns {Object} Object containing page and size properties
+ */
 function setupPagingParameters(query, modelCfg, listOptions) {
   const page = extractValidPage(query);
   const effectivePageSize = calculateEffectivePageSize(modelCfg, listOptions);
@@ -63,6 +98,15 @@ function setupPagingParameters(query, modelCfg, listOptions) {
   };
 }
 
+/**
+ * Extracts the raw order by clause from query or model configuration.
+ * @param {Object} query - The request query object
+ * @param {string} query['api:order_by'] - The requested order by clause
+ * @param {Object} modelCfg - Model configuration
+ * @param {string} modelCfg.orderby - Default order by from model config
+ * @param {boolean} allowOrdering - Whether ordering is allowed
+ * @returns {string|undefined} The raw order by clause
+ */
 function extractRawOrderBy(query, modelCfg, allowOrdering) {
   if (allowOrdering) {
     return query['api:order_by'] || modelCfg.orderby;
@@ -70,6 +114,16 @@ function extractRawOrderBy(query, modelCfg, allowOrdering) {
   return modelCfg.orderby;
 }
 
+/**
+ * Extracts and normalizes the global sort direction.
+ * @param {Object} query - The request query object
+ * @param {string} query['api:order_dir'] - The requested order direction
+ * @param {Object} modelCfg - Model configuration
+ * @param {string} modelCfg.orderdir - Default order direction from model config
+ * @param {boolean} allowOrdering - Whether ordering is allowed
+ * @param {string} defaultOrderDir - Fallback default direction
+ * @returns {string} Normalized direction ('ASC' or 'DESC')
+ */
 function extractGlobalDirection(
   query,
   modelCfg,
@@ -90,6 +144,13 @@ function extractGlobalDirection(
   return normalized === 'DESC' ? 'DESC' : 'ASC';
 }
 
+/**
+ * Parses a single order by field, extracting column name and direction.
+ * Supports +/- prefixes for explicit direction override.
+ * @param {string} field - The field specification (may include +/- prefix)
+ * @param {string} globalDir - The global sort direction
+ * @returns {Object|null} Object with order_by and direction, or null if empty
+ */
 function parseOrderByField(field, globalDir) {
   const trimmed = field.toString().trim();
   if (!trimmed) {
@@ -116,6 +177,12 @@ function parseOrderByField(field, globalDir) {
   };
 }
 
+/**
+ * Builds an array of ordering specifications from a comma-separated string.
+ * @param {string} rawOrderBy - Comma-separated list of fields
+ * @param {string} globalDir - The global sort direction
+ * @returns {Array|null} Array of ordering objects, or null if empty
+ */
 function buildOrderingArray(rawOrderBy, globalDir) {
   if (!rawOrderBy) {
     return null;
@@ -138,6 +205,13 @@ function buildOrderingArray(rawOrderBy, globalDir) {
   return null;
 }
 
+/**
+ * Sets up ordering parameters from the request query.
+ * @param {Object} query - The request query object
+ * @param {Object} modelCfg - Model configuration
+ * @param {Object} listOptions - List operation options
+ * @returns {Array} Array of ordering specifications
+ */
 function setupOrderingParameters(query, modelCfg, listOptions) {
   const rawOrderBy = extractRawOrderBy(
     query,
@@ -165,6 +239,11 @@ function setupOrderingParameters(query, modelCfg, listOptions) {
   ];
 }
 
+/**
+ * Processes values for in/not_in operators, splitting comma-separated strings.
+ * @param {*} value - The raw filter value
+ * @returns {string[]} Array of trimmed, non-empty values
+ */
 function processInOperatorValue(value) {
   const stringValue = String(value);
   const splitValues = stringValue.split(',');
@@ -180,6 +259,12 @@ function processInOperatorValue(value) {
   return trimmedValues;
 }
 
+/**
+ * Processes a filter value based on the operator type.
+ * @param {string} operator - The filter operator
+ * @param {*} value - The raw filter value
+ * @returns {string[]|*} Processed value (array for in/not_in, original otherwise)
+ */
 function processFilterValue(operator, value) {
   if (operator === 'in' || operator === 'not_in') {
     return processInOperatorValue(value);
@@ -187,6 +272,12 @@ function processFilterValue(operator, value) {
   return value;
 }
 
+/**
+ * Processes a field:operator style filter key.
+ * @param {string} key - The filter key (e.g., 'name:like')
+ * @param {*} value - The filter value
+ * @param {Object} filtering - The accumulating filter object
+ */
 function processFieldOperatorFilter(key, value, filtering) {
   const lastColonIndex = key.lastIndexOf(':');
   const fieldName = key.slice(0, lastColonIndex);
@@ -200,6 +291,12 @@ function processFieldOperatorFilter(key, value, filtering) {
   filtering[fieldName][operator] = searchValue;
 }
 
+/**
+ * Determines if a query parameter is a valid filter key.
+ * @param {string} key - The query parameter key
+ * @param {*} value - The query parameter value
+ * @returns {boolean} True if this is a valid filter (not api: prefixed, not undefined)
+ */
 function isValidFilterKey(key, value) {
   const isApiKey = key.startsWith('api:');
   const hasUndefinedValue = value === undefined;
@@ -207,6 +304,12 @@ function isValidFilterKey(key, value) {
   return !isApiKey && !hasUndefinedValue;
 }
 
+/**
+ * Extracts filtering parameters from the request query.
+ * @param {Object} query - The request query object
+ * @param {boolean} allowFiltering - Whether filtering is allowed
+ * @returns {Object} Object containing filter criteria
+ */
 function setupFilteringParameters(query, allowFiltering) {
   const filtering = {};
 
@@ -234,6 +337,12 @@ function setupFilteringParameters(query, allowFiltering) {
   return filtering;
 }
 
+/**
+ * Checks if the request is for count-only mode.
+ * @param {Object} query - The request query object
+ * @param {string} query['api:count_only'] - The count only flag
+ * @returns {boolean} True if count_only is enabled
+ */
 function isCountOnly(query) {
   const value = query['api:count_only'];
   if (!value) {
@@ -243,6 +352,13 @@ function isCountOnly(query) {
   return normalized === 'true' || normalized === '1';
 }
 
+/**
+ * Converts list query parameters to a search request body format.
+ * @param {Object} query - The request query object
+ * @param {Object} modelCfg - Model configuration
+ * @param {Object} listOptions - List operation options
+ * @returns {Object} Search body object with filtering, ordering, and paging
+ */
 function convertListQueryToSearchBody(query, modelCfg, listOptions) {
   const searchBody = {
     filtering: {},
@@ -264,6 +380,11 @@ function convertListQueryToSearchBody(query, modelCfg, listOptions) {
   return searchBody;
 }
 
+/**
+ * Merges provided options with default list options.
+ * @param {Object} [options] - User-provided options
+ * @returns {Object} Merged options with defaults applied
+ */
 function extractListOptions(options) {
   const mergedOptions = {};
   const defaultKeys = Object.keys(LIST_DEFAULTS);
@@ -284,10 +405,21 @@ function extractListOptions(options) {
   return mergedOptions;
 }
 
+/**
+ * Extracts the ID mapping configuration from merged options.
+ * @param {Object} mergedOptions - The merged list options
+ * @returns {string} The ID mapping field name
+ */
 function extractIdMapping(mergedOptions) {
   return mergedOptions.id_mapping || 'id';
 }
 
+/**
+ * Creates search options object from merged list options.
+ * @param {Object} mergedOptions - The merged list options
+ * @param {string} idMapping - The ID mapping field name
+ * @returns {Object} Search options for the search processor
+ */
 function createSearchOptions(mergedOptions, idMapping) {
   const searchOptions = {};
 
@@ -311,10 +443,20 @@ function createSearchOptions(mergedOptions, idMapping) {
   return searchOptions;
 }
 
+/**
+ * Checks if a value is an operator object (plain object, not array or null).
+ * @param {*} value - The value to check
+ * @returns {boolean} True if the value is an operator object
+ */
 function isOperatorObject(value) {
   return typeof value === 'object' && !Array.isArray(value) && value !== null;
 }
 
+/**
+ * Converts search body filters back to list format for response metadata.
+ * @param {Object} searchBody - The search request body
+ * @returns {Object} Filters in list format
+ */
 function convertSearchFiltersToListFormat(searchBody) {
   const filters = {};
 
@@ -328,7 +470,6 @@ function convertSearchFiltersToListFormat(searchBody) {
     const value = searchBody.filtering[key];
 
     if (isOperatorObject(value)) {
-      // Keep the nested object structure instead of flattening to "key:operator"
       filters[key] = value;
     } else {
       filters[key] = value;
@@ -338,6 +479,13 @@ function convertSearchFiltersToListFormat(searchBody) {
   return filters;
 }
 
+/**
+ * Adds filter metadata to the response payload if configured.
+ * @param {Object} payload - The response payload
+ * @param {Object} searchBody - The search request body
+ * @param {boolean} metaShowFilters - Whether to show filters in metadata
+ * @param {boolean} allowFiltering - Whether filtering is allowed
+ */
 function addListMetaFilters(
   payload,
   searchBody,
@@ -349,6 +497,16 @@ function addListMetaFilters(
   }
 }
 
+/**
+ * Main entry point for processing list requests.
+ * Converts query parameters to search format and delegates to search processor.
+ * @param {Object} context - The request context
+ * @param {Object} context.model - The model being queried
+ * @param {Object} config - List operation configuration
+ * @param {Object} req - The Express request object
+ * @param {Object} res - The Express response object
+ * @returns {Promise<Object>} The processed list response
+ */
 async function processListRequest(context, config, req, res) {
   const query = req.query || {};
   const modelConfiguration = (context.model && context.model.apialize) || {};

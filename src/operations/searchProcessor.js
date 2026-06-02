@@ -27,6 +27,13 @@ class ValidationError extends Error {
   }
 }
 
+/**
+ * Retrieves the Sequelize Operators object from a model instance.
+ * Falls back to requiring sequelize directly if not found on the model.
+ *
+ * @param {Object} model - The Sequelize model instance
+ * @returns {Object} The Sequelize Operators (Op) object
+ */
 function getSequelizeOp(model) {
   if (model && model.sequelize) {
     if (model.sequelize.constructor && model.sequelize.constructor.Op) {
@@ -44,6 +51,12 @@ function getSequelizeOp(model) {
   }
 }
 
+/**
+ * Gets the database dialect from a Sequelize model.
+ *
+ * @param {Object} model - The Sequelize model instance
+ * @returns {string|null} The dialect string (e.g., 'postgres', 'mysql') or null
+ */
 function getDatabaseDialect(model) {
   if (
     model &&
@@ -55,6 +68,14 @@ function getDatabaseDialect(model) {
   return null;
 }
 
+/**
+ * Returns case-insensitive operators based on the database dialect.
+ * PostgreSQL supports native iLike, other dialects fall back to like with patterns.
+ *
+ * @param {string} dialect - The database dialect
+ * @param {Object} Op - The Sequelize Operators object
+ * @returns {Object} Object containing like and notLike operators
+ */
 function getCaseInsensitiveOperators(dialect, Op) {
   const isPostgres = dialect === 'postgres';
   const caseInsensitiveLike = isPostgres ? Op.iLike || Op.like : Op.like;
@@ -68,6 +89,14 @@ function getCaseInsensitiveOperators(dialect, Op) {
   };
 }
 
+/**
+ * Finds a relation mapping entry that matches the provided model.
+ * Matches are performed by reference, name, or tableName.
+ *
+ * @param {Array} relationIdMapping - Array of relation mapping configurations
+ * @param {Object} foundModel - The Sequelize model to find
+ * @returns {Object|null} The matching relation mapping or null
+ */
 function findRelationMapping(relationIdMapping, foundModel) {
   if (!Array.isArray(relationIdMapping)) {
     return null;
@@ -91,6 +120,13 @@ function findRelationMapping(relationIdMapping, foundModel) {
   });
 }
 
+/**
+ * Builds an aliased path for a column based on resolved alias information.
+ *
+ * @param {Object} resolved - The resolved attribute information containing aliasPath
+ * @param {string} actualColumn - The actual column name
+ * @returns {string} The built alias path
+ */
 function buildAliasPath(resolved, actualColumn) {
   const aliasPrefix = resolved.aliasPath.split('.').slice(0, -1).join('.');
 
@@ -101,6 +137,16 @@ function buildAliasPath(resolved, actualColumn) {
   return actualColumn;
 }
 
+/**
+ * Resolves a column reference that targets an included/related model.
+ * Handles ID field remapping through relationIdMapping.
+ *
+ * @param {Object} model - The base Sequelize model
+ * @param {Array} includes - Array of include configurations
+ * @param {string} key - The column key with dot notation
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @returns {Object} Resolved field context or error object
+ */
 function resolveIncludedModelColumn(model, includes, key, relationIdMapping) {
   const resolved = resolveIncludedAttribute(model, includes, key);
   if (!resolved) {
@@ -141,6 +187,16 @@ function resolveIncludedModelColumn(model, includes, key, relationIdMapping) {
   };
 }
 
+/**
+ * Processes a field that may be part of a flattened configuration.
+ *
+ * @param {string} key - The field key
+ * @param {Object} flattening - Flattening configuration
+ * @param {Object} model - The Sequelize model
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @returns {Object} Flattened field processing result
+ */
 function processFieldForFlattening(
   key,
   flattening,
@@ -180,6 +236,15 @@ function processFieldForFlattening(
   };
 }
 
+/**
+ * Processes a field that references an included model via dot notation.
+ *
+ * @param {string} key - The field key with potential dot notation
+ * @param {Object} model - The Sequelize model
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @returns {Object} Processing result indicating if includes were found
+ */
 function processFieldForIncludes(key, model, includes, relationIdMapping) {
   if (typeof key !== 'string' || !key.includes('.')) {
     return { hasIncludes: false };
@@ -204,6 +269,15 @@ function processFieldForIncludes(key, model, includes, relationIdMapping) {
   };
 }
 
+/**
+ * Finds foreign key relation mapping for a field that represents a BelongsTo association.
+ * Used to handle external ID filtering on foreign key fields.
+ *
+ * @param {string} fieldName - The field/column name
+ * @param {Object} model - The Sequelize model
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @returns {Object|null} Foreign key relation mapping or null
+ */
 function findForeignKeyRelationMapping(fieldName, model, relationIdMapping) {
   if (!Array.isArray(relationIdMapping) || !model || !model.associations) {
     return null;
@@ -233,6 +307,16 @@ function findForeignKeyRelationMapping(fieldName, model, relationIdMapping) {
   return null;
 }
 
+/**
+ * Resolves the full context for a field, checking flattening, includes, and base model.
+ *
+ * @param {string} key - The field key
+ * @param {Object} model - The Sequelize model
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @param {Object} flattening - Flattening configuration
+ * @returns {Object} Resolved field context
+ */
 function resolveFieldContext(
   key,
   model,
@@ -276,6 +360,22 @@ function resolveFieldContext(
   };
 }
 
+/**
+ * Builds a predicate for a field filter, handling operators and foreign key relations.
+ * Validates the field is allowed and resolves aliases to internal column names.
+ *
+ * @param {Object} model - The Sequelize model
+ * @param {string} key - The field key
+ * @param {*} rawVal - The raw filter value
+ * @param {Object} Op - The Sequelize Operators
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @param {Object} flattening - Flattening configuration
+ * @param {Array} allowFilteringOn - Allowed fields for filtering
+ * @param {Array} blockFilteringOn - Blocked fields for filtering
+ * @param {Object} aliases - Field alias mappings
+ * @returns {Object} The built predicate or error object
+ */
 function buildFieldPredicate(
   model,
   key,
@@ -291,7 +391,6 @@ function buildFieldPredicate(
   const dialect = getDatabaseDialect(model);
   const operators = getCaseInsensitiveOperators(dialect, Op);
 
-  // Validate field is in allow list if configured (checking with alias support)
   const fieldCheck = checkFieldAllowed(
     key,
     allowFilteringOn,
@@ -302,7 +401,6 @@ function buildFieldPredicate(
     return { error: fieldCheck.error };
   }
 
-  // Resolve alias to internal column name
   const internalKey = resolveAliasToInternal(key, aliases);
 
   const fkMapping = findForeignKeyRelationMapping(
@@ -412,6 +510,13 @@ function buildFieldPredicate(
   );
 }
 
+/**
+ * Returns a mapping of external filter operators to Sequelize operators.
+ *
+ * @param {Object} Op - The Sequelize Operators
+ * @param {Object} operators - Case-insensitive operators
+ * @returns {Object} Operator mapping from external names to Sequelize symbols
+ */
 function getOperatorMapping(Op, operators) {
   return {
     eq: Op.eq,
@@ -444,10 +549,24 @@ function getOperatorMapping(Op, operators) {
   };
 }
 
+/**
+ * Escapes special LIKE pattern characters in a value.
+ *
+ * @param {*} value - The value to escape
+ * @returns {string} The escaped value
+ */
 function escapeLikeValue(value) {
   return String(value).replace(/[%_\\]/g, '\\$&');
 }
 
+/**
+ * Transforms an external operator value for use in SQL queries.
+ * Handles LIKE patterns and boolean/null transformations.
+ *
+ * @param {string} operatorKey - The operator key
+ * @param {*} value - The raw operator value
+ * @returns {*} The transformed value
+ */
 function transformOperatorValue(operatorKey, value) {
   if (operatorKey === 'contains' || operatorKey === 'not_contains') {
     return `%${escapeLikeValue(value)}%`;
@@ -473,6 +592,20 @@ function transformOperatorValue(operatorKey, value) {
   return value;
 }
 
+/**
+ * Builds a predicate for object-style filter values with operators.
+ * Validates that is_empty/not_empty only apply to string types.
+ *
+ * @param {Object} rawVal - The raw filter value object with operators
+ * @param {string} key - The original field key
+ * @param {string} outKey - The output column key
+ * @param {Object} validateModel - The model to validate against
+ * @param {string} validateColumn - The column to validate
+ * @param {Object} Op - The Sequelize Operators
+ * @param {Object} operators - Case-insensitive operators
+ * @param {Object} attribute - The Sequelize attribute definition
+ * @returns {Object} The built predicate or error object
+ */
 function buildObjectPredicate(
   rawVal,
   key,
@@ -493,7 +626,6 @@ function buildObjectPredicate(
   for (const operatorKey of Object.keys(rawVal)) {
     const value = rawVal[operatorKey];
 
-    // is_empty / not_empty: compound (NULL OR '') predicates, string-only.
     if (operatorKey === 'is_empty' || operatorKey === 'not_empty') {
       if (!isStringType(attribute)) {
         return {
@@ -531,6 +663,13 @@ function buildObjectPredicate(
   return { [outKey]: sequelizeOperators };
 }
 
+/**
+ * Determines if a Sequelize attribute is a string type.
+ * Used to validate operators that only apply to strings.
+ *
+ * @param {Object} attribute - The Sequelize attribute definition
+ * @returns {boolean} True if the attribute is a string type
+ */
 function isStringType(attribute) {
   if (!attribute || !attribute.type || !attribute.type.constructor) {
     return false;
@@ -542,6 +681,19 @@ function isStringType(attribute) {
   return stringTypes.includes(typeName);
 }
 
+/**
+ * Builds an equality predicate for simple (non-object) filter values.
+ * For string fields, uses case-insensitive LIKE matching.
+ *
+ * @param {*} rawVal - The raw filter value
+ * @param {string} key - The original field key
+ * @param {string} outKey - The output column key
+ * @param {Object} validateModel - The model to validate against
+ * @param {string} validateColumn - The column to validate
+ * @param {Object} attribute - The Sequelize attribute definition
+ * @param {Object} operators - Case-insensitive operators
+ * @returns {Object} The built predicate or error object
+ */
 function buildEqualityPredicate(
   rawVal,
   key,
@@ -566,6 +718,12 @@ function buildEqualityPredicate(
   return { [outKey]: rawVal };
 }
 
+/**
+ * Merges source properties into target, handling both string and symbol keys.
+ *
+ * @param {Object} target - The target object to merge into
+ * @param {Object} source - The source object to merge from
+ */
 function mergeObjectProperties(target, source) {
   const stringKeys = Object.keys(source);
   const symbolKeys = Object.getOwnPropertySymbols(source);
@@ -584,6 +742,21 @@ function mergeObjectProperties(target, source) {
   }
 }
 
+/**
+ * Processes AND-combined filters by building predicates for each sub-filter.
+ * Errors from nested calls are propagated to the caller.
+ *
+ * @param {Object} filters - The filters object containing 'and' array
+ * @param {Object} model - The Sequelize model
+ * @param {Object} Op - The Sequelize Operators
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @param {Object} flattening - Flattening configuration
+ * @param {Array} allowFilteringOn - Allowed fields for filtering
+ * @param {Array} blockFilteringOn - Blocked fields for filtering
+ * @param {Object} aliases - Field alias mappings
+ * @returns {Object} The combined WHERE predicate
+ */
 function processAndFilters(
   filters,
   model,
@@ -610,7 +783,6 @@ function processAndFilters(
       aliases
     );
 
-    // Propagate errors from nested calls
     if (subWhere && subWhere.__error) {
       return subWhere;
     }
@@ -628,11 +800,24 @@ function processAndFilters(
     return parts[0];
   }
 
-  // Use Sequelize's Op.and to properly combine all parts
-  // This ensures nested OR conditions are preserved correctly
   return { [Op.and]: parts };
 }
 
+/**
+ * Processes OR-combined filters by building predicates for each sub-filter.
+ * Errors from nested calls are propagated to the caller.
+ *
+ * @param {Object} filters - The filters object containing 'or' array
+ * @param {Object} model - The Sequelize model
+ * @param {Object} Op - The Sequelize Operators
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @param {Object} flattening - Flattening configuration
+ * @param {Array} allowFilteringOn - Allowed fields for filtering
+ * @param {Array} blockFilteringOn - Blocked fields for filtering
+ * @param {Object} aliases - Field alias mappings
+ * @returns {Object} The combined WHERE predicate
+ */
 function processOrFilters(
   filters,
   model,
@@ -659,7 +844,6 @@ function processOrFilters(
       aliases
     );
 
-    // Propagate errors from nested calls
     if (subWhere && subWhere.__error) {
       return subWhere;
     }
@@ -676,6 +860,21 @@ function processOrFilters(
   return { [Op.or]: parts };
 }
 
+/**
+ * Processes implicit AND filters - object keys at the top level that are ANDed together.
+ * Handles field predicates and collects required includes for foreign key relations.
+ *
+ * @param {Object} filters - The filters object
+ * @param {Object} model - The Sequelize model
+ * @param {Object} Op - The Sequelize Operators
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @param {Object} flattening - Flattening configuration
+ * @param {Array} allowFilteringOn - Allowed fields for filtering
+ * @param {Array} blockFilteringOn - Blocked fields for filtering
+ * @param {Object} aliases - Field alias mappings
+ * @returns {Object} The combined WHERE predicate
+ */
 function processImplicitAndFilters(
   filters,
   model,
@@ -759,6 +958,21 @@ function processImplicitAndFilters(
   return result;
 }
 
+/**
+ * Builds the WHERE clause from filter input, handling AND/OR/explicit operators.
+ * Delegates to specialized processor functions based on filter structure.
+ *
+ * @param {Object} model - The Sequelize model
+ * @param {Object} filters - The filter object from the request
+ * @param {Object} Op - The Sequelize Operators
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @param {Object} flattening - Flattening configuration
+ * @param {Array} allowFilteringOn - Allowed fields for filtering
+ * @param {Array} blockFilteringOn - Blocked fields for filtering
+ * @param {Object} aliases - Field alias mappings
+ * @returns {Object} The built WHERE predicate
+ */
 function buildWhere(
   model,
   filters,
@@ -815,6 +1029,12 @@ function buildWhere(
   );
 }
 
+/**
+ * Normalizes ordering input to always return an array of ordering items.
+ *
+ * @param {*} ordering - The ordering input (array, object, or null/undefined)
+ * @returns {Array} Array of ordering items
+ */
 function normalizeOrderingItems(ordering) {
   if (!ordering) {
     return [];
@@ -827,15 +1047,35 @@ function normalizeOrderingItems(ordering) {
   return [ordering];
 }
 
+/**
+ * Extracts the column name from an ordering item.
+ *
+ * @param {Object} item - The ordering item object
+ * @returns {string|undefined} The column name or undefined
+ */
 function extractOrderColumn(item) {
   return item.order_by || item.orderby || item.column || item.field;
 }
 
+/**
+ * Normalizes the order direction to ASC or DESC.
+ *
+ * @param {Object} item - The ordering item object
+ * @param {string} defaultOrderDir - The default direction if not specified
+ * @returns {string} 'ASC' or 'DESC'
+ */
 function normalizeOrderDirection(item, defaultOrderDir) {
   const direction = item.direction || item.dir || defaultOrderDir || 'ASC';
   return String(direction).toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
 }
 
+/**
+ * Resolves a column name to an internal ID mapping if applicable.
+ *
+ * @param {string} column - The column name
+ * @param {string} idMapping - The ID mapping to substitute if column is 'id'
+ * @returns {string} The resolved column name
+ */
 function resolveOrderColumnName(column, idMapping) {
   if (column === 'id' && idMapping) {
     return idMapping;
@@ -843,6 +1083,13 @@ function resolveOrderColumnName(column, idMapping) {
   return column;
 }
 
+/**
+ * Builds the include chain for ordering on related models.
+ *
+ * @param {Object} resolved - The resolved attribute information
+ * @param {Array} parts - The split column path parts
+ * @returns {Array} Include chain for ordering
+ */
 function buildIncludeChain(resolved, parts) {
   if (Array.isArray(resolved.includeChain)) {
     return resolved.includeChain.map((c) => ({ model: c.model, as: c.as }));
@@ -856,6 +1103,16 @@ function buildIncludeChain(resolved, parts) {
   ];
 }
 
+/**
+ * Processes an order column that references an included/related model.
+ * Handles ID field remapping through relationIdMapping.
+ *
+ * @param {Object} model - The base Sequelize model
+ * @param {string} columnName - The column name with dot notation
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @returns {Object} Processing result with includeChain and attribute
+ */
 function processIncludedOrderColumn(
   model,
   columnName,
@@ -884,6 +1141,17 @@ function processIncludedOrderColumn(
   return { includeChain, attribute };
 }
 
+/**
+ * Processes an ordering item that may be a flattened field.
+ *
+ * @param {string} columnName - The column name
+ * @param {Object} flattening - Flattening configuration
+ * @param {Object} model - The Sequelize model
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @param {string} direction - The sort direction
+ * @returns {Object} Processing result
+ */
 function processOrderItemForFlattening(
   columnName,
   flattening,
@@ -921,6 +1189,16 @@ function processOrderItemForFlattening(
   };
 }
 
+/**
+ * Processes an ordering item that references an included model.
+ *
+ * @param {string} columnName - The column name
+ * @param {Object} model - The Sequelize model
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @param {string} direction - The sort direction
+ * @returns {Object} Processing result
+ */
 function processOrderItemForIncludes(
   columnName,
   model,
@@ -948,6 +1226,23 @@ function processOrderItemForIncludes(
   };
 }
 
+/**
+ * Builds the ordering array for Sequelize find options.
+ * Validates fields against allow/block lists and resolves aliases.
+ *
+ * @param {Object} model - The Sequelize model
+ * @param {*} ordering - The ordering configuration
+ * @param {string} defaultOrderBy - Default column to order by
+ * @param {string} defaultOrderDir - Default sort direction
+ * @param {string} idMapping - ID field mapping
+ * @param {Array} includes - Array of include configurations
+ * @param {Array} relationIdMapping - Relation ID mapping configurations
+ * @param {Object} flattening - Flattening configuration
+ * @param {Array} allowOrderingOn - Allowed fields for ordering
+ * @param {Array} blockOrderingOn - Blocked fields for ordering
+ * @param {Object} aliases - Field alias mappings
+ * @returns {Array} Array of Sequelize order clauses
+ */
 function buildOrdering(
   model,
   ordering,
@@ -974,7 +1269,6 @@ function buildOrdering(
       continue;
     }
 
-    // Validate field is in allow list if configured (checking with alias support)
     const fieldCheck = checkFieldAllowed(
       column,
       allowOrderingOn,
@@ -987,7 +1281,6 @@ function buildOrdering(
 
     const direction = normalizeOrderDirection(item, defaultOrderDir);
 
-    // Resolve alias to internal column name
     const resolvedColumn = resolveOrderColumnName(column, idMapping);
     const internalColumn = resolveAliasToInternal(resolvedColumn, aliases);
 
@@ -1037,6 +1330,12 @@ function buildOrdering(
   return orderClauses;
 }
 
+/**
+ * Extracts search parameters from the request body.
+ *
+ * @param {Object} body - The request body
+ * @returns {Object} Object containing filters, ordering, and paging
+ */
 function extractSearchParameters(body) {
   return {
     filters: body.filtering || {},
@@ -1045,6 +1344,15 @@ function extractSearchParameters(body) {
   };
 }
 
+/**
+ * Processes pagination parameters from the request.
+ * Enforces maximum page size limits.
+ *
+ * @param {Object} paging - The paging configuration
+ * @param {number} defaultPageSize - Default page size if not specified
+ * @param {number} maxPageSize - Maximum allowed page size
+ * @returns {Object} Object with page and pageSize
+ */
 function processPaging(paging, defaultPageSize, maxPageSize) {
   let page = parseInt(paging.page, 10);
   if (isNaN(page) || page < 1) {
@@ -1062,6 +1370,13 @@ function processPaging(paging, defaultPageSize, maxPageSize) {
   return { page, pageSize };
 }
 
+/**
+ * Gets includes from the request context, merging with model scope includes.
+ *
+ * @param {Object} req - The Express request object
+ * @param {Object} model - The Sequelize model
+ * @returns {Array} Array of include configurations
+ */
 function getIncludesFromContext(req, model) {
   let includes = req.apialize.options.include || [];
 
@@ -1080,6 +1395,14 @@ function getIncludesFromContext(req, model) {
   return includes;
 }
 
+/**
+ * Logs bad request details in development environment.
+ *
+ * @param {string} message - The warning message
+ * @param {Error} error - The error object
+ * @param {Object} body - The request body
+ * @param {Object} req - The Express request object
+ */
 function logBadRequest(message, error, body, req) {
   if (process.env.NODE_ENV === 'development') {
     console.warn(
@@ -1090,6 +1413,12 @@ function logBadRequest(message, error, body, req) {
   }
 }
 
+/**
+ * Checks if any filters reference included/related model fields.
+ *
+ * @param {Object} filters - The filters object
+ * @returns {boolean} True if included fields are referenced
+ */
 function hasIncludedFieldsInFilters(filters) {
   if (!filters || typeof filters !== 'object') {
     return false;
@@ -1116,6 +1445,12 @@ function hasIncludedFieldsInFilters(filters) {
   return false;
 }
 
+/**
+ * Checks if any ordering items reference included/related model fields.
+ *
+ * @param {*} ordering - The ordering configuration
+ * @returns {boolean} True if included fields are referenced
+ */
 function hasIncludedFieldsInOrdering(ordering) {
   if (!ordering) {
     return false;
@@ -1137,6 +1472,15 @@ function hasIncludedFieldsInOrdering(ordering) {
   return false;
 }
 
+/**
+ * Configures subquery options based on filtering/flattening requirements.
+ * Disables subqueries when ordering/filtering on included fields.
+ *
+ * @param {Object} config - The search configuration
+ * @param {Object} filters - The filters object
+ * @param {*} ordering - The ordering configuration
+ * @param {Object} req - The Express request object
+ */
 function configureSubqueryOptions(config, filters, ordering, req) {
   if (!config.disableSubqueryOnIncludeRequest) {
     return;
@@ -1151,6 +1495,17 @@ function configureSubqueryOptions(config, filters, ordering, req) {
   }
 }
 
+/**
+ * Processes a search request, building query options and executing the search.
+ * Handles filters, ordering, pagination, and result normalization.
+ *
+ * @param {Object} context - The operation context
+ * @param {Object} config - The search configuration
+ * @param {Object} req - The Express request object
+ * @param {Object} _res - The Express response object (unused)
+ * @returns {Object} The search response with results and metadata
+ * @throws {ValidationError} If the request is invalid
+ */
 async function processSearchRequest(context, config, req, _res) {
   const body = (req && req.body) || {};
   const { filters, ordering, paging } = extractSearchParameters(body);

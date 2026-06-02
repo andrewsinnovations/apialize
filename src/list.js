@@ -3,6 +3,14 @@ const {
   OPERATION_TYPES,
 } = require('./operationHandler');
 
+/**
+ * Creates a list endpoint for the given model.
+ * @param {Object} model - The model to list.
+ * @param {Object} [options={}] - Route-specific options.
+ * @param {Object} [modelOptions={}] - Model-level options.
+ * @param {Object} [instanceConfig={}] - Instance-level configuration.
+ * @returns {Object} Express router configured for list operations.
+ */
 function list(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const { router, handlers } = createOperationHandler(
     model,
@@ -13,8 +21,6 @@ function list(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   );
 
   const filteringMiddleware = function (req, _res, next) {
-    // Always disable automatic query filtering for list endpoint
-    // The list processor converts query params to search body and passes to search processor
     req._apializeDisableQueryFilters = true;
     next();
   };

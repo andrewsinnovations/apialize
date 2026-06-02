@@ -12,7 +12,11 @@ const {
 const { prepareWriteRequest } = require('./validateAndMapFields');
 
 /**
- * Gets updatable attributes from model
+ * Returns attributes that can be modified in an update operation.
+ *
+ * @param {Object} model - Sequelize model instance
+ * @param {string} idMapping - Name of the primary key field
+ * @returns {string[]} Array of updatable attribute names
  */
 function getUpdatableAttributes(model, idMapping) {
   const rawAttributes = model.constructor.rawAttributes;
@@ -34,7 +38,13 @@ function getUpdatableAttributes(model, idMapping) {
 }
 
 /**
- * Sets attribute value with defaults
+ * Populates an attribute value, falling back to defaults when no value is provided.
+ * Falls back to null if no default exists.
+ *
+ * @param {Object} nextValues - Target object to populate
+ * @param {string} attributeName - Name of the attribute to set
+ * @param {Object} providedValues - User-provided values from the request
+ * @param {Object} rawAttributes - Model's raw attribute definitions
  */
 function setAttributeValue(
   nextValues,
@@ -61,7 +71,15 @@ function setAttributeValue(
 }
 
 /**
- * Builds next values object
+ * Constructs the complete set of values for the update operation.
+ * Includes all updatable fields plus the primary key.
+ *
+ * @param {string[]} updatableAttributes - List of attributes that can be updated
+ * @param {Object} providedValues - User-provided values from the request
+ * @param {Object} rawAttributes - Model's raw attribute definitions
+ * @param {string} idMapping - Name of the primary key field
+ * @param {*} id - Primary key value
+ * @returns {Object} Complete values object for the update
  */
 function buildNextValues(
   updatableAttributes,
@@ -82,7 +100,13 @@ function buildNextValues(
 }
 
 /**
- * Validates ownership
+ * Verifies that the user owns the record they're attempting to modify.
+ * Supports comparison via string coercion to handle query params (strings) vs instance values (typed),
+ * but rejects nullish values strictly to prevent null == undefined bypasses.
+ *
+ * @param {Object} instance - Sequelize model instance
+ * @param {Object} ownershipWhere - Ownership filter criteria from request
+ * @returns {boolean} True if ownership is valid
  */
 function validateOwnership(instance, ownershipWhere) {
   const hasOwnershipRules =
@@ -96,8 +120,6 @@ function validateOwnership(instance, ownershipWhere) {
     const [key, expectedValue] = ownershipEntries[i];
     const actualValue = instance[key];
 
-    // Compare via string coercion to handle query params (strings) vs instance values (typed),
-    // but reject nullish values strictly to prevent null == undefined bypasses
     if (actualValue == null || expectedValue == null) {
       if (actualValue !== expectedValue) {
         return false;
@@ -115,7 +137,14 @@ function validateOwnership(instance, ownershipWhere) {
 }
 
 /**
- * Finds existing record
+ * Locates the existing record to update, applying ownership filters.
+ *
+ * @param {Object} context - Transaction and hooks context
+ * @param {Object} modelOptions - Sequelize query options
+ * @param {Object} ownershipWhere - Ownership filter criteria from request
+ * @param {string} idMapping - Name of the primary key field
+ * @param {*} id - Primary key value from URL parameters
+ * @returns {Promise<Object|null>} The found instance or null
  */
 function findExistingRecord(
   context,
@@ -135,7 +164,13 @@ function findExistingRecord(
 }
 
 /**
- * Saves updated record
+ * Persists the modified values to the database.
+ *
+ * @param {Object} existingInstance - Sequelize model instance to save
+ * @param {Object} nextValues - Values to update
+ * @param {Object} modelOptions - Sequelize query options
+ * @param {Object} context - Transaction and hooks context
+ * @returns {Promise<Object>} The saved instance
  */
 function saveUpdatedRecord(
   existingInstance,

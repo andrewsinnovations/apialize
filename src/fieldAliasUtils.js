@@ -11,6 +11,12 @@
  * @param {Object} aliases - Map of external names to internal names
  * @returns {string} The internal column name or the original if no alias exists
  */
+/**
+ * Resolves an external field name to its internal database column name
+ * @param {string} externalName - The external field name (e.g., "name")
+ * @param {Object} aliases - Map of external names to internal names
+ * @returns {string} The internal column name or the original if no alias exists
+ */
 const { sanitizeForError } = require('./utils');
 
 function resolveAliasToInternal(externalName, aliases) {
@@ -36,7 +42,7 @@ function resolveAliasToExternal(internalName, aliases) {
     return internalName;
   }
 
-  // Reverse lookup: find external name where internal name matches
+  // Reverse lookup
   const entries = Object.entries(aliases);
   for (let i = 0; i < entries.length; i++) {
     const [externalName, internalColumn] = entries[i];
@@ -134,11 +140,11 @@ function mapArrayFieldsToExternal(dataArray, aliases) {
  * @returns {Object} { allowed: boolean, error: string }
  */
 function checkFieldAllowed(fieldName, allowedFields, blockedFields, aliases) {
-  // Check both external and internal names
+  // Resolve field names in both directions since fieldName could be either
   const internalName = resolveAliasToInternal(fieldName, aliases);
   const externalName = resolveAliasToExternal(fieldName, aliases);
 
-  // Check blocked list first (takes precedence)
+  // Blocked fields take precedence over allowed fields
   if (Array.isArray(blockedFields)) {
     if (
       blockedFields.includes(fieldName) ||
@@ -152,7 +158,7 @@ function checkFieldAllowed(fieldName, allowedFields, blockedFields, aliases) {
     }
   }
 
-  // Check allowed list
+  // All fields are allowed by default unless an allowlist is specified
   if (Array.isArray(allowedFields)) {
     if (
       !allowedFields.includes(fieldName) &&
@@ -181,8 +187,7 @@ function validateFieldListWithAliases(fieldList, aliases) {
     return { valid: true, invalidFields: [] };
   }
 
-  // For now, we accept both external and internal names in allow/block lists
-  // This provides flexibility for users
+  // Accept both external and internal names for configuration flexibility
   return { valid: true, invalidFields: [] };
 }
 

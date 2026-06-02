@@ -33,8 +33,7 @@ function validateFields(data, config, context) {
 
   for (const item of items) {
     if (config.aliases) {
-      const fieldNames = Object.keys(item || {});
-      for (const fieldName of fieldNames) {
+      for (const fieldName of Object.keys(item || {})) {
         const fieldCheck = checkFieldAllowed(
           fieldName,
           config.allowedFields,

@@ -1,5 +1,9 @@
 /**
  * Validates that provided data is not empty
+ *
+ * @param {Object|Array} data - The data to validate
+ * @param {boolean} isPartial - Whether this is a partial update (PATCH), allowing empty objects
+ * @throws {Error} Throws ValidationError with 400 statusCode if data is empty or not an object
  */
 function validateDataNotEmpty(data, isPartial = false) {
   if (!data || typeof data !== 'object') {
@@ -9,7 +13,6 @@ function validateDataNotEmpty(data, isPartial = false) {
     throw error;
   }
 
-  // For partial updates (PATCH), allow empty objects
   if (!isPartial && !Array.isArray(data) && Object.keys(data).length === 0) {
     const error = new Error('Request body cannot be empty');
     error.name = 'ValidationError';
@@ -19,9 +22,12 @@ function validateDataNotEmpty(data, isPartial = false) {
 }
 
 /**
- * Validates data types for INTEGER and DECIMAL fields
- * Note: Enum validation is handled by Sequelize's built-in validators
- * during instance.validate(), so it is not duplicated here.
+ * Validates data types for INTEGER and DECIMAL fields against Sequelize model definition.
+ * Enum validation is intentionally not duplicated here as Sequelize handles it during instance validation.
+ *
+ * @param {Object} model - The Sequelize model with rawAttributes definition
+ * @param {Object|Array} data - The data to validate types for
+ * @throws {Error} Throws ValidationError with 400 statusCode if type mismatch is found
  */
 function validateDataTypes(model, data) {
   if (!model.rawAttributes) {
@@ -51,7 +57,6 @@ function validateDataTypes(model, data) {
         continue;
       }
 
-      // Check INTEGER fields
       if (
         attribute.type &&
         attribute.type.constructor &&
@@ -67,7 +72,6 @@ function validateDataTypes(model, data) {
         }
       }
 
-      // Check DECIMAL/FLOAT fields
       if (
         attribute.type &&
         attribute.type.constructor &&
@@ -94,24 +98,21 @@ function validateDataTypes(model, data) {
  * @param {Object|Array} data - The data to validate
  * @param {Object} options - Validation options
  * @param {boolean} options.isPartial - Whether to do partial validation (for PATCH operations)
- * @returns {Promise} - Resolves if validation passes, rejects with validation errors if not
+ * @returns {Promise<void>} - Resolves if validation passes, rejects with validation errors if not
+ * @throws {Error} Throws ValidationError with 400 statusCode and details array on validation failure
  */
 async function validateData(model, data, options = {}) {
   const { isPartial = false } = options;
 
   try {
-    // Check that data is not empty (allow empty for partial updates)
     validateDataNotEmpty(data, isPartial);
 
-    // Validate data types (INTEGER, DECIMAL, FLOAT)
     validateDataTypes(model, data);
 
-    // Handle bulk operations (arrays)
     if (Array.isArray(data)) {
       for (let i = 0; i < data.length; i++) {
         const item = data[i];
         if (item && typeof item === 'object') {
-          // Create a temporary instance for validation without saving
           const instance = model.build(item);
           await instance.validate();
         }
@@ -121,27 +122,21 @@ async function validateData(model, data, options = {}) {
       typeof data === 'object' &&
       Object.keys(data).length > 0
     ) {
-      // Handle single object validation
       if (isPartial) {
-        // For PATCH, validate only the fields being provided
         const fieldsToValidate = Object.keys(data);
         const instance = model.build(data);
 
-        // Validate only the specified fields
         await instance.validate({ fields: fieldsToValidate });
       } else {
-        // For other operations, validate the entire object
         const instance = model.build(data);
         await instance.validate();
       }
     }
   } catch (error) {
-    // If it's already a validation error we threw, re-throw it
     if (error.name === 'ValidationError') {
       throw error;
     }
 
-    // Handle Sequelize validation errors
     if (error.name === 'SequelizeValidationError') {
       const validationErrors = error.errors.map((err) => ({
         field: err.path,
@@ -155,7 +150,6 @@ async function validateData(model, data, options = {}) {
       throw validationError;
     }
 
-    // Handle other Sequelize errors that might occur during validation
     if (error.name && error.name.startsWith('Sequelize')) {
       const validationError = new Error(error.message || 'Validation error');
       validationError.name = 'ValidationError';
@@ -163,7 +157,6 @@ async function validateData(model, data, options = {}) {
       throw validationError;
     }
 
-    // For any other unexpected errors, re-throw them
     throw error;
   }
 }

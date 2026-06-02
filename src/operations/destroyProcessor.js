@@ -10,6 +10,15 @@ const {
   notFoundWithRollback,
 } = require('../operationUtils');
 
+/**
+ * Builds the options object for the destroy operation.
+ *
+ * @param {Object} modelOptions - Base model options
+ * @param {Object} where - Where clause for the destroy
+ * @param {Object} transaction - Sequelize transaction object
+ * @param {boolean} force - Whether to force destroy (for paranoid models)
+ * @returns {Object} The destroy options with transaction
+ */
 function buildDestroyOptions(modelOptions, where, transaction, force) {
   const txModelOptions = Object.assign({}, modelOptions);
   txModelOptions.where = where;
@@ -20,6 +29,14 @@ function buildDestroyOptions(modelOptions, where, transaction, force) {
   return optionsWithTransaction(txModelOptions, transaction);
 }
 
+/**
+ * Handles the result of the destroy operation.
+ *
+ * @param {number} affected - Number of affected rows
+ * @param {*} id - The ID of the destroyed record
+ * @param {Object} context - The operation context
+ * @returns {Object} The payload with success status and ID, or not found result
+ */
 function handleDestroyResult(affected, id, context) {
   const recordWasDestroyed = affected > 0;
   if (!recordWasDestroyed) {
@@ -30,6 +47,18 @@ function handleDestroyResult(affected, id, context) {
   return context.payload;
 }
 
+/**
+ * Executes the destroy operation on the model.
+ *
+ * @param {Object} model - Sequelize model instance
+ * @param {*} id - The ID to destroy
+ * @param {Object} idMapping - ID mapping configuration
+ * @param {Object} ownershipWhere - Ownership-based where clause
+ * @param {Object} modelOptions - Base model options
+ * @param {Object} context - The operation context
+ * @param {boolean} force - Whether to force destroy
+ * @returns {Promise<Object>} The result of the destroy operation
+ */
 function executeDestroy(
   model,
   id,
@@ -41,7 +70,6 @@ function executeDestroy(
 ) {
   const where = buildWhereClause(ownershipWhere, idMapping, id);
 
-  // Populate context with id and where for use in hooks
   context.id = id;
   context.where = where;
 
@@ -57,12 +85,19 @@ function executeDestroy(
   });
 }
 
+/**
+ * Processes a destroy request by extracting parameters and executing the destroy.
+ *
+ * @param {Object} context - The operation context
+ * @param {Object} config - Operation configuration
+ * @param {Object} req - Express request object
+ * @param {Object} _res - Express response object (unused)
+ * @returns {Promise<Object>} The result of the destroy operation
+ */
 async function processDestroyRequest(context, config, req, _res) {
   const id = extractIdFromRequest(req);
   const ownershipWhere = getOwnershipWhere(req);
 
-  // Populate context with id and where BEFORE calling executeDestroy
-  // This ensures pre hooks have access to these values
   context.id = id;
   const where = buildWhereClause(ownershipWhere, config.id_mapping, id);
   context.where = where;

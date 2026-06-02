@@ -8,6 +8,11 @@ const destroy = require('./destroy');
 const search = require('./search');
 const { mount } = require('./openapi');
 
+/**
+ * Extracts middleware array from options, defaulting to empty array.
+ * @param {Object} options - Configuration options
+ * @returns {Array} - Middleware array
+ */
 function extractMiddleware(options) {
   if (options && Array.isArray(options.middleware)) {
     return options.middleware;
@@ -15,6 +20,11 @@ function extractMiddleware(options) {
   return [];
 }
 
+/**
+ * Extracts custom routes configuration from options.
+ * @param {Object} options - Configuration options
+ * @returns {Object} - Routes configuration object
+ */
 function extractRoutes(options) {
   if (options && options.routes && typeof options.routes === 'object') {
     return options.routes;
@@ -22,6 +32,12 @@ function extractRoutes(options) {
   return {};
 }
 
+/**
+ * Combines base middleware with route-specific middleware.
+ * @param {Array} baseMiddleware - Global middleware for all routes
+ * @param {Array} routeMiddleware - Route-specific middleware
+ * @returns {Array} - Combined middleware array
+ */
 function collectMiddleware(baseMiddleware, routeMiddleware) {
   const collected = [];
 
@@ -38,6 +54,20 @@ function collectMiddleware(baseMiddleware, routeMiddleware) {
   return collected;
 }
 
+/**
+ * Mounts a single CRUD route handler onto the router.
+ * @param {Object} router - Express router instance
+ * @param {Function} routeHandler - Handler function for the route (list, single, create, etc.)
+ * @param {Object} model - Data model
+ * @param {Array} baseMiddleware - Global middleware array
+ * @param {Array} routeMiddleware - Route-specific middleware
+ * @param {Object} modelOptions - Model-specific options
+ * @param {Object} instanceConfig - Instance configuration
+ * @param {Function} errorOption - Error handler function
+ * @param {Function} serializeOption - Serialization function for responses
+ * @param {Function} serializeRecordOption - Record-specific serialization function
+ * @param {Function} authorizeOption - Authorization middleware function
+ */
 function mountRoute(
   router,
   routeHandler,
@@ -71,11 +101,17 @@ function mountRoute(
     modelOptions,
     instanceConfig
   );
-  // Use mount() so the sub-router is recorded for openapi.fromApp discovery
-  // — behavior is identical to router.use(routeInstance) for HTTP routing.
   mount(router, routeInstance);
 }
 
+/**
+ * Creates a CRUD router with all standard REST endpoints.
+ * @param {Object} model - Data model for CRUD operations
+ * @param {Object} options - Route options including middleware, error handlers, serializers
+ * @param {Object} modelOptions - Model-specific configuration
+ * @param {Object} instanceConfig - Instance-wide configuration
+ * @returns {Object} - Configured Express router with CRUD routes
+ */
 function crud(model, options, modelOptions, instanceConfig) {
   if (!options) {
     options = {};

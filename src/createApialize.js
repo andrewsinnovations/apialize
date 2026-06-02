@@ -9,8 +9,6 @@ const search = require('./search');
 const openapi = require('./openapi');
 const { apializeContext } = require('./utils');
 
-// Top-level keys allowed in a createApialize() configuration. `default` applies
-// to every operation; the rest scope to a single operation.
 const VALID_CONFIG_KEYS = [
   'default',
   'list',
@@ -22,6 +20,11 @@ const VALID_CONFIG_KEYS = [
   'destroy',
 ];
 
+/**
+ * Validates the createApialize configuration object.
+ * @param {Object} config - The configuration object to validate
+ * @throws {Error} When config is not an object or contains invalid keys
+ */
 function validateInstanceConfig(config) {
   const isObject =
     config && typeof config === 'object' && !Array.isArray(config);
@@ -36,7 +39,6 @@ function validateInstanceConfig(config) {
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
 
-    // `error` is a top-level convenience shortcut for `default.error`.
     if (key === 'error') {
       if (typeof config.error !== 'function') {
         throw new Error('createApialize(config): error must be a function');
@@ -63,10 +65,11 @@ function validateInstanceConfig(config) {
 }
 
 /**
- * Folds a top-level `error` shortcut into the `default` block so it applies to
- * every operation. An `error` set directly on `default` takes precedence.
+ * Normalizes the configuration by folding a top-level `error` into the `default`
+ * block so it applies to every operation. An `error` set directly on `default`
+ * takes precedence.
  * @param {Object} config - The validated config
- * @returns {Object} - Normalized config without a top-level `error`
+ * @returns {Object} Normalized config without a top-level `error`
  */
 function normalizeInstanceConfig(config) {
   if (typeof config.error !== 'function') {
@@ -90,16 +93,15 @@ function normalizeInstanceConfig(config) {
  *
  *   built-in defaults < instance defaults < model apialize config < call-site options
  *
- * Example:
- *
+ * @example
  *   const apialize = createApialize({
  *     default: { id_mapping: 'uuid' },
  *     search: { defaultPageSize: 25, maxPageSize: 200 },
  *   });
  *   app.use('/users', apialize.crud(User));
  *
- * @param {Object} config - Instance-level defaults
- * @returns {Object} - An apialize-like object bound to the defaults
+ * @param {Object} [rawConfig={}] - Instance-level defaults
+ * @returns {Object} An apialize-like object bound to the defaults
  */
 function createApialize(rawConfig = {}) {
   validateInstanceConfig(rawConfig);
@@ -125,7 +127,6 @@ function createApialize(rawConfig = {}) {
     openapi,
     mount: openapi.mount,
     apializeContext,
-    // The resolved defaults, exposed for introspection.
     defaults: config,
   };
 }

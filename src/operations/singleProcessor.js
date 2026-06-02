@@ -16,7 +16,10 @@ const {
 const { mapFieldsToExternal } = require('../fieldAliasUtils');
 
 /**
- * Converts record to plain object
+ * Converts a record to a plain JavaScript object.
+ *
+ * @param {Object} recordPayload - The record to convert.
+ * @returns {Object} Plain object representation of the record.
  */
 function convertToPlainObject(recordPayload) {
   const isObject = recordPayload && typeof recordPayload === 'object';
@@ -33,7 +36,14 @@ function convertToPlainObject(recordPayload) {
 }
 
 /**
- * Builds query options for single record lookup
+ * Builds query options for single record lookup.
+ *
+ * @param {Object} req - Express request object.
+ * @param {Object} modelOptions - Model-specific options.
+ * @param {Object} ownershipWhere - Ownership filtering criteria.
+ * @param {Object} idMapping - ID field mapping configuration.
+ * @param {string|number} paramValue - ID parameter from request.
+ * @returns {Object} Complete query options for Sequelize findOne.
  */
 function buildQueryOptions(
   req,
@@ -61,7 +71,10 @@ function buildQueryOptions(
 }
 
 /**
- * Gets ownership where clause from request
+ * Gets ownership filtering criteria from the request.
+ *
+ * @param {Object} req - Express request object.
+ * @returns {Object} Ownership where clause, or empty object if none.
  */
 function getOwnershipWhere(req) {
   const hasApializeOptions =
@@ -75,10 +88,14 @@ function getOwnershipWhere(req) {
 }
 
 /**
- * Gets includes from request context, model options, and model scope
+ * Gets includes from request context, model options, and model scope.
+ *
+ * @param {Object} req - Express request object.
+ * @param {Object} model - Sequelize model.
+ * @param {Object} modelOptions - Model-specific options.
+ * @returns {Array} Combined include array from all sources.
  */
 function getIncludesFromContext(req, model, modelOptions) {
-  // Ensure req.apialize and req.apialize.options exist
   if (!req.apialize) {
     req.apialize = {};
   }
@@ -88,7 +105,6 @@ function getIncludesFromContext(req, model, modelOptions) {
 
   let includes = req.apialize.options.include || [];
 
-  // Add includes from modelOptions
   if (modelOptions && modelOptions.include) {
     const modelOptionsIncludes = Array.isArray(modelOptions.include)
       ? modelOptions.include
@@ -101,7 +117,6 @@ function getIncludesFromContext(req, model, modelOptions) {
     }
   }
 
-  // Add includes from model scope
   if (model && model._scope && model._scope.include) {
     const scopeIncludes = Array.isArray(model._scope.include)
       ? model._scope.include
@@ -118,18 +133,19 @@ function getIncludesFromContext(req, model, modelOptions) {
 }
 
 /**
- * Main single request processor
- * @param {Object} context - Transaction and hooks context
- * @param {Object} config - Operation configuration
- * @param {Object} req - Express request
- * @param {Object} res - Express response
- * @returns {Object} Response payload
+ * Main single request processor.
+ *
+ * @param {Object} context - Transaction and hooks context.
+ * @param {Object} config - Operation configuration.
+ * @param {Object} req - Express request.
+ * @param {Object} _res - Express response (unused).
+ * @returns {Object} Response payload with the retrieved record.
+ * @throws {Error} ValidationError if flattening config is invalid.
  */
 async function processSingleRequest(context, config, req, _res) {
   const paramValue = req.params[config.param_name];
   const ownershipWhere = getOwnershipWhere(req);
 
-  // Validate and auto-create includes from flattening config if needed
   if (config.flattening) {
     const includes = getIncludesFromContext(
       req,
@@ -149,7 +165,6 @@ async function processSingleRequest(context, config, req, _res) {
       throw error;
     }
 
-    // If include was auto-created, update the request options
     if (validation.autoCreated) {
       req.apialize.options.include = includes;
     }
@@ -182,14 +197,12 @@ async function processSingleRequest(context, config, req, _res) {
   let recordPayload = convertToPlainObject(result);
   recordPayload = normalizeId(recordPayload, config.id_mapping);
 
-  // Get includes for nested model normalization
   const includes = getIncludesFromContext(
     req,
     context.model,
     context.modelOptions
   );
 
-  // Apply relation_id_mapping if configured
   if (config.relation_id_mapping) {
     const normalizedRows = await normalizeRowsWithForeignKeys(
       [recordPayload],
@@ -200,7 +213,6 @@ async function processSingleRequest(context, config, req, _res) {
     );
     recordPayload = normalizedRows[0];
   } else if (includes && includes.length > 0) {
-    // Even without relation_id_mapping, normalize nested models using their own configs
     const normalizedRows = await normalizeRowsWithForeignKeys(
       [recordPayload],
       config.id_mapping,
@@ -211,7 +223,6 @@ async function processSingleRequest(context, config, req, _res) {
     recordPayload = normalizedRows[0];
   }
 
-  // Apply flattening if configured
   if (config.flattening) {
     const flattenedArray = flattenResponseData(
       [recordPayload],
@@ -220,7 +231,6 @@ async function processSingleRequest(context, config, req, _res) {
     recordPayload = flattenedArray[0];
   }
 
-  // Apply field aliases if configured (transform internal to external names)
   if (config.aliases) {
     recordPayload = mapFieldsToExternal(recordPayload, config.aliases);
   }

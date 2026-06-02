@@ -14,6 +14,12 @@ const {
 } = require('../operationUtils');
 const { prepareWriteRequest } = require('./validateAndMapFields');
 
+/**
+ * Removes the ID mapping field from the provided values object.
+ * @param {Object} provided - The provided values object
+ * @param {string} idMapping - The ID field name
+ * @returns {void}
+ */
 function removeIdMappingFromProvided(provided, idMapping) {
   const hasIdMappingProperty = Object.prototype.hasOwnProperty.call(
     provided,
@@ -24,6 +30,13 @@ function removeIdMappingFromProvided(provided, idMapping) {
   }
 }
 
+/**
+ * Determines if a field is updatable based on model attributes.
+ * @param {string} key - The field name
+ * @param {Object} rawAttributes - The model's raw attributes
+ * @param {string} idMapping - The ID field name
+ * @returns {boolean} True if the field can be updated
+ */
 function isFieldUpdatable(key, rawAttributes, idMapping) {
   const hasAttribute = Object.prototype.hasOwnProperty.call(rawAttributes, key);
   const isIdMappingField = key === idMapping;
@@ -35,6 +48,13 @@ function isFieldUpdatable(key, rawAttributes, idMapping) {
   return canUpdate;
 }
 
+/**
+ * Extracts the list of keys that can be updated from the provided values.
+ * @param {Object} provided - The provided values object
+ * @param {Object} rawAttributes - The model's raw attributes
+ * @param {string} idMapping - The ID field name
+ * @returns {string[]} Array of updatable field names
+ */
 function getUpdatableKeys(provided, rawAttributes, idMapping) {
   const updatableKeys = [];
   const providedKeys = Object.keys(provided);
@@ -51,6 +71,14 @@ function getUpdatableKeys(provided, rawAttributes, idMapping) {
   return updatableKeys;
 }
 
+/**
+ * Creates find options for checking record existence.
+ * @param {Object} modelOptions - Base model query options
+ * @param {string} idMapping - The ID field name
+ * @param {*} id - The record ID
+ * @param {*} transaction - The database transaction
+ * @returns {Object} Configured find options
+ */
 function createFindOptions(modelOptions, idMapping, id, transaction) {
   const findOptions = Object.assign({}, modelOptions);
   findOptions.where = {};
@@ -60,6 +88,16 @@ function createFindOptions(modelOptions, idMapping, id, transaction) {
   return optionsWithTransaction(findOptions, transaction);
 }
 
+/**
+ * Handles the case where no fields are updatable.
+ * Verifies record existence and returns appropriate response.
+ * @param {Object} model - Sequelize model
+ * @param {Object} modelOptions - Model query options
+ * @param {string} idMapping - The ID field name
+ * @param {*} id - The record ID
+ * @param {Object} context - Request context with transaction and response
+ * @returns {Promise<void>}
+ */
 async function handleNoUpdatableKeys(
   model,
   modelOptions,
@@ -83,6 +121,16 @@ async function handleNoUpdatableKeys(
   context.payload = { success: true, id: id };
 }
 
+/**
+ * Creates options for the update operation.
+ * @param {Object} modelOptions - Base model query options
+ * @param {Object} ownershipWhere - Ownership filter criteria
+ * @param {string} idMapping - The ID field name
+ * @param {*} id - The record ID
+ * @param {string[]} updatableKeys - Keys that can be updated
+ * @param {*} transaction - The database transaction
+ * @returns {Object} Configured update options
+ */
 function createUpdateOptions(
   modelOptions,
   ownershipWhere,
@@ -99,6 +147,18 @@ function createUpdateOptions(
   return optionsWithTransaction(updateOptions, transaction);
 }
 
+/**
+ * Performs the update operation with the provided updatable keys.
+ * @param {Object} model - Sequelize model
+ * @param {Object} provided - Values to update
+ * @param {Object} modelOptions - Model query options
+ * @param {Object} ownershipWhere - Ownership filter criteria
+ * @param {string} idMapping - The ID field name
+ * @param {*} id - The record ID
+ * @param {string[]} updatableKeys - Keys that can be updated
+ * @param {Object} context - Request context with transaction
+ * @returns {Promise<number>} Number of affected records
+ */
 async function handleUpdatableKeys(
   model,
   provided,
@@ -123,6 +183,14 @@ async function handleUpdatableKeys(
   return affected;
 }
 
+/**
+ * Validates patch data when validation is enabled.
+ * @param {Object} model - Sequelize model
+ * @param {Object} provided - Values to validate
+ * @param {boolean} validate - Whether validation is enabled
+ * @param {Object} res - Express response object
+ * @returns {Promise<boolean|undefined>} True if valid, otherwise handles error
+ */
 async function validatePatchData(model, provided, validate, res) {
   const shouldValidate = validate;
   if (!shouldValidate) {
@@ -137,6 +205,15 @@ async function validatePatchData(model, provided, validate, res) {
   }
 }
 
+/**
+ * Main entry point for processing PATCH requests.
+ * Handles validation, filtering updatable fields, and executing the update.
+ * @param {Object} context - Request context containing model and transaction
+ * @param {Object} config - Operation configuration
+ * @param {Object} req - Express request object
+ * @param {Object} _res - Express response object
+ * @returns {Promise<Object|undefined>} Response payload or undefined on error
+ */
 async function processPatchRequest(context, config, req, _res) {
   const id = extractIdFromRequest(req);
   const requestBody = req.body || {};
