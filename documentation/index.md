@@ -28,6 +28,7 @@ Apialize provides the following operations for building your API:
 | [Filtering](filtering.md)                           | Filter operators and syntax for list and search operations             |
 | [Flattening](flattening.md)                         | Flatten nested relationships into parent records                       |
 | [Custom Serialization of Results](serialization.md) | Reshape each record or replace the whole response envelope             |
+| [Authorization](authorization.md)                   | Gate access to each call with an `authorize` function                  |
 | [Hooks](hooks.md)                                   | Pre and post hooks for custom logic during operations                  |
 | [Relation ID Mapping](relation_id_mapping.md)       | Map external IDs for related models in filters and responses           |
 | [Single - Member Routes](single_member_routes.md)   | Custom action routes on single resources                               |
@@ -181,6 +182,7 @@ The following are the default configuration values that apialize uses for each o
 | `allow_ordering`           | `true`  | -           | -      | -       | -      | -      | -       |
 | `allow_ordering_on`        | `null`  | `null`      | -      | -       | -      | -      | -       |
 | `allowed_fields`           | -       | -           | -      | `null`  | `null` | `null` | -       |
+| `authorize`                | `null`  | `null`      | `null` | `null`  | `null` | `null` | `null`  |
 | `auto_relation_id_mapping` | `true`  | `true`      | `true` | `true`  | `true` | `true` | -       |
 | `block_filtering_on`       | `null`  | `null`      | -      | -       | -      | -      | -       |
 | `block_ordering_on`        | `null`  | `null`      | -      | -       | -      | -      | -       |

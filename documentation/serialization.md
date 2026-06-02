@@ -17,12 +17,12 @@ defaults < model `apialize` config < call-site options). They compose:
 
 Without any serializer, the endpoints return:
 
-| Operation       | Envelope                          |
-| --------------- | --------------------------------- |
-| `list`/`search` | `{ success, meta, data: [ ... ] }` |
-| `single`        | `{ success, record: { ... } }`     |
-| `create`        | `{ success, id }`                  |
-| `update`/`patch`/`destroy` | `{ success, ... }`      |
+| Operation                  | Envelope                           |
+| -------------------------- | ---------------------------------- |
+| `list`/`search`            | `{ success, meta, data: [ ... ] }` |
+| `single`                   | `{ success, record: { ... } }`     |
+| `create`                   | `{ success, id }`                  |
+| `update`/`patch`/`destroy` | `{ success, ... }`                 |
 
 ```javascript
 const express = require('express');
@@ -62,8 +62,10 @@ app.use('/products', apialize.crud(Product));
 ```
 
 The second argument is the operation `context`, which exposes `operationType`
-(`'list'`, `'single'`, …), the default envelope at `payload`, and the request
-at `req`:
+(`'list'`, `'single'`, …), the default envelope at `payload`, the request at
+`req`, the current model at `model`, and every Sequelize model at `models`.
+Because the serializers may be `async`, you can run a query inside one (e.g.
+`await context.models.Account.findByPk(record.account_id)`) to enrich a record:
 
 ```javascript
 app.use(

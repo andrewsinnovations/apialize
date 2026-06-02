@@ -346,8 +346,15 @@ function validateOperationConfig(config, operationType, model) {
     throw new Error(`[${operationType}] serialize must be a function`);
   }
 
-  if (config.serialize_record && typeof config.serialize_record !== 'function') {
+  if (
+    config.serialize_record &&
+    typeof config.serialize_record !== 'function'
+  ) {
     throw new Error(`[${operationType}] serialize_record must be a function`);
+  }
+
+  if (config.authorize && typeof config.authorize !== 'function') {
+    throw new Error(`[${operationType}] authorize must be a function`);
   }
 
   if (config.id_mapping && typeof config.id_mapping !== 'string') {
@@ -492,6 +499,7 @@ function createOperationHandler(
           contextExtras,
           serialize: config.serialize,
           serializeRecord: config.serialize_record,
+          authorize: config.authorize,
         },
         async (context) => {
           return await processor(context, config, req, res);
@@ -501,10 +509,20 @@ function createOperationHandler(
       if (!res.headersSent) {
         if (payload) {
           const isCancelled = payload._apializeCancelled === true;
+          const isForbidden = payload._apializeForbidden === true;
 
           let statusCode = 200;
-          if (!isCancelled && operationType === OPERATION_TYPES.CREATE) {
+          if (
+            !isCancelled &&
+            !isForbidden &&
+            operationType === OPERATION_TYPES.CREATE
+          ) {
             statusCode = 201;
+          }
+
+          if (isForbidden) {
+            delete payload._apializeForbidden;
+            statusCode = 403;
           }
 
           if (isCancelled) {
@@ -522,11 +540,15 @@ function createOperationHandler(
         }
       }
     } catch (error) {
-      resolveErrorLogger(config.error)(error, {
-        operation: operationType,
-        req,
-        res,
-      });
+      try {
+        await resolveErrorLogger(config.error)(error, {
+          operation: operationType,
+          req,
+          res,
+        });
+      } catch (_loggingError) {
+        // Never let a failing error handler mask the original error.
+      }
 
       if (!res.headersSent) {
         const isDevelopment = process.env.NODE_ENV === 'development';
@@ -677,6 +699,7 @@ function single(model, options, modelOptions, instanceConfig) {
           res,
           modelOptions: headModelOptions,
           idMapping: config.id_mapping,
+          authorize: config.authorize,
         },
         async (context) => {
           const paramValue = req.params[config.param_name];
@@ -719,7 +742,9 @@ function single(model, options, modelOptions, instanceConfig) {
       );
 
       if (!res.headersSent) {
-        if (payload && payload._apializeCancelled) {
+        if (payload && payload._apializeForbidden) {
+          res.status(403).end();
+        } else if (payload && payload._apializeCancelled) {
           const statusCode = payload._cancelStatusCode || 400;
           res.status(statusCode).end();
         } else if (payload && payload.exists) {
@@ -729,12 +754,16 @@ function single(model, options, modelOptions, instanceConfig) {
         }
       }
     } catch (error) {
-      resolveErrorLogger(config.error)(error, {
-        operation: OPERATION_TYPES.SINGLE,
-        source: 'HEAD',
-        req,
-        res,
-      });
+      try {
+        await resolveErrorLogger(config.error)(error, {
+          operation: OPERATION_TYPES.SINGLE,
+          source: 'HEAD',
+          req,
+          res,
+        });
+      } catch (_loggingError) {
+        // Never let a failing error handler mask the original error.
+      }
 
       if (!res.headersSent) {
         res.status(500).end();

@@ -20,6 +20,7 @@ import {
   ApializeErrorHandler,
   ApializeSerializer,
   ApializeRecordSerializer,
+  ApializeAuthorize,
   CreateApializeConfig,
   ListOptions,
   CreateOptions,
@@ -93,15 +94,25 @@ const serializeRecord: ApializeRecordSerializer = (record, context) => ({
   op: context.operationType,
 });
 
+const authorize: ApializeAuthorize = (req, context) =>
+  req.headers['x-role'] === 'admin' && context.operationType !== undefined;
+
 const destroyOpts: DestroyOptions = {
   allow_force_destroy: true,
 };
 
 app.use(
   '/items',
-  list(Item, { ...listOpts, error: logError, serialize_record: serializeRecord })
+  list(Item, {
+    ...listOpts,
+    error: logError,
+    serialize_record: serializeRecord,
+  })
 );
-app.use('/items', single(Item, { id_mapping: 'external_id', serialize: wrapEnvelope }));
+app.use(
+  '/items',
+  single(Item, { id_mapping: 'external_id', serialize: wrapEnvelope })
+);
 app.use('/items', create(Item, createOpts));
 app.use('/items', update(Item));
 app.use('/items', patch(Item));
@@ -119,10 +130,10 @@ app.use(apializeContext);
 // createApialize: shared instance with application-wide defaults.
 const apializeConfig: CreateApializeConfig = {
   error: logError,
-  default: { id_mapping: 'uuid', serialize: wrapEnvelope },
+  default: { id_mapping: 'uuid', serialize: wrapEnvelope, authorize },
   search: { defaultPageSize: 25, maxPageSize: 200 },
   list: { serialize_record: serializeRecord },
-  single: { serialize: (req, context) => context.payload },
+  single: { serialize: (req, context) => context.payload, authorize },
 };
 const apialize = createApialize(apializeConfig);
 app.use('/shared', apialize.crud(Item));

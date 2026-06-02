@@ -1,3 +1,19 @@
+/**
+ * @typedef {Object} RequestWithApialize
+ * @property {Object} apialize
+ * @property {Object} apialize.options
+ * @property {Object} apialize.options.where
+ * @property {Object} apialize.values
+ * @property {Object} _req
+ * @property {Object} _model
+ * @property {Object} _ctx
+ */
+
+/**
+ * Ensures the request has the required apialize structure.
+ * @param {RequestWithApialize} req - The request object
+ * @throws {Error} If the request is not valid or missing apialize property
+ */
 function ensureApializeStructure(req) {
   if (!req || !req.apialize) {
     throw new Error('Helper must be called on req.apialize object');
@@ -12,6 +28,12 @@ function ensureApializeStructure(req) {
   }
 }
 
+/**
+ * Applies additional where conditions to the request's apialize options.
+ * @this {RequestWithApialize}
+ * @param {Object} additionalWhere - The where conditions to apply
+ * @returns {Object} The merged where conditions
+ */
 function applyWhere(additionalWhere) {
   const req = this._req;
 
@@ -25,6 +47,13 @@ function applyWhere(additionalWhere) {
   return req.apialize.options.where;
 }
 
+/**
+ * Creates a scoped model based on the provided scope and arguments.
+ * @param {Object} model - The Sequelize model
+ * @param {string|Function} scope - The scope name or function
+ * @param {Array} scopeArgs - Arguments to pass to the scope function
+ * @returns {Object} The scoped model
+ */
 function createScopedModel(model, scope, scopeArgs) {
   if (typeof scope === 'function') {
     const args = [];
@@ -46,6 +75,12 @@ function createScopedModel(model, scope, scopeArgs) {
   return model.scope(scope);
 }
 
+/**
+ * Merges include options from current options with scope includes.
+ * @param {Array|Object} currentInclude - The current include options
+ * @param {Array} scopeInclude - The scope include options
+ * @returns {Array} The merged include options
+ */
 function mergeIncludeOptions(currentInclude, scopeInclude) {
   if (!currentInclude) {
     return scopeInclude;
@@ -68,6 +103,12 @@ function mergeIncludeOptions(currentInclude, scopeInclude) {
   return mergedInclude;
 }
 
+/**
+ * Merges where options from current options with scope where conditions.
+ * @param {Object} currentWhere - The current where conditions
+ * @param {Object} scopeWhere - The scope where conditions
+ * @returns {Object} The merged where conditions
+ */
 function mergeWhereOptions(currentWhere, scopeWhere) {
   const mergedWhere = {};
 
@@ -86,6 +127,11 @@ function mergeWhereOptions(currentWhere, scopeWhere) {
   return mergedWhere;
 }
 
+/**
+ * Merges scope options that are not handled by specific merge functions.
+ * @param {Object} currentOptions - The current options being built
+ * @param {Object} scopeOptions - The scope options from the applied scope
+ */
 function mergeOtherScopeOptions(currentOptions, scopeOptions) {
   const handledKeys = ['where', 'include', 'attributes', 'order'];
   const scopeKeys = Object.keys(scopeOptions);
@@ -99,6 +145,11 @@ function mergeOtherScopeOptions(currentOptions, scopeOptions) {
   }
 }
 
+/**
+ * Merges all scope options into current options.
+ * @param {Object} currentOptions - The current options being built
+ * @param {Object} scopeOptions - The scope options from the applied scope
+ */
 function mergeScopeOptions(currentOptions, scopeOptions) {
   if (scopeOptions.where) {
     currentOptions.where = mergeWhereOptions(
@@ -125,6 +176,14 @@ function mergeScopeOptions(currentOptions, scopeOptions) {
   mergeOtherScopeOptions(currentOptions, scopeOptions);
 }
 
+/**
+ * Applies a Sequelize scope to the request's apialize options.
+ * @this {RequestWithApialize}
+ * @param {string|Function} scope - The scope name or function
+ * @param {...*} scopeArgs - Arguments to pass to the scope function
+ * @returns {Object} The scoped model
+ * @throws {Error} If the model does not support scopes
+ */
 function applyScope(scope, ...scopeArgs) {
   const req = this._req;
   const model = this._model;
@@ -144,6 +203,13 @@ function applyScope(scope, ...scopeArgs) {
   return scopedModel;
 }
 
+/**
+ * Applies multiple where conditions to the request's apialize options.
+ * @this {RequestWithApialize}
+ * @param {Array<Object>} whereConditions - Array of where conditions to apply
+ * @returns {Object} The merged where conditions
+ * @throws {Error} If whereConditions is not an array
+ */
 function applyMultipleWhere(whereConditions) {
   if (!Array.isArray(whereConditions)) {
     throw new Error('whereConditions must be an array');
@@ -157,6 +223,12 @@ function applyMultipleWhere(whereConditions) {
   return this._req.apialize.options.where;
 }
 
+/**
+ * Gets new where conditions that don't already exist in existing where.
+ * @param {Object} existingWhere - The existing where conditions
+ * @param {Object} conditionalWhere - The new conditional where conditions
+ * @returns {Object} The new where conditions
+ */
 function getNewWhereConditions(existingWhere, conditionalWhere) {
   const newConditions = {};
   const conditionalKeys = Object.keys(conditionalWhere);
@@ -174,6 +246,12 @@ function getNewWhereConditions(existingWhere, conditionalWhere) {
   return newConditions;
 }
 
+/**
+ * Applies where conditions only if they don't already exist in the request's apialize options.
+ * @this {RequestWithApialize}
+ * @param {Object} conditionalWhere - The where conditions to apply if they don't exist
+ * @returns {Object} The where conditions (either new or existing)
+ */
 function applyWhereIfNotExists(conditionalWhere) {
   const req = this._req;
 
@@ -190,6 +268,11 @@ function applyWhereIfNotExists(conditionalWhere) {
   return existingWhere;
 }
 
+/**
+ * Applies a single scope configuration to the request's apialize options.
+ * @this {RequestWithApialize}
+ * @param {string|Function|Object} scopeConfig - The scope configuration (string name, function, or object with name/args)
+ */
 function applySingleScope(scopeConfig) {
   const scopeType = typeof scopeConfig;
 
@@ -215,6 +298,11 @@ function applySingleScope(scopeConfig) {
   }
 }
 
+/**
+ * Applies multiple scopes to the request's apialize options.
+ * @this {RequestWithApialize}
+ * @param {Array<string|Function|Object>} scopes - Array of scope configurations
+ */
 function applyScopes(scopes) {
   for (let i = 0; i < scopes.length; i++) {
     const scopeConfig = scopes[i];
@@ -222,6 +310,12 @@ function applyScopes(scopes) {
   }
 }
 
+/**
+ * Removes specified keys from the request's where conditions.
+ * @this {RequestWithApialize}
+ * @param {string|Array<string>} keysToRemove - The key(s) to remove
+ * @returns {Object} The remaining where conditions
+ */
 function removeWhere(keysToRemove) {
   const req = this._req;
 
@@ -246,6 +340,12 @@ function removeWhere(keysToRemove) {
   return whereConditions;
 }
 
+/**
+ * Replaces the entire where conditions with new where conditions.
+ * @this {RequestWithApialize}
+ * @param {Object} newWhere - The new where conditions
+ * @returns {Object} The replaced where conditions
+ */
 function replaceWhere(newWhere) {
   const req = this._req;
 
@@ -255,6 +355,11 @@ function replaceWhere(newWhere) {
   return req.apialize.options.where;
 }
 
+/**
+ * Ensures the request has the required body structure.
+ * @param {RequestWithApialize} req - The request object
+ * @throws {Error} If the request is not valid or missing apialize property
+ */
 function ensureBodyStructure(req) {
   if (!req || !req.apialize) {
     throw new Error('Helper must be called on req.apialize object');
@@ -265,6 +370,14 @@ function ensureBodyStructure(req) {
   }
 }
 
+/**
+ * Sets a single value in the request's apialize values.
+ * @this {RequestWithApialize}
+ * @param {string} key - The key to set
+ * @param {*} value - The value to set
+ * @returns {Object} The apialize values
+ * @throws {Error} If the key is not a string
+ */
 function setValue(key, value) {
   const req = this._req;
 
@@ -278,13 +391,19 @@ function setValue(key, value) {
   return req.apialize.values;
 }
 
+/**
+ * Sets multiple values in the request's apialize values.
+ * @this {RequestWithApialize}
+ * @param {Object|Array} values - The values to set (object or array of [key, value] pairs)
+ * @returns {Object} The apialize values
+ * @throws {Error} If values is not an object or array of pairs
+ */
 function setMultipleValues(values) {
   const req = this._req;
 
   ensureBodyStructure(req);
 
   if (Array.isArray(values)) {
-    // Handle array of [key, value] pairs
     for (let i = 0; i < values.length; i++) {
       const item = values[i];
       if (Array.isArray(item) && item.length === 2) {
@@ -298,7 +417,6 @@ function setMultipleValues(values) {
       }
     }
   } else if (values && typeof values === 'object') {
-    // Handle object with key-value pairs
     const keys = Object.keys(values);
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
@@ -311,6 +429,12 @@ function setMultipleValues(values) {
   return req.apialize.values;
 }
 
+/**
+ * Removes specified keys from the request's apialize values.
+ * @this {RequestWithApialize}
+ * @param {string|Array<string>} keysToRemove - The key(s) to remove
+ * @returns {Object} The remaining apialize values
+ */
 function removeValue(keysToRemove) {
   const req = this._req;
 
@@ -333,6 +457,13 @@ function removeValue(keysToRemove) {
   return req.apialize.values;
 }
 
+/**
+ * Replaces the entire body values with new body values.
+ * @this {RequestWithApialize}
+ * @param {Object} newBody - The new body values
+ * @returns {Object} The replaced body values
+ * @throws {Error} If the request is not valid or missing apialize property
+ */
 function replaceBody(newBody) {
   const req = this._req;
 
@@ -344,13 +475,20 @@ function replaceBody(newBody) {
   return req.apialize.values;
 }
 
+/**
+ * Cancels the current operation with a custom status code and response.
+ * @this {RequestWithApialize}
+ * @param {number} [statusCode=400] - The HTTP status code to return
+ * @param {*} [customResponse] - Custom response to return
+ * @returns {Object} The cancellation response
+ * @throws {Error} If called outside of context object
+ */
 function cancel_operation(statusCode, customResponse) {
   const ctx = this._ctx;
   if (!ctx) {
     throw new Error('cancel_operation must be called on context object');
   }
 
-  // Default statusCode to 400 if not provided
   statusCode = statusCode ?? 400;
 
   ctx._cancelled = true;
@@ -365,14 +503,19 @@ function cancel_operation(statusCode, customResponse) {
     };
   }
 
-  // Mark the response so the handler knows it's a cancellation
   ctx._cancelResponse._apializeCancelled = true;
-  // Attach statusCode to the response for access in the handler
   ctx._cancelResponse._cancelStatusCode = statusCode;
 
   return ctx._cancelResponse;
 }
 
+/**
+ * Creates all helper functions bound to a request/model/context.
+ * @param {RequestWithApialize} req - The request object
+ * @param {Object} model - The Sequelize model
+ * @param {Object} ctx - The context object
+ * @returns {Object} Object containing all bound helper functions
+ */
 function createHelpers(req, model, ctx) {
   const context = {
     _req: req,
@@ -404,7 +547,6 @@ function createHelpers(req, model, ctx) {
     helpers.applyScopes = applyScopes.bind(context);
     helpers.apply_scopes = applyScopes.bind(context);
 
-    // Add shortcut to all Sequelize models
     if (model.sequelize && model.sequelize.models) {
       helpers.models = model.sequelize.models;
     }

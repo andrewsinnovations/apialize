@@ -807,12 +807,16 @@ function setupRelatedEndpoints(
               const deleted = await relatedModel.destroy(destroyOptions);
               return res.json({ success: true, deleted, ids });
             } catch (err) {
-              errorLogger(err, {
-                operation: 'destroy',
-                source: 'bulk-delete',
-                req,
-                res,
-              });
+              try {
+                await errorLogger(err, {
+                  operation: 'destroy',
+                  source: 'bulk-delete',
+                  req,
+                  res,
+                });
+              } catch (_loggingError) {
+                // Never let a failing error handler mask the original error.
+              }
               return res.status(500).json({
                 success: false,
                 error: getErrorMessage(err),
@@ -823,7 +827,16 @@ function setupRelatedEndpoints(
       }
     }
     relatedRouter.use(function (err, req, res, _next) {
-      errorLogger(err, { operation: 'single', source: 'related-route', req, res });
+      // Express error middleware isn't awaited; guard async handlers so a
+      // rejection can't crash the process.
+      Promise.resolve(
+        errorLogger(err, {
+          operation: 'single',
+          source: 'related-route',
+          req,
+          res,
+        })
+      ).catch(() => {});
       res.status(500).json({ success: false, error: getErrorMessage(err) });
     });
     router.use(`/:${parentParamName}/${endpointPath}`, relatedRouter);

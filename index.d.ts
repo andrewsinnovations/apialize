@@ -120,7 +120,19 @@ export type ApializeSerializer<TModel extends ApializeModel = ApializeModel> = (
  */
 export type ApializeRecordSerializer<
   TModel extends ApializeModel = ApializeModel,
-> = (record: any, context: ApializeContext<TModel>) => unknown | Promise<unknown>;
+> = (
+  record: any,
+  context: ApializeContext<TModel>
+) => unknown | Promise<unknown>;
+
+/**
+ * Authorization gate. Receives `(req, context)` and returns whether the call is
+ * allowed. Runs before pre hooks and any query; a falsy return responds 403.
+ */
+export type ApializeAuthorize<TModel extends ApializeModel = ApializeModel> = (
+  req: Request,
+  context: ApializeContext<TModel>
+) => boolean | Promise<boolean>;
 
 // ---------------------------------------------------------------------------
 // Per-operation options
@@ -147,6 +159,11 @@ export interface ApializeBaseOptions<
    * leaves the envelope shape intact.
    */
   serialize_record?: ApializeRecordSerializer<TModel>;
+  /**
+   * Authorization gate, `(req, context) => boolean`. Runs before pre hooks and
+   * any query; a falsy return responds 403 Forbidden and stops the operation.
+   */
+  authorize?: ApializeAuthorize<TModel>;
   /** Pre-hook (or array of hooks) executed inside the transaction. */
   pre?: ApializeHookList<TModel>;
   /** Post-hook (or array of hooks) executed inside the transaction. */
@@ -451,6 +468,7 @@ export type InstanceOperationConfig = Record<string, unknown> & {
   error?: ApializeErrorHandler;
   serialize?: ApializeSerializer;
   serialize_record?: ApializeRecordSerializer;
+  authorize?: ApializeAuthorize;
 };
 
 /**

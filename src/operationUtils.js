@@ -791,7 +791,33 @@ function extractConfigParams(config) {
     contextExtras: (config && config.contextExtras) || null,
     serialize: (config && config.serialize) || null,
     serializeRecord: (config && config.serializeRecord) || null,
+    authorize: (config && config.authorize) || null,
   };
+}
+
+/**
+ * Runs the configured `authorize` gate. Returns `true` when the call is allowed
+ * (including when no `authorize` function is configured). The gate is denied on
+ * any falsy return value, so an accidental `undefined` fails closed.
+ * @param {Object} params - Resolved config params (includes `authorize`, `req`)
+ * @param {Object} context - The operation context
+ * @returns {Promise<boolean>} - Whether the call is authorized
+ */
+async function runAuthorize(params, context) {
+  if (typeof params.authorize !== 'function') {
+    return true;
+  }
+  const allowed = await params.authorize(params.req, context);
+  return !!allowed;
+}
+
+/**
+ * The payload returned when `authorize` denies a request. The operation
+ * handlers recognize the `_apializeForbidden` marker and respond with 403.
+ * @returns {Object} - The forbidden payload
+ */
+function buildForbiddenPayload() {
+  return { success: false, error: 'Forbidden', _apializeForbidden: true };
 }
 
 /**
@@ -1012,6 +1038,12 @@ async function withTransactionAndHooks(config, run) {
     Object.assign(context, params.contextExtras);
   }
 
+  // Authorization gate — runs before any transaction or pre hooks.
+  const authorized = await runAuthorize(params, context);
+  if (!authorized) {
+    return buildForbiddenPayload();
+  }
+
   const transaction = await setupTransaction(
     params.model,
     context,
@@ -1077,6 +1109,12 @@ async function withHooksOnly(config, run) {
   // Apply any additional context properties (e.g., for destroy operations)
   if (params.contextExtras) {
     Object.assign(context, params.contextExtras);
+  }
+
+  // Authorization gate — runs before pre hooks and any query.
+  const authorized = await runAuthorize(params, context);
+  if (!authorized) {
+    return buildForbiddenPayload();
   }
 
   await executePreHooks(context, params.options);

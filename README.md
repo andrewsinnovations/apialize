@@ -225,6 +225,7 @@ app.use(
 
 For detailed information on advanced features, see the full documentation:
 
+- **[Authorization](./documentation/authorization.md)**: Gate access to each call with an `authorize` function
 - **[Hooks & Middleware](./documentation/hooks.md)**: Add custom logic before and after operations
 - **[Filtering](./documentation/filtering.md)**: Complex query filters and operators
 - **[Flattening](./documentation/flattening.md)**: Flatten nested relationships into parent responses
@@ -265,6 +266,7 @@ https://github.com/andrewsinnovations/apialize
 ### Advanced Features
 
 - [filtering.md](./documentation/filtering.md) - Query filtering and operators
+- [authorization.md](./documentation/authorization.md) - Gate access to each call
 - [hooks.md](./documentation/hooks.md) - Middleware and lifecycle hooks
 - [aliasing.md](./documentation/aliasing.md) - Field name aliasing
 - [flattening.md](./documentation/flattening.md) - Flatten nested relationships

@@ -10,10 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
 > 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
 
-## [Unreleased]
+## [0.6.0] - 2026-06-01
 
 ### Added
 
+- `authorize` option on every operation (and on the `createApialize` config /
+  `crud`) — a call-level access gate, `(req, context) => boolean`, run before
+  pre hooks and any query. A falsy return responds **403 Forbidden** and the
+  operation never executes (no transaction, no reads/writes); a truthy return
+  lets it proceed. Supports async, follows the standard precedence, and applies
+  to `single` GET and HEAD. For row-level rules, scope with `model_options` or a
+  `pre` hook. See
+  [documentation/authorization.md](./documentation/authorization.md).
 - `serialize` option on every operation (and on the `createApialize` config /
   `crud`) — a function called as `(req, context)` whose return value replaces
   the response envelope. `context.payload` holds the default envelope the
