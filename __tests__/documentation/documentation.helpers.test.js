@@ -122,6 +122,85 @@ describe('Documentation Examples: context_helpers.md', () => {
     return { User, UserProfile, AuditLog, app };
   }
 
+  // Helper to build app with Item belonging to a Category (for include examples)
+  async function buildItemWithCategoryApp() {
+    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+
+    const Category = sequelize.define(
+      'Category',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        name: { type: DataTypes.STRING(50), allowNull: false },
+      },
+      { tableName: 'doc_helpers_categories', timestamps: false }
+    );
+
+    const Item = sequelize.define(
+      'Item',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        name: { type: DataTypes.STRING(100), allowNull: false },
+        tenant_id: { type: DataTypes.INTEGER, allowNull: true },
+        category_id: { type: DataTypes.INTEGER, allowNull: true },
+      },
+      { tableName: 'doc_helpers_cat_items', timestamps: false }
+    );
+
+    Item.belongsTo(Category, { foreignKey: 'category_id', as: 'category' });
+    Category.hasMany(Item, { foreignKey: 'category_id', as: 'items' });
+
+    await sequelize.sync({ force: true });
+
+    const app = express();
+    app.use(bodyParser.json());
+
+    return { Item, Category, app };
+  }
+
+  // Helper to build app with Song/Artist/Album relations (for include examples)
+  async function buildMusicApp() {
+    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+
+    const Artist = sequelize.define(
+      'Artist',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        name: { type: DataTypes.STRING(100), allowNull: false },
+      },
+      { tableName: 'doc_helpers_artists', timestamps: false }
+    );
+
+    const Album = sequelize.define(
+      'Album',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        title: { type: DataTypes.STRING(100), allowNull: false },
+      },
+      { tableName: 'doc_helpers_albums', timestamps: false }
+    );
+
+    const Song = sequelize.define(
+      'Song',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        title: { type: DataTypes.STRING(100), allowNull: false },
+        artist_id: { type: DataTypes.INTEGER, allowNull: true },
+        album_id: { type: DataTypes.INTEGER, allowNull: true },
+      },
+      { tableName: 'doc_helpers_songs', timestamps: false }
+    );
+
+    Song.belongsTo(Artist, { foreignKey: 'artist_id', as: 'artist' });
+    Song.belongsTo(Album, { foreignKey: 'album_id', as: 'album' });
+
+    await sequelize.sync({ force: true });
+
+    const app = express();
+    app.use(bodyParser.json());
+
+    return { Song, Artist, Album, app };
+  }
+
   async function seedItems(Item, items = null) {
     const defaultItems = [
       {
@@ -460,6 +539,203 @@ describe('Documentation Examples: context_helpers.md', () => {
         expect(res.status).toBe(200);
         // No filters, all items returned
         expect(res.body.data).toHaveLength(5);
+      });
+    });
+
+    describe('apply_include', () => {
+      test('appends a single include', async () => {
+        const { Song, Artist, app } = await buildMusicApp();
+        const artist = await Artist.create({ name: 'Beethoven' });
+        await Song.create({ title: 'Symphony No. 5', artist_id: artist.id });
+
+        app.use(
+          '/songs',
+          list(Song, {
+            pre: async (context) => {
+              context.apply_include({ model: Artist, as: 'artist' });
+            },
+          })
+        );
+
+        const res = await request(app).get('/songs');
+        expect(res.status).toBe(200);
+        expect(res.body.data).toHaveLength(1);
+        expect(res.body.data[0].artist).toBeDefined();
+        expect(res.body.data[0].artist.name).toBe('Beethoven');
+      });
+
+      test('appends multiple includes across calls (existing preserved)', async () => {
+        const { Song, Artist, Album, app } = await buildMusicApp();
+        const artist = await Artist.create({ name: 'Beethoven' });
+        const album = await Album.create({ title: 'Symphonies' });
+        await Song.create({
+          title: 'Symphony No. 5',
+          artist_id: artist.id,
+          album_id: album.id,
+        });
+
+        app.use(
+          '/songs',
+          list(Song, {
+            pre: async (context) => {
+              context.apply_include({ model: Artist, as: 'artist' });
+              context.apply_include({ model: Album, as: 'album' });
+            },
+          })
+        );
+
+        const res = await request(app).get('/songs');
+        expect(res.status).toBe(200);
+        expect(res.body.data[0].artist.name).toBe('Beethoven');
+        expect(res.body.data[0].album.title).toBe('Symphonies');
+      });
+
+      test('applies several includes at once via an array', async () => {
+        const { Song, Artist, Album, app } = await buildMusicApp();
+        const artist = await Artist.create({ name: 'Beethoven' });
+        const album = await Album.create({ title: 'Symphonies' });
+        await Song.create({
+          title: 'Symphony No. 5',
+          artist_id: artist.id,
+          album_id: album.id,
+        });
+
+        app.use(
+          '/songs',
+          list(Song, {
+            pre: async (context) => {
+              context.apply_include([
+                { model: Artist, as: 'artist' },
+                { model: Album, as: 'album' },
+              ]);
+            },
+          })
+        );
+
+        const res = await request(app).get('/songs');
+        expect(res.status).toBe(200);
+        expect(res.body.data[0].artist.name).toBe('Beethoven');
+        expect(res.body.data[0].album.title).toBe('Symphonies');
+      });
+    });
+
+    describe('apply_options', () => {
+      test('merges where/include and overwrites attributes in one call', async () => {
+        const { Item, Category, app } = await buildItemWithCategoryApp();
+        const electronics = await Category.create({ name: 'electronics' });
+        await Item.bulkCreate([
+          { name: 'Phone', tenant_id: 1, category_id: electronics.id },
+          { name: 'Apple', tenant_id: 1, category_id: electronics.id },
+          { name: 'Tablet', tenant_id: 2, category_id: electronics.id },
+        ]);
+
+        app.use(
+          '/items',
+          list(Item, {
+            pre: async (context) => {
+              context.apply_options({
+                where: { tenant_id: 1 }, // merged with existing where
+                include: [{ model: Category, as: 'category' }], // merged with existing includes
+                attributes: ['id', 'name', 'tenant_id', 'category_id'], // overwrites
+              });
+            },
+          })
+        );
+
+        const res = await request(app).get('/items');
+        expect(res.status).toBe(200);
+        // tenant_id=1 only
+        expect(res.body.data).toHaveLength(2);
+        expect(res.body.data.every((i) => i.tenant_id === 1)).toBe(true);
+        // include applied
+        expect(res.body.data.every((i) => i.category.name === 'electronics')).toBe(
+          true
+        );
+      });
+
+      test('where is merged with conditions applied earlier', async () => {
+        const { Item, Category, app } = await buildItemWithCategoryApp();
+        const electronics = await Category.create({ name: 'electronics' });
+        await Item.bulkCreate([
+          { name: 'Phone', tenant_id: 1, category_id: electronics.id },
+          { name: 'Tablet', tenant_id: 2, category_id: electronics.id },
+        ]);
+
+        app.use(
+          '/items',
+          list(Item, {
+            pre: async (context) => {
+              context.apply_where({ tenant_id: 1 });
+              // apply_options merges rather than clobbering the existing where
+              context.apply_options({ where: { name: 'Phone' } });
+            },
+          })
+        );
+
+        const res = await request(app).get('/items');
+        expect(res.status).toBe(200);
+        expect(res.body.data).toHaveLength(1);
+        expect(res.body.data[0].name).toBe('Phone');
+        expect(res.body.data[0].tenant_id).toBe(1);
+      });
+
+      test('pre-hook ordering overrides the user-supplied orderBy query param', async () => {
+        const { Item, app } = await buildItemWithCategoryApp();
+        await Item.bulkCreate([
+          { name: 'Apple' },
+          { name: 'Banana' },
+          { name: 'Cherry' },
+        ]);
+
+        app.use(
+          '/items',
+          list(Item, {
+            pre: async (context) => {
+              // Pre hook is the most specific layer: this wins over the
+              // user's ?api:order_by=name&api:order_dir=asc.
+              context.apply_options({ order: [['name', 'DESC']] });
+            },
+          })
+        );
+
+        // User explicitly asks for ascending order...
+        const res = await request(app).get(
+          '/items?api:order_by=name&api:order_dir=asc'
+        );
+        expect(res.status).toBe(200);
+        // ...but the pre hook's DESC override takes precedence.
+        expect(res.body.data.map((i) => i.name)).toEqual([
+          'Cherry',
+          'Banana',
+          'Apple',
+        ]);
+      });
+
+      test('pre-hook paging overrides the user-supplied page size', async () => {
+        const { Item, app } = await buildItemWithCategoryApp();
+        await Item.bulkCreate([
+          { name: 'A' },
+          { name: 'B' },
+          { name: 'C' },
+          { name: 'D' },
+          { name: 'E' },
+        ]);
+
+        app.use(
+          '/items',
+          list(Item, {
+            pre: async (context) => {
+              // Pre hook caps the page size regardless of what the client requests.
+              context.apply_options({ limit: 2, offset: 0 });
+            },
+          })
+        );
+
+        // User asks for 4 per page...
+        const res = await request(app).get('/items?api:page_size=4');
+        expect(res.status).toBe(200);
+        // ...but the pre hook's limit of 2 wins.
+        expect(res.body.data).toHaveLength(2);
       });
     });
   });

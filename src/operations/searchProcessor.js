@@ -1548,8 +1548,24 @@ async function processSearchRequest(context, config, req, _res) {
     config.maxPageSize
   );
 
-  req.apialize.options.limit = pageSize;
-  req.apialize.options.offset = (page - 1) * pageSize;
+  // Paging precedence: defaults -> model config -> endpoint config -> user input
+  // -> pre hook. The pre hook is the most specific layer, so only apply the
+  // resolved paging when the pre hook did not already set it.
+  if (req.apialize.options.limit === undefined) {
+    req.apialize.options.limit = pageSize;
+  }
+  if (req.apialize.options.offset === undefined) {
+    req.apialize.options.offset = (page - 1) * pageSize;
+  }
+
+  // Report the paging that was actually applied (which may have been overridden
+  // by a pre hook) in the response metadata.
+  const effectivePageSize = req.apialize.options.limit;
+  const effectiveOffset = req.apialize.options.offset || 0;
+  const effectivePage =
+    effectivePageSize > 0
+      ? Math.floor(effectiveOffset / effectivePageSize) + 1
+      : page;
 
   if (isParanoidModel(context.model) && config.allowIncludeDeleted !== false) {
     if (shouldIncludeDeleted(req)) {
@@ -1678,26 +1694,31 @@ async function processSearchRequest(context, config, req, _res) {
     };
   }
 
-  const orderArray = buildOrdering(
-    context.model,
-    ordering,
-    config.defaultOrderBy,
-    config.defaultOrderDir,
-    config.id_mapping,
-    includes,
-    config.relation_id_mapping,
-    config.flattening,
-    config.allowOrderingOn,
-    config.blockOrderingOn,
-    config.aliases
-  );
+  // Ordering precedence: defaults -> model config -> endpoint config -> user input
+  // -> pre hook. The pre hook is the most specific layer, so only resolve and apply
+  // ordering from user input / config defaults when the pre hook did not set it.
+  if (req.apialize.options.order === undefined) {
+    const orderArray = buildOrdering(
+      context.model,
+      ordering,
+      config.defaultOrderBy,
+      config.defaultOrderDir,
+      config.id_mapping,
+      includes,
+      config.relation_id_mapping,
+      config.flattening,
+      config.allowOrderingOn,
+      config.blockOrderingOn,
+      config.aliases
+    );
 
-  if (orderArray && orderArray.error) {
-    logBadRequest('Search bad request', orderArray.error, body, req);
-    throw new ValidationError('Bad request');
+    if (orderArray && orderArray.error) {
+      logBadRequest('Search bad request', orderArray.error, body, req);
+      throw new ValidationError('Bad request');
+    }
+
+    req.apialize.options.order = orderArray;
   }
-
-  req.apialize.options.order = orderArray;
 
   const result = await context.model.findAndCountAll(req.apialize.options);
 
@@ -1713,8 +1734,8 @@ async function processSearchRequest(context, config, req, _res) {
 
   const response = await buildResponse(
     result,
-    page,
-    pageSize,
+    effectivePage,
+    effectivePageSize,
     undefined,
     config.metaShowFilters || false,
     config.metaShowOrdering,

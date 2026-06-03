@@ -11,6 +11,8 @@ Context helpers are utility functions available in pre and post [hooks](hooks.md
 | [`apply_where_if_not_exists`](#apply_where_if_not_exists) | Add WHERE conditions only if the key doesn't already exist |
 | [`remove_where`](#remove_where)                           | Remove specific keys from the WHERE clause                 |
 | [`replace_where`](#replace_where)                         | Completely replace the WHERE clause                        |
+| [`apply_include`](#apply_include)                         | Append an include (or includes) to the query               |
+| [`apply_options`](#apply_options)                         | Apply arbitrary Sequelize options to the query             |
 | [`apply_scope`](#apply_scope)                             | Apply a single Sequelize scope to the query                |
 | [`apply_scopes`](#apply_scopes)                           | Apply multiple Sequelize scopes at once                    |
 | [`set_value`](#set_value)                                 | Set a single value in the request body                     |
@@ -251,6 +253,86 @@ app.use(
   })
 );
 ```
+
+---
+
+### apply_include
+
+Appends an include (or array of includes) to the query, merging with any includes already present instead of replacing them.
+
+**Signature:** `context.apply_include(include)`
+
+**Parameters:**
+
+- `include` (Object | Array) - A Sequelize include definition, or an array of them
+
+**Returns:** The current include array
+
+**Example:**
+
+```javascript
+app.use(
+  '/songs',
+  list(Song, {
+    pre: async (context) => {
+      // Append a single include
+      context.apply_include({ model: Artist, as: 'artist' });
+
+      // Append more later — existing includes are preserved
+      context.apply_include({ model: Album, as: 'album' });
+
+      // Or apply several at once
+      context.apply_include([
+        { model: Artist, as: 'artist' },
+        { model: Album, as: 'album' },
+      ]);
+    },
+  })
+);
+```
+
+---
+
+### apply_options
+
+Applies arbitrary Sequelize query options in a single call. `where` and `include` are **merged** with any existing values; every other key (`attributes`, etc.) **overwrites** the existing value. Use this to replace verbose `context.apialize.options.*` assignments.
+
+**Signature:** `context.apply_options(options)`
+
+**Parameters:**
+
+- `options` (Object) - Any Sequelize options to apply
+
+**Returns:** The current options object
+
+**Example:**
+
+```javascript
+app.use(
+  '/items',
+  list(Item, {
+    pre: async (context) => {
+      // Instead of:
+      //   context.apialize.options.where.tenant_id = 1;
+      //   context.apialize.options.include = [...];
+      //   context.apialize.options.attributes = ['id', 'name'];
+      context.apply_options({
+        where: { tenant_id: 1 }, // merged with existing where
+        include: [{ model: Category, as: 'category' }], // merged with existing includes
+        attributes: ['id', 'name', 'tenant_id'], // overwrites
+      });
+    },
+  })
+);
+```
+
+> **Ordering and paging:** For `list` and `search`, the pre hook is the most
+> specific layer in the precedence chain
+> (`operation defaults → model config → endpoint config → user input → pre hook`).
+> An `order`, `limit`, or `offset` set via `apply_options` therefore **overrides**
+> the user's `orderBy`/paging query params and the configured defaults. If the pre
+> hook leaves them unset, the request's query params (then the configured defaults)
+> apply as usual.
 
 ---
 
@@ -665,6 +747,8 @@ app.use(
 | `apply_where_if_not_exists` | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
 | `remove_where`              | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
 | `replace_where`             | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `apply_include`             | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `apply_options`             | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
 | `apply_scope`               | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
 | `apply_scopes`              | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
 | `set_value`                 | ✓      | ✓      | ✓     | -       | -    | -      | -      |

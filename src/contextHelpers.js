@@ -356,6 +356,54 @@ function replaceWhere(newWhere) {
 }
 
 /**
+ * Applies an include (or array of includes) to the request's apialize options,
+ * appending to any existing includes rather than replacing them.
+ * @this {RequestWithApialize}
+ * @param {Object|Array<Object>} include - The include definition(s) to apply
+ * @returns {Array|Object} The merged include options
+ */
+function applyInclude(include) {
+  const req = this._req;
+
+  ensureApializeStructure(req);
+
+  if (!include) {
+    return req.apialize.options.include;
+  }
+
+  const incomingIncludes = Array.isArray(include) ? include : [include];
+
+  req.apialize.options.include = mergeIncludeOptions(
+    req.apialize.options.include,
+    incomingIncludes
+  );
+
+  return req.apialize.options.include;
+}
+
+/**
+ * Applies arbitrary Sequelize options to the request's apialize options.
+ * `where` and `include` are merged with any existing values; all other keys
+ * (e.g. `attributes`, `order`, `limit`, `offset`) overwrite existing values.
+ * @this {RequestWithApialize}
+ * @param {Object} options - The options to apply
+ * @returns {Object} The merged options object
+ */
+function applyOptions(options) {
+  const req = this._req;
+
+  ensureApializeStructure(req);
+
+  if (!options || typeof options !== 'object') {
+    return req.apialize.options;
+  }
+
+  mergeScopeOptions(req.apialize.options, options);
+
+  return req.apialize.options;
+}
+
+/**
  * Ensures the request has the required body structure.
  * @param {RequestWithApialize} req - The request object
  * @throws {Error} If the request is not valid or missing apialize property
@@ -534,6 +582,10 @@ function createHelpers(req, model, ctx) {
     remove_where: removeWhere.bind(context),
     replaceWhere: replaceWhere.bind(context),
     replace_where: replaceWhere.bind(context),
+    applyInclude: applyInclude.bind(context),
+    apply_include: applyInclude.bind(context),
+    applyOptions: applyOptions.bind(context),
+    apply_options: applyOptions.bind(context),
     set_value: setValue.bind(context),
     set_multiple_values: setMultipleValues.bind(context),
     remove_value: removeValue.bind(context),
@@ -563,6 +615,8 @@ module.exports = {
   applyScopes,
   removeWhere,
   replaceWhere,
+  applyInclude,
+  applyOptions,
   setValue,
   setMultipleValues,
   removeValue,

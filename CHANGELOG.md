@@ -10,6 +10,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
 > 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
 
+## [0.6.1] - 2026-06-03
+
+### Added
+
+- `apply_include` context helper — appends a Sequelize `include` (or an array of
+  includes) to the current query, merging with any includes already present
+  instead of replacing them. Available in pre/post hooks as
+  `context.apply_include` (camelCase `applyInclude` alias) and on `req.apialize`.
+  See [documentation/context_helpers.md](./documentation/context_helpers.md).
+- `apply_options` context helper — applies arbitrary Sequelize query options in a
+  single call, replacing verbose `context.apialize.options.*` assignments. `where`
+  and `include` are merged with any existing values; other keys (for example
+  `attributes`) overwrite. Exposed as `context.apply_options` (camelCase
+  `applyOptions` alias) and on `req.apialize`.
+
+### Changed
+
+- Ordering and paging for `list` and `search` now treat the pre hook as the most
+  specific layer of the precedence chain (`operation defaults → model config →
+  endpoint config → user input → pre hook`). An `order`, `limit`, or `offset` set
+  in a pre hook (for example via `apply_options`) now **overrides** the request's
+  `orderBy`/paging query params and the configured defaults, instead of being
+  discarded by the list/search pipeline. When a pre hook leaves them unset,
+  behavior is unchanged.
+
 ## [0.6.0] - 2026-06-01
 
 ### Added
@@ -267,7 +292,9 @@ servers, security, components })` export. Each operation builder now
 - Recursive nested related routes in `single()`.
 - Bulk delete for related collections.
 
-[Unreleased]: https://github.com/andrewsinnovations/apialize/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/andrewsinnovations/apialize/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/andrewsinnovations/apialize/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/andrewsinnovations/apialize/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/andrewsinnovations/apialize/compare/v0.4.13...v0.5.0
 [0.4.13]: https://github.com/andrewsinnovations/apialize/compare/v0.4.11...v0.4.13
 [0.4.11]: https://github.com/andrewsinnovations/apialize/compare/v0.4.10...v0.4.11

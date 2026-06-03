@@ -66,6 +66,8 @@ export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
   set_value?(name: string, value: unknown): void;
   set_values?(values: Record<string, unknown>): void;
   apply_where?(where: Record<string, unknown>): void;
+  apply_include?(include: unknown): unknown;
+  apply_options?(options: Record<string, unknown>): Record<string, unknown>;
   set_attribute?(name: string, value: unknown): void;
   [key: string]: unknown;
 }
@@ -364,6 +366,8 @@ export interface ApializeRequestContext {
   values: Record<string, unknown>;
   body?: unknown;
   apply_where(where: Record<string, unknown>): void;
+  apply_include(include: unknown): unknown;
+  apply_options(options: Record<string, unknown>): Record<string, unknown>;
   set_value(name: string, value: unknown): void;
   set_values(values: Record<string, unknown>): void;
   get_value(name: string): unknown;
