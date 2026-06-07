@@ -10,6 +10,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
 > 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
 
+## [0.6.2] - 2026-06-05
+
+### Added
+
+- Related endpoints and member routes now inherit the parent `single()`'s
+  `error` and `authorize` configuration by default, so a single resource tree
+  shares one error logger and one access gate without repeating them. Both
+  follow the standard precedence — the inherited value is the lowest-precedence
+  default and is overridden by the related config / per-operation config (for
+  related endpoints) or the per-route config (for member routes):
+  - **`error`** — related operations and member routes report failures through
+    the parent single's error handler. Member routes (which previously fell
+    through to Express's default handler) now respond with a consistent
+    `{ success: false, error }` 500 and log via the inherited handler, tagged
+    `source: 'member-route'`. A related config / per-operation `error`, or a
+    per-route `error`, takes precedence.
+  - **`authorize`** — the parent single's authorization gate now applies to
+    related operations and member routes. This closes a gap where a member
+    route on an authorized resource was reachable with no gate. A falsy return
+    responds **403 Forbidden** before the record loads or the handler runs.
+    A related config / per-operation `authorize`, or a per-route `authorize`,
+    takes precedence; member routes accept an `authorize` function on the route
+    object (validated as a function at startup). See
+    [documentation/single_member_routes.md](./documentation/single_member_routes.md)
+    and
+    [documentation/single_related_models.md](./documentation/single_related_models.md).
+
 ## [0.6.1] - 2026-06-03
 
 ### Added
@@ -29,7 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Ordering and paging for `list` and `search` now treat the pre hook as the most
   specific layer of the precedence chain (`operation defaults → model config →
-  endpoint config → user input → pre hook`). An `order`, `limit`, or `offset` set
+endpoint config → user input → pre hook`). An `order`, `limit`, or `offset` set
   in a pre hook (for example via `apply_options`) now **overrides** the request's
   `orderBy`/paging query params and the configured defaults, instead of being
   discarded by the list/search pipeline. When a pre hook leaves them unset,

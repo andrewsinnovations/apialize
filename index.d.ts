@@ -321,6 +321,19 @@ export interface MemberRouteConfig {
     | 'DELETE';
   handler: (context: ApializeContext) => unknown | Promise<unknown>;
   middleware?: RequestHandler[];
+  /**
+   * Authorization gate for this route, `(req, context) => boolean`. Runs after
+   * the single-level middleware but before the record loads; a falsy return
+   * responds 403 Forbidden. Overrides the `authorize` inherited from the parent
+   * `single()`. When omitted, the inherited gate (if any) applies.
+   */
+  authorize?: ApializeAuthorize;
+  /**
+   * Error handler for this route, `(error, info)`. Overrides the `error`
+   * handler inherited from the parent `single()`. When omitted, the inherited
+   * handler (or the default pino logger) is used.
+   */
+  error?: ApializeErrorHandler;
 }
 
 // ---------------------------------------------------------------------------

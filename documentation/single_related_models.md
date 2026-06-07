@@ -9,6 +9,7 @@ The `related` option allows you to create nested CRUD endpoints for associated m
 - [Operations](#operations)
 - [Path Generation](#path-generation)
 - [Foreign Key Configuration](#foreign-key-configuration)
+- [Inherited Configuration](#inherited-configuration)
 - [Per-Operation Configuration](#per-operation-configuration)
 - [Nested Related Models](#nested-related-models)
 - [Examples](#examples)
@@ -189,6 +190,68 @@ app.use(
   })
 );
 ```
+
+## Inherited Configuration
+
+Related endpoints inherit the parent `single()`'s `error` and `authorize`
+options by default, so a resource and its nested collections share one error
+handler and one access gate without repeating them on every related config.
+
+- **`authorize`** — the parent's [authorization gate](authorization.md) becomes
+  the default gate for every related operation. A falsy return responds
+  **403 Forbidden** before any query runs.
+- **`error`** — the parent's error handler is used when a related operation
+  throws, called as `(error, info)`.
+
+These are the **lowest-precedence defaults**. They follow the standard
+precedence and are overridden by a value in the related config's `options`, or
+by a per-operation value in `perOperation` (see
+[Per-Operation Configuration](#per-operation-configuration)):
+
+```
+inherited from parent single  <  related options  <  perOperation[op]
+```
+
+```javascript
+app.use(
+  '/users',
+  single(User, {
+    // Applies to GET /users/:id, every related endpoint, and member routes
+    authorize: (req) => Boolean(req.user),
+    error: (err, info) => logger.error({ err, op: info.operation }),
+    related: [
+      {
+        model: Post,
+        operations: ['list', 'get', 'post', 'delete'],
+        // Inherits `authorize` and `error` from the parent single
+      },
+      {
+        model: AuditLog,
+        path: 'audit',
+        operations: ['list'],
+        options: {
+          // Tighten the gate for just this related endpoint
+          authorize: (req) => Boolean(req.user && req.user.isAdmin),
+        },
+        perOperation: {
+          // ...or for a single operation on it
+          list: { error: (err) => alerting.notify('audit list failed', err) },
+        },
+      },
+    ],
+  })
+);
+```
+
+Inheritance also propagates through [nested related models](#nested-related-models):
+a gate set on the top-level `single()` applies all the way down the tree unless a
+deeper level overrides it.
+
+> **Note:** Only `error` and `authorize` are inherited. Behavior knobs (page
+> sizes, ordering, filtering rules, allowed/blocked fields, etc.) and the output
+> serializers (`serialize` / `serialize_record`) are **not** inherited from the
+> parent `single()` — those are specific to each resource and operation, and you
+> configure them on the related `options` / `perOperation` as shown below.
 
 ## Per-Operation Configuration
 

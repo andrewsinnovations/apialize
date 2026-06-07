@@ -648,9 +648,9 @@ describe('Documentation Examples: context_helpers.md', () => {
         expect(res.body.data).toHaveLength(2);
         expect(res.body.data.every((i) => i.tenant_id === 1)).toBe(true);
         // include applied
-        expect(res.body.data.every((i) => i.category.name === 'electronics')).toBe(
-          true
-        );
+        expect(
+          res.body.data.every((i) => i.category.name === 'electronics')
+        ).toBe(true);
       });
 
       test('where is merged with conditions applied earlier', async () => {

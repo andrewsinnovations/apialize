@@ -34,7 +34,10 @@ describe('apply_include helper', () => {
     const req = makeReq();
     const helpers = createHelpers(req);
 
-    helpers.apply_include([{ model: 'A', as: 'a' }, { model: 'B', as: 'b' }]);
+    helpers.apply_include([
+      { model: 'A', as: 'a' },
+      { model: 'B', as: 'b' },
+    ]);
 
     expect(req.apialize.options.include).toEqual([
       { model: 'A', as: 'a' },

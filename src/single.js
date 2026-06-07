@@ -136,8 +136,15 @@ function setupRelatedEndpoints(
   parentIdMapping,
   parentModelOptions,
   parentParamName = 'id',
-  errorLogger = resolveErrorLogger()
+  parentError = undefined,
+  parentAuthorize = undefined
 ) {
+  // Resolve once for the router-level error middleware and bulk-delete handler.
+  // `parentError` (the parent single's raw error option) is also threaded into
+  // each related operation's config so they inherit the same handler.
+  // `parentAuthorize` is threaded the same way so related operations inherit the
+  // parent single's authorization gate by default.
+  const errorLogger = resolveErrorLogger(parentError);
   for (let i = 0; i < related.length; i++) {
     const relatedConfig = related[i];
     validateRelatedConfig(relatedConfig);
@@ -500,7 +507,22 @@ function setupRelatedEndpoints(
       const relatedMiddleware = getRelatedMiddleware(relatedOptions);
       const mergedMiddleware = mergeMiddleware(relatedMiddleware, opMiddleware);
 
-      const mergedOptions = Object.assign({}, relatedOptions, op);
+      // Inherit the parent single's error handler and authorize gate as the
+      // lowest-precedence defaults. relatedOptions and per-operation op values
+      // (e.g. relatedOptions.error, op.authorize) still win.
+      const inheritedError =
+        typeof parentError === 'function' ? { error: parentError } : {};
+      const inheritedAuthorize =
+        typeof parentAuthorize === 'function'
+          ? { authorize: parentAuthorize }
+          : {};
+      const mergedOptions = Object.assign(
+        {},
+        inheritedError,
+        inheritedAuthorize,
+        relatedOptions,
+        op
+      );
       mergedOptions.middleware = mergedMiddleware;
 
       const allowBulkDelete =
@@ -931,6 +953,46 @@ function setupMemberRoutes(
   const middleware = extractArrayOption(options, 'middleware');
   const inline = extractMiddlewareFunctions(middleware);
 
+  // Each member route inherits the parent single's error handler. A per-route
+  // `error` function (if provided) takes precedence over the inherited one.
+  const resolveRouteErrorLogger = function (route) {
+    const routeError = route && route.error;
+    if (typeof routeError === 'function') {
+      return resolveErrorLogger(routeError);
+    }
+    return resolveErrorLogger(options && options.error);
+  };
+
+  // Each member route inherits the parent single's authorize gate. A per-route
+  // `authorize` function (if provided) takes precedence over the inherited one.
+  // Returns null when neither is configured (no gate applied).
+  const resolveRouteAuthorize = function (route) {
+    const routeAuthorize = route && route.authorize;
+    if (typeof routeAuthorize === 'function') {
+      return routeAuthorize;
+    }
+    const parentAuthorize = options && options.authorize;
+    if (typeof parentAuthorize === 'function') {
+      return parentAuthorize;
+    }
+    return null;
+  };
+
+  // Build a gate middleware mirroring the operation pipeline's authorize gate:
+  // a falsy return denies the request with a 403 (fail closed). The gate runs
+  // after the single-level middleware (so upstream auth context is available)
+  // but before the record is loaded.
+  const buildAuthorizeGate = function (authorizeFn) {
+    return asyncHandler(async function (req, res, next) {
+      const context = req.apialize || {};
+      const allowed = await authorizeFn(req, context);
+      if (!allowed) {
+        return res.status(403).json({ success: false, error: 'Forbidden' });
+      }
+      return next();
+    });
+  };
+
   const convertToPlainObject = function (recordPayload) {
     const isObject = recordPayload && typeof recordPayload === 'object';
     if (!isObject) {
@@ -1072,6 +1134,16 @@ function setupMemberRoutes(
     return [];
   };
 
+  const validateRouteAuthorize = function (route, index) {
+    const hasAuthorize = typeof route.authorize !== 'undefined';
+    const isValidAuthorize = typeof route.authorize === 'function';
+    if (hasAuthorize && !isValidAuthorize) {
+      throw new Error(
+        `[Apialize] member_routes[${index}].authorize must be a function`
+      );
+    }
+  };
+
   const allowedMethods = ['get', 'post', 'put', 'patch', 'delete'];
 
   for (let i = 0; i < memberRoutes.length; i++) {
@@ -1080,14 +1152,24 @@ function setupMemberRoutes(
     validateRoute(route, i);
     const method = validateRouteMethod(route, i, allowedMethods);
     const subPath = validateRoutePath(route, i);
+    validateRouteAuthorize(route, i);
 
     const fullPath = `/:${paramName}${subPath}`;
     const perRouteMiddleware = getRouteMiddleware(route);
+    const routeErrorLogger = resolveRouteErrorLogger(route);
+
+    // Inherited (or per-route) authorize gate. Omitted entirely when no
+    // authorize is configured, so unauthenticated routes stay unguarded.
+    const routeAuthorize = resolveRouteAuthorize(route);
+    const authorizeGate = routeAuthorize
+      ? [buildAuthorizeGate(routeAuthorize)]
+      : [];
 
     router[method](
       fullPath,
       apializeContext,
       ...inline,
+      ...authorizeGate,
       asyncHandler(loadSingleRecord),
       ...perRouteMiddleware,
       asyncHandler(async (req, res) => {
@@ -1104,6 +1186,23 @@ function setupMemberRoutes(
         }
       })
     );
+
+    // Path-scoped error middleware so failures in the loader, per-route
+    // middleware, or handler are reported through the inherited error logger,
+    // mirroring the related-route behavior.
+    router.use(fullPath, function (err, req, res, _next) {
+      // Express error middleware isn't awaited; guard async handlers so a
+      // rejection can't crash the process.
+      Promise.resolve(
+        routeErrorLogger(err, {
+          operation: 'single',
+          source: 'member-route',
+          req,
+          res,
+        })
+      ).catch(() => {});
+      res.status(500).json({ success: false, error: getErrorMessage(err) });
+    });
   }
 }
 
@@ -1142,7 +1241,10 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     );
   }
 
-  // Add related endpoints
+  // Add related endpoints. Pass the parent single's raw error option (not the
+  // resolved logger) and its authorize gate so related operations can inherit
+  // them as low-precedence defaults while still allowing their own config to
+  // override them.
   const hasRelatedEndpoints = Array.isArray(related) && related.length > 0;
   if (hasRelatedEndpoints) {
     setupRelatedEndpoints(
@@ -1152,7 +1254,8 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
       idMapping,
       modelOptions,
       paramName,
-      resolveErrorLogger(mergedOptions.error)
+      mergedOptions.error,
+      mergedOptions.authorize
     );
   }
 

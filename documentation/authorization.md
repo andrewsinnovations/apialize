@@ -16,6 +16,11 @@ truthy return lets the call proceed.
 follows the standard precedence: built-in (none) < `createApialize` defaults <
 model `apialize` config < call-site options.
 
+> Unlike `error`, `authorize` has **no top-level shortcut** on `createApialize`.
+> Set it inside a block — `createApialize({ default: { authorize } })` for every
+> operation, or `createApialize({ list: { authorize } })` for one — not at the
+> root (`createApialize({ authorize })` throws `unknown key 'authorize'`).
+
 > `authorize` is a **call-level** gate — it decides whether the request is
 > allowed, before any record is loaded. For row-level rules (e.g. "users only
 > see their own rows"), scope the query with `model_options.where` or a `pre`
@@ -112,6 +117,36 @@ app.use(
 
 This applies to `serialize`, `serialize_record`, and hooks too — all receive the
 same `context` and may `await` database work.
+
+## Inheritance by related endpoints and member routes
+
+An `authorize` gate set on a `single()` is inherited by that resource's
+[related endpoints](single_related_models.md) and
+[member routes](single_member_routes.md), so one gate protects the whole
+resource tree by default. It is the lowest-precedence default and is overridden
+by:
+
+- a related config's `options.authorize` (or `perOperation[op].authorize`) for
+  related operations, and
+- a per-route `authorize` on the member route object.
+
+```javascript
+app.use(
+  '/users',
+  single(User, {
+    authorize: (req) => Boolean(req.user), //         gates GET /users/:id,
+    related: [{ model: Post, operations: ['list'] }], //   GET /users/:id/posts,
+    member_routes: [{ path: 'profile', handler }], //      GET /users/:id/profile
+  })
+);
+```
+
+For member routes the gate runs after the single-level middleware but **before
+the record is loaded**, so `context.record` is not yet available inside the gate
+(use route middleware or the handler for record-level checks). A falsy return
+responds 403 before the handler runs. See
+[Related Models](single_related_models.md) and
+[Member Routes](single_member_routes.md) for the per-endpoint override details.
 
 See [createApialize](create_apialize.md) for sharing a gate across an
 application.

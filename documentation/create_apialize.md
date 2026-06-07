@@ -178,6 +178,11 @@ app.use('/users', apialize.list(User, { serialize: customListEnvelope }));
 A `serialize` passed to `crud(Model, { serialize })` applies to all mounted
 operations; branch on `context.operationType` to shape each one.
 
+> Unlike `error`, `serialize` and `serialize_record` (and `authorize`) have **no
+> top-level shortcut** — set them inside a `default` block (or an operation
+> block), not at the root of the `createApialize` config. `error` is the only
+> option folded in from the top level.
+
 ### Per-record serializer
 
 When you only need to reshape each record — not the envelope — use
