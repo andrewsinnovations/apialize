@@ -6,6 +6,7 @@ const update = require('./update');
 const patch = require('./patch');
 const destroy = require('./destroy');
 const search = require('./search');
+const action = require('./action');
 const openapi = require('./openapi');
 const { apializeContext } = require('./utils');
 
@@ -18,6 +19,7 @@ const VALID_CONFIG_KEYS = [
   'update',
   'patch',
   'destroy',
+  'action',
 ];
 
 /**
@@ -124,6 +126,8 @@ function createApialize(rawConfig = {}) {
       destroy(model, options, modelOptions, config),
     search: (model, options, modelOptions) =>
       search(model, options, modelOptions, config),
+    action: (model, options, modelOptions) =>
+      action(model, options, modelOptions, config),
     openapi,
     mount: openapi.mount,
     apializeContext,

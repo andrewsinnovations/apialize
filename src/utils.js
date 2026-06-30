@@ -460,3 +460,36 @@ module.exports.shouldIncludeDeleted = shouldIncludeDeleted;
 module.exports.shouldForceDestroy = shouldForceDestroy;
 module.exports.toTruthyFlag = toTruthyFlag;
 module.exports.sanitizeForError = sanitizeForError;
+
+// The HTTP verbs apialize sub-routes (actions, member routes) may bind.
+const ROUTE_HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'];
+
+/**
+ * Normalizes a sub-path to begin with a single leading slash, returning null
+ * for an empty or non-string path (so callers can validate).
+ * @param {string} path - The sub-path (with or without a leading slash)
+ * @returns {string|null} The normalized path, or null when invalid
+ */
+function ensureLeadingSlash(path) {
+  const isValidString = typeof path === 'string' && path.length > 0;
+  if (!isValidString) {
+    return null;
+  }
+  return path.charAt(0) === '/' ? path : '/' + path;
+}
+
+/**
+ * Extracts the first Express route parameter name from a path
+ * (e.g. `/:external_id/pay` → `external_id`), or null when the path has none.
+ * @param {string} path - The route path
+ * @returns {string|null} The first param name, or null
+ */
+function firstParamName(path) {
+  const match =
+    typeof path === 'string' ? path.match(/:([A-Za-z0-9_]+)/) : null;
+  return match ? match[1] : null;
+}
+
+module.exports.ROUTE_HTTP_METHODS = ROUTE_HTTP_METHODS;
+module.exports.ensureLeadingSlash = ensureLeadingSlash;
+module.exports.firstParamName = firstParamName;

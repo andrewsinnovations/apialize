@@ -10,6 +10,7 @@ import {
   patch,
   destroy,
   search,
+  action,
   crud,
   createApialize,
   openapi,
@@ -118,6 +119,40 @@ app.use('/items', update(Item));
 app.use('/items', patch(Item));
 app.use('/items', destroy(Item, destroyOpts));
 app.use('/items', search(Item, searchOpts));
+
+// Standalone collection action (no record) and a single with inherited actions.
+app.use(
+  '/items',
+  action(Item, {
+    path: '/import',
+    method: 'post',
+    public: true,
+    async handler(ctx: ApializeContext) {
+      void ctx.transaction;
+      return { imported: 0 };
+    },
+  })
+);
+app.use(
+  '/items',
+  single(Item, {
+    authorize,
+    load: { where: (ctx: ApializeContext) => ({ tenant_id: 1 }) },
+    actions: [
+      {
+        path: 'activate',
+        method: 'post',
+        from: ['pending'],
+        to: 'active',
+        load: { lock: true },
+        async handler(ctx: ApializeContext) {
+          void ctx.record;
+          return { ok: true };
+        },
+      },
+    ],
+  })
+);
 
 // Auto-discovery path: mount() records routes for openapi.fromApp().
 mount(app, '/auto', list(Item));

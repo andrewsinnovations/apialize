@@ -4,6 +4,8 @@ const express = utils.express;
 const apializeContext = utils.apializeContext;
 const asyncHandler = utils.asyncHandler;
 const defaultNotFound = utils.defaultNotFound;
+const ensureLeadingSlash = utils.ensureLeadingSlash;
+const ROUTE_HTTP_METHODS = utils.ROUTE_HTTP_METHODS;
 const {
   normalizeId,
   applyEndpointConfiguration,
@@ -19,6 +21,8 @@ const create = require('./create');
 const update = require('./update');
 const patch = require('./patch');
 const destroy = require('./destroy');
+const action = require('./action');
+const openapi = require('./openapi');
 
 function getErrorMessage(err) {
   const isDevelopment = process.env.NODE_ENV === 'development';
@@ -136,15 +140,8 @@ function setupRelatedEndpoints(
   parentIdMapping,
   parentModelOptions,
   parentParamName = 'id',
-  parentError = undefined,
-  parentAuthorize = undefined
+  errorLogger = resolveErrorLogger()
 ) {
-  // Resolve once for the router-level error middleware and bulk-delete handler.
-  // `parentError` (the parent single's raw error option) is also threaded into
-  // each related operation's config so they inherit the same handler.
-  // `parentAuthorize` is threaded the same way so related operations inherit the
-  // parent single's authorization gate by default.
-  const errorLogger = resolveErrorLogger(parentError);
   for (let i = 0; i < related.length; i++) {
     const relatedConfig = related[i];
     validateRelatedConfig(relatedConfig);
@@ -507,22 +504,7 @@ function setupRelatedEndpoints(
       const relatedMiddleware = getRelatedMiddleware(relatedOptions);
       const mergedMiddleware = mergeMiddleware(relatedMiddleware, opMiddleware);
 
-      // Inherit the parent single's error handler and authorize gate as the
-      // lowest-precedence defaults. relatedOptions and per-operation op values
-      // (e.g. relatedOptions.error, op.authorize) still win.
-      const inheritedError =
-        typeof parentError === 'function' ? { error: parentError } : {};
-      const inheritedAuthorize =
-        typeof parentAuthorize === 'function'
-          ? { authorize: parentAuthorize }
-          : {};
-      const mergedOptions = Object.assign(
-        {},
-        inheritedError,
-        inheritedAuthorize,
-        relatedOptions,
-        op
-      );
+      const mergedOptions = Object.assign({}, relatedOptions, op);
       mergedOptions.middleware = mergedMiddleware;
 
       const allowBulkDelete =
@@ -953,46 +935,6 @@ function setupMemberRoutes(
   const middleware = extractArrayOption(options, 'middleware');
   const inline = extractMiddlewareFunctions(middleware);
 
-  // Each member route inherits the parent single's error handler. A per-route
-  // `error` function (if provided) takes precedence over the inherited one.
-  const resolveRouteErrorLogger = function (route) {
-    const routeError = route && route.error;
-    if (typeof routeError === 'function') {
-      return resolveErrorLogger(routeError);
-    }
-    return resolveErrorLogger(options && options.error);
-  };
-
-  // Each member route inherits the parent single's authorize gate. A per-route
-  // `authorize` function (if provided) takes precedence over the inherited one.
-  // Returns null when neither is configured (no gate applied).
-  const resolveRouteAuthorize = function (route) {
-    const routeAuthorize = route && route.authorize;
-    if (typeof routeAuthorize === 'function') {
-      return routeAuthorize;
-    }
-    const parentAuthorize = options && options.authorize;
-    if (typeof parentAuthorize === 'function') {
-      return parentAuthorize;
-    }
-    return null;
-  };
-
-  // Build a gate middleware mirroring the operation pipeline's authorize gate:
-  // a falsy return denies the request with a 403 (fail closed). The gate runs
-  // after the single-level middleware (so upstream auth context is available)
-  // but before the record is loaded.
-  const buildAuthorizeGate = function (authorizeFn) {
-    return asyncHandler(async function (req, res, next) {
-      const context = req.apialize || {};
-      const allowed = await authorizeFn(req, context);
-      if (!allowed) {
-        return res.status(403).json({ success: false, error: 'Forbidden' });
-      }
-      return next();
-    });
-  };
-
   const convertToPlainObject = function (recordPayload) {
     const isObject = recordPayload && typeof recordPayload === 'object';
     if (!isObject) {
@@ -1101,20 +1043,6 @@ function setupMemberRoutes(
     return method;
   };
 
-  const ensureLeadingSlash = function (path) {
-    const isValidString = typeof path === 'string' && path.length > 0;
-    if (!isValidString) {
-      return null;
-    }
-
-    const hasLeadingSlash = path.charAt(0) === '/';
-    if (hasLeadingSlash) {
-      return path;
-    }
-
-    return '/' + path;
-  };
-
   const validateRoutePath = function (route, index) {
     const subPath = ensureLeadingSlash(route.path || '');
     const hasValidPath = subPath;
@@ -1134,17 +1062,7 @@ function setupMemberRoutes(
     return [];
   };
 
-  const validateRouteAuthorize = function (route, index) {
-    const hasAuthorize = typeof route.authorize !== 'undefined';
-    const isValidAuthorize = typeof route.authorize === 'function';
-    if (hasAuthorize && !isValidAuthorize) {
-      throw new Error(
-        `[Apialize] member_routes[${index}].authorize must be a function`
-      );
-    }
-  };
-
-  const allowedMethods = ['get', 'post', 'put', 'patch', 'delete'];
+  const allowedMethods = ROUTE_HTTP_METHODS;
 
   for (let i = 0; i < memberRoutes.length; i++) {
     const route = memberRoutes[i];
@@ -1152,24 +1070,14 @@ function setupMemberRoutes(
     validateRoute(route, i);
     const method = validateRouteMethod(route, i, allowedMethods);
     const subPath = validateRoutePath(route, i);
-    validateRouteAuthorize(route, i);
 
     const fullPath = `/:${paramName}${subPath}`;
     const perRouteMiddleware = getRouteMiddleware(route);
-    const routeErrorLogger = resolveRouteErrorLogger(route);
-
-    // Inherited (or per-route) authorize gate. Omitted entirely when no
-    // authorize is configured, so unauthenticated routes stay unguarded.
-    const routeAuthorize = resolveRouteAuthorize(route);
-    const authorizeGate = routeAuthorize
-      ? [buildAuthorizeGate(routeAuthorize)]
-      : [];
 
     router[method](
       fullPath,
       apializeContext,
       ...inline,
-      ...authorizeGate,
       asyncHandler(loadSingleRecord),
       ...perRouteMiddleware,
       asyncHandler(async (req, res) => {
@@ -1186,23 +1094,80 @@ function setupMemberRoutes(
         }
       })
     );
+  }
+}
 
-    // Path-scoped error middleware so failures in the loader, per-route
-    // middleware, or handler are reported through the inherited error logger,
-    // mirroring the related-route behavior.
-    router.use(fullPath, function (err, req, res, _next) {
-      // Express error middleware isn't awaited; guard async handlers so a
-      // rejection can't crash the process.
-      Promise.resolve(
-        routeErrorLogger(err, {
-          operation: 'single',
-          source: 'member-route',
-          req,
-          res,
-        })
-      ).catch(() => {});
-      res.status(500).json({ success: false, error: getErrorMessage(err) });
+/**
+ * Mounts the `actions` array declared on a single. Each entry is built into an
+ * `action` sub-router under the single's param path (`/:param/<entry.path>`).
+ * Entries inherit the parent single's `authorize`, scoped `load`, `id_mapping`,
+ * `param_name`, `error` and instance defaults unless they override them.
+ * @param {Object} router - The single's router
+ * @param {Object} model - The Sequelize model
+ * @param {Array} actions - The action entries
+ * @param {String} paramName - The single's param name
+ * @param {String} idMapping - The single's id mapping
+ * @param {Object} modelOptions - Endpoint model options
+ * @param {Object} options - The merged single options (parent defaults)
+ * @param {Object} instanceConfig - Instance-level defaults
+ */
+function setupActions(
+  router,
+  model,
+  actions,
+  paramName,
+  idMapping,
+  modelOptions,
+  options,
+  instanceConfig
+) {
+  for (let i = 0; i < actions.length; i++) {
+    const entry = actions[i];
+
+    const isValidEntry = entry && typeof entry === 'object';
+    if (!isValidEntry) {
+      throw new Error(
+        `[action] actions[${i}] must be an object with a 'handler' and a 'path'`
+      );
+    }
+
+    const entryParamName = entry.param_name || paramName;
+    const entrySubPath = ensureLeadingSlash(entry.path || '');
+    if (!entrySubPath) {
+      throw new Error(`[action] actions[${i}] requires a non-empty 'path'`);
+    }
+
+    // Mount under the single's param: /:param/<entry.path>
+    const fullPath = `/:${entryParamName}${entrySubPath}`;
+
+    // Inherit from the parent single unless the entry overrides.
+    const inheritedAuthorize =
+      entry.authorize !== undefined ? entry.authorize : options.authorize;
+    const inheritedLoad = entry.load !== undefined ? entry.load : options.load;
+
+    const actionOptions = Object.assign({}, entry, {
+      path: fullPath,
+      param_name: entryParamName,
+      id_mapping: entry.id_mapping || idMapping,
+      authorize: inheritedAuthorize,
+      load: inheritedLoad,
+      error: entry.error !== undefined ? entry.error : options.error,
     });
+
+    const actionRouter = action(
+      model,
+      actionOptions,
+      modelOptions,
+      instanceConfig
+    );
+
+    router.use('/', actionRouter);
+
+    // Surface the nested action in OpenAPI auto-discovery. The action router
+    // already carries the full `/:param/...` path, so register it at '/'.
+    if (openapi && typeof openapi.recordMount === 'function') {
+      openapi.recordMount(router, '/', actionRouter);
+    }
   }
 }
 
@@ -1225,6 +1190,7 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const paramName = extractStringOption(mergedOptions, 'param_name', 'id');
   const related = extractArrayOption(mergedOptions, 'related');
   const memberRoutes = extractArrayOption(mergedOptions, 'member_routes');
+  const actions = extractArrayOption(mergedOptions, 'actions');
 
   // Add member routes (custom routes on the single resource)
   const hasMemberRoutes =
@@ -1241,10 +1207,22 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     );
   }
 
-  // Add related endpoints. Pass the parent single's raw error option (not the
-  // resolved logger) and its authorize gate so related operations can inherit
-  // them as low-precedence defaults while still allowing their own config to
-  // override them.
+  // Add first-class actions (custom verbs sharing the CRUD lifecycle)
+  const hasActions = Array.isArray(actions) && actions.length > 0;
+  if (hasActions) {
+    setupActions(
+      router,
+      model,
+      actions,
+      paramName,
+      idMapping,
+      modelOptions,
+      mergedOptions,
+      instanceConfig
+    );
+  }
+
+  // Add related endpoints
   const hasRelatedEndpoints = Array.isArray(related) && related.length > 0;
   if (hasRelatedEndpoints) {
     setupRelatedEndpoints(
@@ -1254,8 +1232,7 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
       idMapping,
       modelOptions,
       paramName,
-      mergedOptions.error,
-      mergedOptions.authorize
+      resolveErrorLogger(mergedOptions.error)
     );
   }
 

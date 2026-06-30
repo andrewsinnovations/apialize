@@ -61,15 +61,12 @@ destroy(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option       | Type                            | Default | Description                                                                                                                                                                                                       |
-| ------------ | ------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id_mapping` | `string`                        | `'id'`  | Field to use as the resource identifier                                                                                                                                                                           |
-| `middleware` | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                                                                                                                                                          |
-| `pre`        | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record deletion. See [Hooks](hooks.md)                                                                                                                                                      |
-| `post`       | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record deletion                                                                                                                                                                              |
-| `authorize`  | `Function`                      | `null`  | Access gate `(req, context) => boolean`, run before hooks and any query; a falsy return responds 403 Forbidden. See [Authorization](authorization.md)                                                             |
-| `error`      | `Function`                      | `pino`  | Called as `(error, info)` when the operation throws. Defaults to a pino logger; follows the standard precedence. See [Error logging](create_apialize.md#error-logging)                                            |
-| `serialize`  | `Function`                      | `null`  | Custom response serializer, `(req, context) => body`. The return value replaces the entire response envelope; `context.payload` holds the default. Runs after `post` hooks. See [Serialization](serialization.md) |
+| Option       | Type                            | Default | Description                                                  |
+| ------------ | ------------------------------- | ------- | ------------------------------------------------------------ |
+| `id_mapping` | `string`                        | `'id'`  | Field to use as the resource identifier                      |
+| `middleware` | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation     |
+| `pre`        | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record deletion. See [Hooks](hooks.md) |
+| `post`       | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record deletion                         |
 
 #### ID Mapping
 

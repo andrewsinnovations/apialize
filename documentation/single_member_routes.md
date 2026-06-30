@@ -36,30 +36,6 @@ In this example, any member routes will:
 
 This ensures consistency between the main `GET /:id` endpoint and all member routes.
 
-## Inherited Configuration
-
-In addition to model options, ID mapping, and middleware, member routes inherit
-two cross-cutting options from the parent `single()` call:
-
-- **`authorize`** — the parent's [authorization gate](authorization.md) applies
-  to every member route. A falsy return responds **403 Forbidden** before the
-  record is loaded and before your handler runs.
-- **`error`** — the parent's error handler is invoked when the loader,
-  route-specific middleware, or your handler throws (unless your handler catches
-  the error itself and sends its own response). The route responds with a
-  `{ success: false, error }` 500 and the handler is called with
-  `source: 'member-route'`.
-
-Each can be overridden per route with an `authorize` or `error` property on the
-route object (see [Configuration](#configuration)). Inherited values are the
-lowest-precedence default; a value on the route always wins. If no `authorize`
-is configured on the parent or the route, the route is not gated.
-
-> The response serializers (`serialize` / `serialize_record`) are **not** applied
-> to member routes — those run inside the operation pipeline, which member routes
-> bypass. A member route returns whatever its handler returns (or the default
-> single payload), so shape the response in the handler itself.
-
 ## Table of Contents
 
 - [Basic Usage](#basic-usage)
@@ -67,7 +43,6 @@ is configured on the parent or the route, the route is not gated.
 - [Handler Function](#handler-function)
 - [HTTP Methods](#http-methods)
 - [Middleware](#middleware)
-- [Authorization](#authorization)
 - [Context Access](#context-access)
 - [Examples](#examples)
 
@@ -100,14 +75,12 @@ This creates a `GET /users/:id/profile` endpoint that automatically loads the us
 
 Each member route is configured as an object with the following properties:
 
-| Property     | Type              | Required | Description                                                                                          |
-| ------------ | ----------------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| `path`       | `string`          | Yes      | The sub-path for the route (e.g., `'profile'` or `'/profile'`)                                       |
-| `method`     | `string`          | No       | HTTP method: `'get'`, `'post'`, `'put'`, `'patch'`, `'delete'`. Default: `'get'`                     |
-| `handler`    | `Function`        | Yes      | Async function to handle the request                                                                 |
-| `middleware` | `Array<Function>` | No       | Route-specific middleware                                                                            |
-| `authorize`  | `Function`        | No       | `(req, context) => boolean` gate for this route. Overrides the `authorize` inherited from `single()` |
-| `error`      | `Function`        | No       | `(error, info)` handler for this route. Overrides the `error` handler inherited from `single()`      |
+| Property     | Type              | Required | Description                                                                      |
+| ------------ | ----------------- | -------- | -------------------------------------------------------------------------------- |
+| `path`       | `string`          | Yes      | The sub-path for the route (e.g., `'profile'` or `'/profile'`)                   |
+| `method`     | `string`          | No       | HTTP method: `'get'`, `'post'`, `'put'`, `'patch'`, `'delete'`. Default: `'get'` |
+| `handler`    | `Function`        | Yes      | Async function to handle the request                                             |
+| `middleware` | `Array<Function>` | No       | Route-specific middleware                                                        |
 
 ### Path Configuration
 
@@ -307,57 +280,9 @@ app.use(
 ### Middleware Execution Order
 
 1. Single operation middleware (from `options.middleware`)
-2. Authorization gate (from the route's `authorize` or the inherited `single()` `authorize`, if any)
-3. Record loading (automatic)
-4. Route-specific middleware (from `member_routes[].middleware`)
-5. Handler function
-
-The authorize gate runs **after** the single-level middleware (so any auth
-context those middleware set, such as `req.user`, is available) but **before**
-the record is loaded — denied requests never hit the database.
-
-## Authorization
-
-Member routes inherit the parent `single()`'s `authorize` gate and can override
-it per route. The gate is `(req, context) => boolean`; a falsy return responds
-**403 Forbidden** (`{ success: false, error: 'Forbidden' }`) and the handler is
-never called.
-
-```javascript
-const isOwner = (req) => req.user && String(req.user.id) === req.params.id;
-
-app.use(
-  '/users',
-  single(User, {
-    // Applies to GET /users/:id, all related endpoints, and all member routes
-    authorize: isOwner,
-    member_routes: [
-      {
-        path: 'profile',
-        method: 'get',
-        // Inherits `isOwner` from the parent single
-        async handler(req) {
-          return { name: req.apialize.record.name };
-        },
-      },
-      {
-        path: 'admin-stats',
-        method: 'get',
-        // Overrides the inherited gate for just this route
-        authorize: (req) => req.user && req.user.isAdmin,
-        async handler() {
-          return { stats: await computeStats() };
-        },
-      },
-    ],
-  })
-);
-```
-
-Because the gate runs before the record loads, `context.record` is not yet
-available inside `authorize`. For row-level checks that depend on the loaded
-record (for example, comparing a field on the record), use route-specific
-`middleware` or perform the check inside the handler instead.
+2. Record loading (automatic)
+3. Route-specific middleware (from `member_routes[].middleware`)
+4. Handler function
 
 ## Context Access
 
@@ -586,43 +511,7 @@ If the parent record doesn't exist, a 404 is returned before the handler is call
 // Response: 404 Not Found
 ```
 
-### Inherited Error Handler
-
-If your handler (or the record loader, or route-specific middleware) throws
-without sending a response, the route responds with a `{ success: false, error }`
-500 and reports the failure through the error handler inherited from the parent
-`single()` — called as `(error, info)` with `info.source === 'member-route'`.
-Override it per route with an `error` property:
-
-```javascript
-app.use(
-  '/users',
-  single(User, {
-    error: (err, info) => logger.error({ err, source: info.source }), // inherited
-    member_routes: [
-      {
-        path: 'sync',
-        method: 'post',
-        // This route reports to a dedicated handler instead of the inherited one
-        error: (err) => alerting.notify('sync failed', err),
-        async handler(req) {
-          await syncExternalSystem(req.apialize.rawRecord); // may throw
-          return { success: true };
-        },
-      },
-    ],
-  })
-);
-```
-
-See [Creating an apialize instance](create_apialize.md#error-logging) for the
-handler signature and precedence.
-
-### Custom Error Handling in the Handler
-
-You can still catch errors inside the handler and send your own response. When
-the handler sends the response itself, the inherited error handler is not
-invoked:
+### Custom Error Handling
 
 ```javascript
 app.use(
@@ -656,7 +545,6 @@ Member route configuration is validated at startup:
 - `handler` must be a function
 - `path` must be a non-empty string
 - `method` must be one of: `get`, `post`, `put`, `patch`, `delete`
-- `authorize`, when provided, must be a function
 
 Invalid configuration throws an error:
 

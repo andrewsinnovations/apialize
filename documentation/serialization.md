@@ -149,11 +149,6 @@ Both options can be set in four places, from lowest to highest precedence:
 3. Model-level `apialize` configuration.
 4. The call site, e.g. `list(Model, { serialize_record })`.
 
-> Unlike `error`, neither `serialize` nor `serialize_record` has a top-level
-> `createApialize` shortcut. Set them inside a block (`default` or a specific
-> operation), not at the root — `createApialize({ serialize })` throws
-> `unknown key 'serialize'`.
-
 ```javascript
 const apialize = createApialize({
   default: { serialize_record: (p) => ({ id: p.id, title: p.name }) },

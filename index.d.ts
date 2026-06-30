@@ -58,6 +58,8 @@ export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
   transaction: unknown;
   preResult: unknown;
   payload: unknown;
+  /** The loaded record on a resource `action` (undefined for collection actions). */
+  record?: unknown;
   apialize?: ApializeRequestContext;
   /** Set when `cancel_operation` was called from a hook. */
   _cancelled?: boolean;
@@ -220,6 +222,15 @@ export interface SingleOptions<
   param_name?: string;
   related?: Array<RelatedConfig | ApializeModel>;
   member_routes?: MemberRouteConfig[];
+  /**
+   * First-class custom verbs mounted under `/:param/<path>` that share the CRUD
+   * request lifecycle (authorize, scoped load, transaction, hooks,
+   * serialization). Each entry inherits the single's `authorize`/`load`/
+   * `id_mapping`/`param_name`/`error` unless it overrides them.
+   */
+  actions?: ActionEntry<TModel>[];
+  /** Row-level scoping inherited by `actions` entries that omit their own. */
+  load?: ActionLoad<TModel>;
   flattening?: unknown;
   /** When the underlying model is `paranoid`, honor `?api:include_deleted=1`. */
   allow_include_deleted?: boolean;
@@ -321,20 +332,68 @@ export interface MemberRouteConfig {
     | 'DELETE';
   handler: (context: ApializeContext) => unknown | Promise<unknown>;
   middleware?: RequestHandler[];
-  /**
-   * Authorization gate for this route, `(req, context) => boolean`. Runs after
-   * the single-level middleware but before the record loads; a falsy return
-   * responds 403 Forbidden. Overrides the `authorize` inherited from the parent
-   * `single()`. When omitted, the inherited gate (if any) applies.
-   */
-  authorize?: ApializeAuthorize;
-  /**
-   * Error handler for this route, `(error, info)`. Overrides the `error`
-   * handler inherited from the parent `single()`. When omitted, the inherited
-   * handler (or the default pino logger) is used.
-   */
-  error?: ApializeErrorHandler;
 }
+
+export type ActionMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
+
+/** A value, or a `(ctx) => value` resolver evaluated per request. */
+export type ActionLoadValue<T, TModel extends ApializeModel = ApializeModel> =
+  | T
+  | ((context: ApializeContext<TModel>) => T);
+
+/** Row-level scoping for a resource action's record load. */
+export interface ActionLoad<TModel extends ApializeModel = ApializeModel> {
+  where?: ActionLoadValue<Record<string, unknown>, TModel>;
+  include?: ActionLoadValue<unknown, TModel>;
+  attributes?: ActionLoadValue<string[], TModel>;
+  /** Issue `SELECT … FOR UPDATE` (transactional actions only). */
+  lock?: boolean;
+}
+
+/**
+ * Options shared by the standalone `action` builder and each `actions` entry
+ * on a single. The handler receives the operation context and its return value
+ * becomes the response body.
+ */
+export interface ActionOptionsBase<
+  TModel extends ApializeModel = ApializeModel,
+> extends ApializeBaseOptions<TModel> {
+  /** HTTP method (case-insensitive). Defaults to `'post'`. */
+  method?: ActionMethod | Uppercase<ActionMethod>;
+  /** Sub-path mounted on the router, e.g. `'/import'` or `'/:id/pay'`. */
+  path: string;
+  /** The verb's work; its return value becomes the response body. */
+  handler: (context: ApializeContext<TModel>) => unknown | Promise<unknown>;
+  /** Explicit opt-out of the authorize requirement. */
+  public?: boolean;
+  /** Wrap the handler in a managed transaction. Defaults by method. */
+  transaction?: boolean;
+  id_mapping?: string;
+  /** URL param holding the record id (defaults to the path's param). */
+  param_name?: string;
+  /** Row-level scoping for the record load. */
+  load?: ActionLoad<TModel>;
+  /** Transition guard: allowed values of `status_field` before the handler. */
+  from?: string[];
+  /** Transition target written to `status_field` after the handler resolves. */
+  to?: string;
+  /** Column inspected by `from` and written by `to` (default `'status'`). */
+  status_field?: string;
+}
+
+/** Options for the standalone {@link action} builder. */
+export interface ActionOptions<
+  TModel extends ApializeModel = ApializeModel,
+> extends ActionOptionsBase<TModel> {}
+
+/**
+ * A single `actions` entry. Same as {@link ActionOptions} minus `model`;
+ * `authorize`, `load`, `id_mapping`, `param_name` and `error` are inherited
+ * from the parent single when omitted.
+ */
+export interface ActionEntry<
+  TModel extends ApializeModel = ApializeModel,
+> extends ActionOptionsBase<TModel> {}
 
 // ---------------------------------------------------------------------------
 // Routers returned by every operation builder
@@ -347,7 +406,8 @@ export type OperationType =
   | 'create'
   | 'update'
   | 'patch'
-  | 'destroy';
+  | 'destroy'
+  | 'action';
 
 export interface ApializeDescriptor<
   TModel extends ApializeModel = ApializeModel,
@@ -444,6 +504,12 @@ export function search<TModel extends ApializeModel = ApializeModel>(
   modelOptions?: ModelOptions
 ): ApializeRouter<TModel>;
 
+export function action<TModel extends ApializeModel = ApializeModel>(
+  model: TModel,
+  options: ActionOptions<TModel>,
+  modelOptions?: ModelOptions
+): ApializeRouter<TModel>;
+
 export interface CrudOptions<
   TModel extends ApializeModel = ApializeModel,
 > extends ApializeBaseOptions<TModel> {
@@ -509,6 +575,7 @@ export interface CreateApializeConfig {
   update?: InstanceOperationConfig;
   patch?: InstanceOperationConfig;
   destroy?: InstanceOperationConfig;
+  action?: InstanceOperationConfig;
 }
 
 /**
@@ -554,6 +621,11 @@ export interface ApializeInstance {
   search<TModel extends ApializeModel = ApializeModel>(
     model: TModel,
     options?: SearchOptions<TModel>,
+    modelOptions?: ModelOptions
+  ): ApializeRouter<TModel>;
+  action<TModel extends ApializeModel = ApializeModel>(
+    model: TModel,
+    options: ActionOptions<TModel>,
     modelOptions?: ModelOptions
   ): ApializeRouter<TModel>;
   openapi: OpenAPIFunction;

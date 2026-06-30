@@ -162,13 +162,10 @@ crud(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option       | Type              | Default | Description                                                                                                                                                     |
-| ------------ | ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `middleware` | `Array<Function>` | `[]`    | Middleware functions applied to all routes                                                                                                                      |
-| `routes`     | `Object`          | `{}`    | Per-route middleware configuration                                                                                                                              |
-| `authorize`  | `Function`        | `null`  | Access gate `(req, context) => boolean`, forwarded to every mounted operation; a falsy return responds 403 Forbidden. See [Authorization](authorization.md)     |
-| `error`      | `Function`        | `pino`  | `(error, info)` handler forwarded to every mounted operation. Defaults to a pino logger. See [Error logging](create_apialize.md#error-logging)                  |
-| `serialize`  | `Function`        | `null`  | Custom response serializer `(req, context) => body` forwarded to every mounted operation; replaces the response envelope. See [Serialization](serialization.md) |
+| Option       | Type              | Default | Description                                |
+| ------------ | ----------------- | ------- | ------------------------------------------ |
+| `middleware` | `Array<Function>` | `[]`    | Middleware functions applied to all routes |
+| `routes`     | `Object`          | `{}`    | Per-route middleware configuration         |
 
 #### `middleware`
 

@@ -58,15 +58,16 @@ Each operation gives you precise control over your API endpoints!
 
 Apialize provides individual operation functions that give you precise control over which endpoints to expose.
 
-| Operation   | HTTP Method & Endpoint  | Description                                              | Documentation                                       |
-| ----------- | ----------------------- | -------------------------------------------------------- | --------------------------------------------------- |
-| **list**    | `GET /resource`         | List all records with filtering, sorting, and pagination | [List Documentation](./documentation/list.md)       |
-| **single**  | `GET /resource/:id`     | Get a single record by ID                                | [Single Documentation](./documentation/single.md)   |
-| **create**  | `POST /resource`        | Create a new record                                      | [Create Documentation](./documentation/create.md)   |
-| **update**  | `PUT /resource/:id`     | Replace a record (full update)                           | [Update Documentation](./documentation/update.md)   |
-| **patch**   | `PATCH /resource/:id`   | Partially update a record                                | [Patch Documentation](./documentation/patch.md)     |
-| **destroy** | `DELETE /resource/:id`  | Delete a record                                          | [Destroy Documentation](./documentation/destroy.md) |
-| **search**  | `POST /resource/search` | Advanced search with complex filters                     | [Search Documentation](./documentation/search.md)   |
+| Operation   | HTTP Method & Endpoint    | Description                                              | Documentation                                       |
+| ----------- | ------------------------- | -------------------------------------------------------- | --------------------------------------------------- |
+| **list**    | `GET /resource`           | List all records with filtering, sorting, and pagination | [List Documentation](./documentation/list.md)       |
+| **single**  | `GET /resource/:id`       | Get a single record by ID                                | [Single Documentation](./documentation/single.md)   |
+| **create**  | `POST /resource`          | Create a new record                                      | [Create Documentation](./documentation/create.md)   |
+| **update**  | `PUT /resource/:id`       | Replace a record (full update)                           | [Update Documentation](./documentation/update.md)   |
+| **patch**   | `PATCH /resource/:id`     | Partially update a record                                | [Patch Documentation](./documentation/patch.md)     |
+| **destroy** | `DELETE /resource/:id`    | Delete a record                                          | [Destroy Documentation](./documentation/destroy.md) |
+| **search**  | `POST /resource/search`   | Advanced search with complex filters                     | [Search Documentation](./documentation/search.md)   |
+| **action**  | `POST /resource/:id/verb` | Custom domain verb sharing the full CRUD lifecycle       | [Actions Documentation](./documentation/actions.md) |
 
 ### Using Individual Operations
 
@@ -235,6 +236,7 @@ For detailed information on advanced features, see the full documentation:
 - **[createApialize](./documentation/create_apialize.md)**: Share application-wide default options across a single apialize object
 - **[Model Configuration](./documentation/model_configuration.md)**: Configure default behaviors per model
 - **[Context Helpers](./documentation/context_helpers.md)**: Utilities for middleware and hooks
+- **[Actions](./documentation/actions.md)**: First-class custom verbs (e.g. `POST /orders/:id/pay`) with authorize, scoped load, transaction, hooks, transition guards, and serialization
 - **[Single Member Routes](./documentation/single_member_routes.md)**: Custom routes for single resources
 - **[Single Related Models](./documentation/single_related_models.md)**: Access related resources directly
 - **[OpenAPI Generation](./documentation/openapi.md)**: Auto-generate an OpenAPI 3.1 spec for Swagger UI, codegen pipelines, and OpenAI Custom GPTs
@@ -262,6 +264,7 @@ https://github.com/andrewsinnovations/apialize
 - [patch.md](./documentation/patch.md) - Patch operation (PATCH - partial update)
 - [destroy.md](./documentation/destroy.md) - Delete operation (DELETE)
 - [search.md](./documentation/search.md) - Advanced search (POST with filters)
+- [actions.md](./documentation/actions.md) - Custom verbs sharing the CRUD lifecycle
 
 ### Advanced Features
 

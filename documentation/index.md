@@ -15,25 +15,27 @@ Apialize provides the following operations for building your API:
 | [update](update.md)   | PUT         | Fully replace an existing record                                         |
 | [patch](patch.md)     | PATCH       | Partially update an existing record                                      |
 | [destroy](destroy.md) | DELETE      | Delete a record                                                          |
+| [action](actions.md)  | Any         | Custom domain verb sharing the full CRUD request lifecycle               |
 | [crud](crud.md)       | Multiple    | Mount all CRUD operations at once                                        |
 
 ## Guides
 
-| Guide                                               | Description                                                            |
-| --------------------------------------------------- | ---------------------------------------------------------------------- |
-| [createApialize](create_apialize.md)                | Share application-wide default options across a single apialize object |
-| [Model Configuration](model_configuration.md)       | Configure apialize defaults and contexts directly in your models       |
-| [Field Aliasing](aliasing.md)                       | Map external API field names to internal database column names         |
-| [Context Helpers](context_helpers.md)               | Helper functions for filtering, scoping, and modifying data in hooks   |
-| [Filtering](filtering.md)                           | Filter operators and syntax for list and search operations             |
-| [Flattening](flattening.md)                         | Flatten nested relationships into parent records                       |
-| [Custom Serialization of Results](serialization.md) | Reshape each record or replace the whole response envelope             |
-| [Authorization](authorization.md)                   | Gate access to each call with an `authorize` function                  |
-| [Hooks](hooks.md)                                   | Pre and post hooks for custom logic during operations                  |
-| [Relation ID Mapping](relation_id_mapping.md)       | Map external IDs for related models in filters and responses           |
-| [Single - Member Routes](single_member_routes.md)   | Custom action routes on single resources                               |
-| [Single - Related Models](single_related_models.md) | Nested CRUD endpoints for related models                               |
-| [OpenAPI Generation](openapi.md)                    | Auto-generate an OpenAPI 3.1 spec for Swagger UI, codegen, GPT GPTs    |
+| Guide                                               | Description                                                                                     |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [createApialize](create_apialize.md)                | Share application-wide default options across a single apialize object                          |
+| [Model Configuration](model_configuration.md)       | Configure apialize defaults and contexts directly in your models                                |
+| [Field Aliasing](aliasing.md)                       | Map external API field names to internal database column names                                  |
+| [Context Helpers](context_helpers.md)               | Helper functions for filtering, scoping, and modifying data in hooks                            |
+| [Filtering](filtering.md)                           | Filter operators and syntax for list and search operations                                      |
+| [Flattening](flattening.md)                         | Flatten nested relationships into parent records                                                |
+| [Custom Serialization of Results](serialization.md) | Reshape each record or replace the whole response envelope                                      |
+| [Authorization](authorization.md)                   | Gate access to each call with an `authorize` function                                           |
+| [Hooks](hooks.md)                                   | Pre and post hooks for custom logic during operations                                           |
+| [Relation ID Mapping](relation_id_mapping.md)       | Map external IDs for related models in filters and responses                                    |
+| [Actions](actions.md)                               | First-class custom verbs with authorize, scoped load, transaction, hooks, and transition guards |
+| [Single - Member Routes](single_member_routes.md)   | Custom action routes on single resources                                                        |
+| [Single - Related Models](single_related_models.md) | Nested CRUD endpoints for related models                                                        |
+| [OpenAPI Generation](openapi.md)                    | Auto-generate an OpenAPI 3.1 spec for Swagger UI, codegen, GPT GPTs                             |
 
 ## Quick Start
 
