@@ -6,6 +6,7 @@ The `search` operation provides a POST endpoint for searching records with advan
 
 - [Basic Usage](#basic-usage)
 - [Default Usage (No Configuration)](#default-usage-no-configuration)
+- [Searching Without a Model](#searching-without-a-model)
 - [Configuration Options](#configuration-options)
 - [Request Body Format](#request-body-format)
 - [Response Format](#response-format)
@@ -139,6 +140,32 @@ Content-Type: application/json
   }
 }
 ```
+
+## Searching Without a Model
+
+`search` also accepts a function in place of the model. It receives the
+operation context — like an [action](actions.md) handler — and returns the
+records, which then flow through the rest of the pipeline as though Sequelize
+had queried them:
+
+```javascript
+app.use(
+  '/items',
+  search(async (context) => {
+    return await someUpstreamApi.query({
+      filters: context.filtering,
+      ordering: context.ordering,
+      limit: context.paging.limit,
+      offset: context.paging.offset,
+    });
+  }, searchOptions)
+);
+```
+
+The request body's `filtering` (including nested `and` / `or` branches),
+`ordering`, and `paging` arrive on the context already resolved. All the options
+below are supplied the same way. See the
+[Records Function](records_function.md) guide for full details.
 
 ## Configuration Options
 

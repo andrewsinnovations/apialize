@@ -24,6 +24,7 @@ Apialize provides the following operations for building your API:
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | [createApialize](create_apialize.md)                | Share application-wide default options across a single apialize object                          |
 | [Model Configuration](model_configuration.md)       | Configure apialize defaults and contexts directly in your models                                |
+| [Records Function](records_function.md)             | Back `list`/`search` with a function instead of a model                                         |
 | [Field Aliasing](aliasing.md)                       | Map external API field names to internal database column names                                  |
 | [Context Helpers](context_helpers.md)               | Helper functions for filtering, scoping, and modifying data in hooks                            |
 | [Filtering](filtering.md)                           | Filter operators and syntax for list and search operations                                      |

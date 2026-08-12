@@ -6,6 +6,7 @@ The `list` operation provides a GET endpoint for retrieving collections of recor
 
 - [Basic Usage](#basic-usage)
 - [Default Usage (No Configuration)](#default-usage-no-configuration)
+- [Listing Without a Model](#listing-without-a-model)
 - [Configuration Options](#configuration-options)
 - [Query String Parameters](#query-string-parameters)
 - [Response Format](#response-format)
@@ -123,6 +124,29 @@ GET /items?category=electronics&api:order_by=-price&api:page_size=10
   }
 }
 ```
+
+## Listing Without a Model
+
+`list` also accepts a function in place of the model. It receives the operation
+context — like an [action](actions.md) handler — and returns the records, which
+then flow through the rest of the pipeline as though Sequelize had queried them:
+
+```javascript
+app.use(
+  '/items',
+  list(async (context) => {
+    return await someUpstreamApi.fetchItems({
+      limit: context.paging.limit,
+      offset: context.paging.offset,
+      filters: context.filtering,
+    });
+  }, listOptions)
+);
+```
+
+All the options below are supplied the same way. See the
+[Records Function](records_function.md) guide for what the function receives,
+what it may return, and which options still apply.
 
 ## Configuration Options
 

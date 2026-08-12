@@ -5,7 +5,8 @@ const {
 
 /**
  * Creates a list endpoint for the given model.
- * @param {Object} model - The model to list.
+ * @param {Object|Function} model - The model to list, or a records function
+ *   `(context) => records` supplying the rows a query would have returned.
  * @param {Object} [options={}] - Route-specific options.
  * @param {Object} [modelOptions={}] - Model-level options.
  * @param {Object} [instanceConfig={}] - Instance-level configuration.

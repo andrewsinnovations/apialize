@@ -21,6 +21,7 @@ import {
   ApializeErrorHandler,
   ApializeSerializer,
   ApializeRecordSerializer,
+  ApializeRecordsFunction,
   ApializeAuthorize,
   CreateApializeConfig,
   ListOptions,
@@ -177,6 +178,23 @@ const sharedSpec: OpenAPIDocument = apialize.openapi.fromApp(app, {
   info: { title: 'Shared', version: '1.0.0' },
 });
 void sharedSpec.paths;
+
+// Records function in place of a model for list/search.
+const fetchItems: ApializeRecordsFunction = async (context) => {
+  void context.filtering;
+  void context.ordering.map((entry) => entry.order_by);
+  void context.paging.page;
+  if (context.count_only) {
+    return { rows: [], count: 0 };
+  }
+  return [{ id: 1, name: 'Alpha' }];
+};
+app.use('/computed', list(fetchItems, { default_page_size: 25 }));
+app.use('/computed', search(fetchItems, { path: '/query' }));
+app.use(
+  '/computed',
+  apialize.list((context) => [{ id: context.req.path }])
+);
 
 const spec: OpenAPIDocument = openapi({
   info: { title: 'X', version: '1.0.0' },

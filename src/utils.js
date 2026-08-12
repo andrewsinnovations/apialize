@@ -175,6 +175,33 @@ function ensureFn(obj, name) {
   }
 }
 
+/**
+ * Detects whether the first argument of an operation builder is a records
+ * function rather than a Sequelize model. Sequelize models are classes — and
+ * therefore functions too — so the two are told apart by the query surface a
+ * model always exposes.
+ * @param {*} source - The value passed where a model is expected
+ * @returns {boolean} True when the value is a records function
+ */
+function isRecordProvider(source) {
+  if (typeof source !== 'function') {
+    return false;
+  }
+  if (typeof source.findAndCountAll === 'function') {
+    return false;
+  }
+  if (typeof source.findAll === 'function') {
+    return false;
+  }
+  if (typeof source.findOne === 'function') {
+    return false;
+  }
+  if (source.rawAttributes) {
+    return false;
+  }
+  return true;
+}
+
 function asyncHandler(fn) {
   return function wrapped(req, res, next) {
     try {
@@ -196,6 +223,7 @@ module.exports = {
   express,
   apializeContext,
   ensureFn,
+  isRecordProvider,
   asyncHandler,
   defaultNotFound,
 };

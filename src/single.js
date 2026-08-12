@@ -34,6 +34,34 @@ function getErrorMessage(err) {
   return 'Internal Error';
 }
 
+/**
+ * Picks the options an endpoint nested under a single — a related operation or
+ * a member route — inherits from that single. Only the cross-cutting gates
+ * travel down (`authorize` and `error`), and only when the parent actually
+ * resolved one, so a nested endpoint stays untouched when the parent set
+ * neither. The parent's options are already the resolved ones, so an
+ * instance-level default reaches the nested endpoint through them.
+ * @param {Object} parentOptions - The single's resolved options
+ * @returns {Object} The inheritable option subset
+ */
+function inheritedEndpointOptions(parentOptions) {
+  const inherited = {};
+
+  const hasOptions = parentOptions && typeof parentOptions === 'object';
+  if (!hasOptions) {
+    return inherited;
+  }
+
+  if (typeof parentOptions.authorize !== 'undefined') {
+    inherited.authorize = parentOptions.authorize;
+  }
+  if (typeof parentOptions.error !== 'undefined') {
+    inherited.error = parentOptions.error;
+  }
+
+  return inherited;
+}
+
 function validateRelatedConfig(relatedConfig) {
   const hasModel = relatedConfig.model;
   if (!hasModel) {
@@ -133,6 +161,20 @@ function coerceToFieldType(value, model, fieldName) {
   return value;
 }
 
+/**
+ * Mounts the related-model endpoints configured on a single under
+ * `/:param/<path>`. Each operation inherits the parent single's `authorize` and
+ * `error` unless the related endpoint (or one of its per-operation blocks)
+ * overrides them.
+ * @param {Object} router - The single's router
+ * @param {Object} parentModel - The parent Sequelize model
+ * @param {Array} related - The related endpoint configurations
+ * @param {String} parentIdMapping - The parent's id mapping
+ * @param {Object} parentModelOptions - The parent's model options
+ * @param {String} [parentParamName='id'] - The parent's route param name
+ * @param {Function} [errorLogger] - The resolved logger for related-route errors
+ * @param {Object} [parentOptions={}] - The single's resolved options
+ */
 function setupRelatedEndpoints(
   router,
   parentModel,
@@ -140,8 +182,11 @@ function setupRelatedEndpoints(
   parentIdMapping,
   parentModelOptions,
   parentParamName = 'id',
-  errorLogger = resolveErrorLogger()
+  errorLogger = resolveErrorLogger(),
+  parentOptions = {}
 ) {
+  const inheritedOptions = inheritedEndpointOptions(parentOptions);
+
   for (let i = 0; i < related.length; i++) {
     const relatedConfig = related[i];
     validateRelatedConfig(relatedConfig);
@@ -504,7 +549,14 @@ function setupRelatedEndpoints(
       const relatedMiddleware = getRelatedMiddleware(relatedOptions);
       const mergedMiddleware = mergeMiddleware(relatedMiddleware, opMiddleware);
 
-      const mergedOptions = Object.assign({}, relatedOptions, op);
+      // Precedence, lowest to highest: what the parent single passed down,
+      // the related endpoint's own options, then the per-operation block.
+      const mergedOptions = Object.assign(
+        {},
+        inheritedOptions,
+        relatedOptions,
+        op
+      );
       mergedOptions.middleware = mergedMiddleware;
 
       const allowBulkDelete =
@@ -923,6 +975,18 @@ function extractArrayOption(options, key) {
   return [];
 }
 
+/**
+ * Mounts the custom member routes configured on a single under
+ * `/:param/<path>`. Each route inherits the parent single's `authorize` and
+ * `error` unless it declares its own.
+ * @param {Object} router - The single's router
+ * @param {Object} model - The Sequelize model
+ * @param {Array} memberRoutes - The member route configurations
+ * @param {String} paramName - The single's route param name
+ * @param {String} idMapping - The single's id mapping
+ * @param {Object} modelOptions - The single's model options
+ * @param {Object} options - The single's resolved options
+ */
 function setupMemberRoutes(
   router,
   model,
@@ -934,6 +998,7 @@ function setupMemberRoutes(
 ) {
   const middleware = extractArrayOption(options, 'middleware');
   const inline = extractMiddlewareFunctions(middleware);
+  const inheritedOptions = inheritedEndpointOptions(options);
 
   const convertToPlainObject = function (recordPayload) {
     const isObject = recordPayload && typeof recordPayload === 'object';
@@ -1062,6 +1127,83 @@ function setupMemberRoutes(
     return [];
   };
 
+  /**
+   * Resolves the gate for a route: its own `authorize` when it declares one,
+   * otherwise the one inherited from the parent single.
+   * @param {Object} route - The member route configuration
+   * @param {Number} index - The route's position, for error messages
+   * @returns {Function|undefined} The gate, or undefined when there is none
+   */
+  const resolveRouteAuthorize = function (route, index) {
+    const authorize =
+      route.authorize !== undefined
+        ? route.authorize
+        : inheritedOptions.authorize;
+
+    const hasInvalidGate =
+      authorize !== undefined && typeof authorize !== 'function';
+    if (hasInvalidGate) {
+      throw new Error(
+        `[Apialize] member_routes[${index}] authorize must be a function`
+      );
+    }
+
+    return authorize;
+  };
+
+  /**
+   * Builds the gate middleware that runs before the record loads. A falsy
+   * return denies the call, so an accidental `undefined` fails closed.
+   * @param {Function} authorize - The resolved gate
+   * @returns {Array} The middleware to splice into the route, possibly empty
+   */
+  const buildAuthorizeMiddleware = function (authorize) {
+    if (typeof authorize !== 'function') {
+      return [];
+    }
+
+    return [
+      asyncHandler(async function (req, res, next) {
+        const context = req.apialize || {};
+        const allowed = await authorize(req, context);
+        if (!allowed) {
+          return res.status(403).json({ success: false, error: 'Forbidden' });
+        }
+        return next();
+      }),
+    ];
+  };
+
+  /**
+   * Builds the route's error middleware, funnelling anything thrown by the
+   * gate, the record load, the route middleware or the handler through the
+   * route's own `error` handler — or the one inherited from the single.
+   * @param {Object} route - The member route configuration
+   * @returns {Function} An Express error handler
+   */
+  const buildErrorMiddleware = function (route) {
+    const errorOption =
+      route.error !== undefined ? route.error : inheritedOptions.error;
+    const errorLogger = resolveErrorLogger(errorOption);
+
+    return function (err, req, res, _next) {
+      // Express error middleware isn't awaited; guard async handlers so a
+      // rejection can't crash the process.
+      Promise.resolve(
+        errorLogger(err, {
+          operation: 'single',
+          source: 'member-route',
+          req,
+          res,
+        })
+      ).catch(() => {});
+
+      if (!res.headersSent) {
+        res.status(500).json({ success: false, error: getErrorMessage(err) });
+      }
+    };
+  };
+
   const allowedMethods = ROUTE_HTTP_METHODS;
 
   for (let i = 0; i < memberRoutes.length; i++) {
@@ -1073,10 +1215,14 @@ function setupMemberRoutes(
 
     const fullPath = `/:${paramName}${subPath}`;
     const perRouteMiddleware = getRouteMiddleware(route);
+    const authorizeMiddleware = buildAuthorizeMiddleware(
+      resolveRouteAuthorize(route, i)
+    );
 
     router[method](
       fullPath,
       apializeContext,
+      ...authorizeMiddleware,
       ...inline,
       asyncHandler(loadSingleRecord),
       ...perRouteMiddleware,
@@ -1092,7 +1238,8 @@ function setupMemberRoutes(
           }
           return res.json(req.apialize.singlePayload);
         }
-      })
+      }),
+      buildErrorMiddleware(route)
     );
   }
 }
@@ -1232,7 +1379,8 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
       idMapping,
       modelOptions,
       paramName,
-      resolveErrorLogger(mergedOptions.error)
+      resolveErrorLogger(mergedOptions.error),
+      mergedOptions
     );
   }
 

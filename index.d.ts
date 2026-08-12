@@ -78,6 +78,35 @@ export type ApializeHook<TModel extends ApializeModel = ApializeModel> = (
   context: ApializeContext<TModel>
 ) => unknown | Promise<unknown>;
 
+/**
+ * A `list`/`search` records function, supplied in place of a model. Receives
+ * the operation context — the same object an `action` handler gets, extended
+ * with the resolved request intent — and returns the records the query would
+ * have produced. Returning `{ rows, count }` reports an unpaged total for a
+ * function that pages server-side.
+ */
+export type ApializeRecordsFunction = (
+  context: ApializeRecordsContext
+) =>
+  | unknown[]
+  | { rows: unknown[]; count?: number }
+  | void
+  | Promise<unknown[] | { rows: unknown[]; count?: number } | void>;
+
+/** The context passed to a records function. */
+export interface ApializeRecordsContext extends ApializeContext<ApializeModel> {
+  /** No model backs this endpoint. */
+  model: any;
+  /** The requested filters, alias-resolved. */
+  filtering: Record<string, unknown>;
+  /** The requested ordering, defaults applied. */
+  ordering: Array<{ order_by: string; direction: 'ASC' | 'DESC' }>;
+  /** The resolved paging window. */
+  paging: { page: number; size: number; limit?: number; offset?: number };
+  /** True when only a count was requested (`api:count_only` / `count_only`). */
+  count_only: boolean;
+}
+
 export type ApializeHookList<TModel extends ApializeModel = ApializeModel> =
   | ApializeHook<TModel>
   | ApializeHook<TModel>[];
@@ -463,7 +492,7 @@ declare global {
 // ---------------------------------------------------------------------------
 
 export function list<TModel extends ApializeModel = ApializeModel>(
-  model: TModel,
+  model: TModel | ApializeRecordsFunction,
   options?: ListOptions<TModel>,
   modelOptions?: ModelOptions
 ): ApializeRouter<TModel>;
@@ -499,7 +528,7 @@ export function destroy<TModel extends ApializeModel = ApializeModel>(
 ): ApializeRouter<TModel>;
 
 export function search<TModel extends ApializeModel = ApializeModel>(
-  model: TModel,
+  model: TModel | ApializeRecordsFunction,
   options?: SearchOptions<TModel>,
   modelOptions?: ModelOptions
 ): ApializeRouter<TModel>;
@@ -589,7 +618,7 @@ export interface ApializeInstance {
     modelOptions?: ModelOptions
   ): Router;
   list<TModel extends ApializeModel = ApializeModel>(
-    model: TModel,
+    model: TModel | ApializeRecordsFunction,
     options?: ListOptions<TModel>,
     modelOptions?: ModelOptions
   ): ApializeRouter<TModel>;
@@ -619,7 +648,7 @@ export interface ApializeInstance {
     modelOptions?: ModelOptions
   ): ApializeRouter<TModel>;
   search<TModel extends ApializeModel = ApializeModel>(
-    model: TModel,
+    model: TModel | ApializeRecordsFunction,
     options?: SearchOptions<TModel>,
     modelOptions?: ModelOptions
   ): ApializeRouter<TModel>;

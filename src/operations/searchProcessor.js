@@ -18,6 +18,7 @@ const {
   resolveAliasToInternal,
   checkFieldAllowed,
 } = require('../fieldAliasUtils');
+const { runRecordProvider } = require('./recordProvider');
 
 class ValidationError extends Error {
   constructor(message) {
@@ -1499,7 +1500,13 @@ function configureSubqueryOptions(config, filters, ordering, req) {
  * Processes a search request, building query options and executing the search.
  * Handles filters, ordering, pagination, and result normalization.
  *
+ * When the endpoint was built from a records function rather than a model
+ * (`context.provider`), the resolved paging is handed to that function instead
+ * and the response is built from the records it returns — see
+ * `./recordProvider`.
+ *
  * @param {Object} context - The operation context
+ * @param {Object} context.provider - A records function standing in for the model
  * @param {Object} config - The search configuration
  * @param {Object} req - The Express request object
  * @param {Object} _res - The Express response object (unused)
@@ -1515,6 +1522,43 @@ async function processSearchRequest(context, config, req, _res) {
     context.modelOptions
   );
   req.apialize.options = mergedReqOptions;
+
+  const { page, pageSize } = processPaging(
+    paging,
+    config.defaultPageSize,
+    config.maxPageSize
+  );
+
+  // Paging precedence: defaults -> model config -> endpoint config -> user input
+  // -> pre hook. The pre hook is the most specific layer, so only apply the
+  // resolved paging when the pre hook did not already set it.
+  if (req.apialize.options.limit === undefined) {
+    req.apialize.options.limit = pageSize;
+  }
+  if (req.apialize.options.offset === undefined) {
+    req.apialize.options.offset = (page - 1) * pageSize;
+  }
+
+  // Report the paging that was actually applied (which may have been overridden
+  // by a pre hook) in the response metadata.
+  const effectivePageSize = req.apialize.options.limit;
+  const effectiveOffset = req.apialize.options.offset || 0;
+  const effectivePage =
+    effectivePageSize > 0
+      ? Math.floor(effectiveOffset / effectivePageSize) + 1
+      : page;
+
+  // A records function stands in for the model: it supplies the rows the query
+  // would have returned, and the response is built from those instead.
+  if (context.provider) {
+    return await runRecordProvider(context, config, req, {
+      filters: filters,
+      ordering: ordering,
+      countOnly: !!body.count_only,
+      page: effectivePage,
+      pageSize: effectivePageSize,
+    });
+  }
 
   const includes = getIncludesFromContext(req, context.model);
 
@@ -1542,30 +1586,6 @@ async function processSearchRequest(context, config, req, _res) {
   }
 
   const Op = getSequelizeOp(context.model);
-  const { page, pageSize } = processPaging(
-    paging,
-    config.defaultPageSize,
-    config.maxPageSize
-  );
-
-  // Paging precedence: defaults -> model config -> endpoint config -> user input
-  // -> pre hook. The pre hook is the most specific layer, so only apply the
-  // resolved paging when the pre hook did not already set it.
-  if (req.apialize.options.limit === undefined) {
-    req.apialize.options.limit = pageSize;
-  }
-  if (req.apialize.options.offset === undefined) {
-    req.apialize.options.offset = (page - 1) * pageSize;
-  }
-
-  // Report the paging that was actually applied (which may have been overridden
-  // by a pre hook) in the response metadata.
-  const effectivePageSize = req.apialize.options.limit;
-  const effectiveOffset = req.apialize.options.offset || 0;
-  const effectivePage =
-    effectivePageSize > 0
-      ? Math.floor(effectiveOffset / effectivePageSize) + 1
-      : page;
 
   if (isParanoidModel(context.model) && config.allowIncludeDeleted !== false) {
     if (shouldIncludeDeleted(req)) {

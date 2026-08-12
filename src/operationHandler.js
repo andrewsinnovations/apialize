@@ -1,4 +1,9 @@
-const { express, ensureFn, buildHandlers } = require('./utils');
+const {
+  express,
+  ensureFn,
+  isRecordProvider,
+  buildHandlers,
+} = require('./utils');
 const { resolveErrorLogger } = require('./logger');
 const {
   withTransactionAndHooks,
@@ -155,6 +160,13 @@ const OPERATION_PROCESSORS = {
   [OPERATION_TYPES.SINGLE]: processSingleRequest,
 };
 
+/**
+ * @const {String[]} The operations that accept a records function in place of
+ * a model. The other operations act on a single record and have no equivalent
+ * contract.
+ */
+const PROVIDER_OPERATIONS = [OPERATION_TYPES.LIST, OPERATION_TYPES.SEARCH];
+
 function validateModelForOperation(model, operationType) {
   const requiredMethods = REQUIRED_MODEL_METHODS[operationType];
   if (!requiredMethods) {
@@ -164,6 +176,20 @@ function validateModelForOperation(model, operationType) {
   for (let i = 0; i < requiredMethods.length; i++) {
     const methodName = requiredMethods[i];
     ensureFn(model, methodName);
+  }
+}
+
+/**
+ * Fails fast when a records function is supplied to an operation that cannot
+ * use one.
+ * @param {String} operationType - The operation being built
+ */
+function validateProviderForOperation(operationType) {
+  if (PROVIDER_OPERATIONS.indexOf(operationType) === -1) {
+    throw new Error(
+      `[${operationType}] does not accept a function; only list and search may ` +
+        'be given a records function in place of a model'
+    );
   }
 }
 
@@ -417,6 +443,25 @@ function validateOperationConfig(config, operationType, model) {
   }
 }
 
+/**
+ * Builds the router and request handlers for an operation: resolves the option
+ * precedence chain, applies the endpoint's model configuration, and runs the
+ * operation's processor inside the shared request lifecycle (the authorize
+ * gate, a transaction for write operations, pre/post hooks, serialization and
+ * the error funnel).
+ *
+ * For `list` and `search`, `model` may instead be a records function
+ * `(context) => records`, in which case there is no model to validate, scope or
+ * introspect: the function is placed on the context as `context.provider` and
+ * supplies the rows the query would have returned.
+ *
+ * @param {Object|Function} model - The Sequelize model, or a records function
+ * @param {String} operationType - One of OPERATION_TYPES
+ * @param {Object} [options={}] - Call-site options
+ * @param {Object} [modelOptions={}] - Endpoint model options (scopes/schema)
+ * @param {Object} [instanceConfig={}] - Instance-level defaults
+ * @returns {Object} `{ router, handlers, config }` for the operation builder
+ */
 function createOperationHandler(
   model,
   operationType,
@@ -424,15 +469,24 @@ function createOperationHandler(
   modelOptions = {},
   instanceConfig = {}
 ) {
-  validateModelForOperation(model, operationType);
+  // `model` may be a records function supplying the rows directly. When it is,
+  // there is no model to validate, scope or introspect.
+  const provider = isRecordProvider(model) ? model : null;
+  if (provider) {
+    validateProviderForOperation(operationType);
+  } else {
+    validateModelForOperation(model, operationType);
+  }
+
+  const configModel = provider ? null : model;
 
   const config = buildOperationConfig(
-    model,
+    configModel,
     options,
     operationType,
     instanceConfig
   );
-  validateOperationConfig(config, operationType, model);
+  validateOperationConfig(config, operationType, configModel);
 
   const processor = OPERATION_PROCESSORS[operationType];
   if (!processor) {
@@ -446,7 +500,7 @@ function createOperationHandler(
     operationType
   );
   const effectiveModelOptions = mergeModelAndUserModelOptions(
-    model,
+    configModel,
     modelOptions,
     operationType,
     context,
@@ -456,10 +510,9 @@ function createOperationHandler(
   const router = express.Router({ mergeParams: true });
   const handlers = buildHandlers(config.middleware, async (req, res) => {
     try {
-      const effectiveModel = applyEndpointConfiguration(
-        model,
-        effectiveModelOptions
-      );
+      const effectiveModel = provider
+        ? null
+        : applyEndpointConfiguration(model, effectiveModelOptions);
 
       const effectiveOptions = {
         ...options,
@@ -476,6 +529,9 @@ function createOperationHandler(
         : withTransactionAndHooks;
 
       let contextExtras = { operationType };
+      if (provider) {
+        contextExtras.provider = provider;
+      }
       if (operationType === OPERATION_TYPES.DESTROY) {
         const {
           extractIdFromRequest,
@@ -571,7 +627,9 @@ function createOperationHandler(
     }
   });
 
-  router.apialize = { _descriptor: { model, operationType, config } };
+  router.apialize = {
+    _descriptor: { model: configModel, operationType, config, provider },
+  };
 
   return { router, handlers, config };
 }

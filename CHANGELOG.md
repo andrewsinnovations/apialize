@@ -10,6 +10,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
 > 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
 
+## [Unreleased]
+
+### Added
+
+- **Records function for `list` and `search`** — either builder now accepts a
+  `(context) => records` function in place of a model:
+  `app.use('/items', list(fetchItems, { ...same options as before }))`. The
+  function receives the operation context (the same object an `action` handler
+  gets) and returns an array of records — or `{ rows, count }` to report an
+  unpaged total — which then flow through the rest of the pipeline exactly as if
+  Sequelize had queried and returned them. Useful for collections that are not a
+  table: an upstream API, a cache, raw SQL, or a computed set.
+
+  The context carries the resolved request intent so the function does not have
+  to re-parse anything: `context.filtering` (alias-resolved, validated against
+  the allow/block lists), `context.ordering`, `context.paging`
+  (`{ page, size, limit, offset }`), and `context.count_only`. The function may
+  also `cancel_operation` or write its own response, like an action handler.
+
+  The full request lifecycle still runs around it — `authorize`, `middleware`,
+  `pre`/`post` hooks, `serialize`/`serialize_record`, the error funnel — as do
+  `id_mapping`, `aliases`, paging and ordering defaults, the filtering/ordering
+  allow and block lists, `flattening`, and the `meta_show_*` options. Only the
+  options that describe a database query drop out (`model_options` scopes and
+  schema, `disable_subquery`, paranoid/`allow_include_deleted`,
+  `auto_relation_id_mapping`). Passing a function to any other operation throws
+  at startup.
+
+  This change is purely additive and backward compatible — model-backed `list`
+  and `search` behavior is unchanged. See
+  [documentation/records_function.md](documentation/records_function.md).
+
 ## [0.7.0] - 2026-06-28
 
 ### Added
