@@ -256,11 +256,11 @@ single with `param_name: 'external_id'` and an entry `{ path: 'pay' }` mounts
 
 ## Instance defaults
 
-`createApialize` supports an `action` block (and the global `default` block), so
+`create_apialize` supports an `action` block (and the global `default` block), so
 an instance can carry shared action defaults:
 
 ```javascript
-const apialize = createApialize({
+const apialize = create_apialize({
   default: { error: myErrorLogger },
   action: { status_field: 'state' },
 });

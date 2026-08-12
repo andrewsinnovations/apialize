@@ -42,6 +42,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `search` behavior is unchanged. See
   [documentation/records_function.md](documentation/records_function.md).
 
+- **`create_apialize`** — the instance factory is now exported under a
+  snake_case name matching the rest of the public option and helper vocabulary
+  (`id_mapping`, `apply_where`, `cancel_operation`, …). `createApialize` remains
+  exported and is the exact same function, so existing code keeps working; the
+  documentation now uses `create_apialize` throughout.
+
+### Fixed
+
+- **`apialize_context` set as a `createApialize` default now selects the model's
+  per-context config block.** The context was read from the call-site options
+  alone, one line before the instance defaults were merged in, so an instance
+  default landed in the final options — where it did nothing — without ever
+  choosing which `Model.options.apialize.<operation>.<context>` block applied.
+  Every builder now resolves the context from the call site _and_ the instance
+  defaults (call site wins), for both the option block and the `model_options`
+  block, covering `list`, `search`, `single` (including its `HEAD` route),
+  `create`, `update`, `patch`, `destroy`, and `action`. Naming the context at
+  the call site is unaffected.
+
 ## [0.7.0] - 2026-06-28
 
 ### Added

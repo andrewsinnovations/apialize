@@ -233,7 +233,7 @@ For detailed information on advanced features, see the full documentation:
 - **[Custom Serialization of Results](./documentation/serialization.md)**: Reshape each record or replace the whole response envelope
 - **[Field Aliases](./documentation/aliasing.md)**: Map external to internal field names
 - **[Relation ID Mapping](./documentation/relation_id_mapping.md)**: Use custom fields for relationships
-- **[createApialize](./documentation/create_apialize.md)**: Share application-wide default options across a single apialize object
+- **[create_apialize](./documentation/create_apialize.md)**: Share application-wide default options across a single apialize object
 - **[Model Configuration](./documentation/model_configuration.md)**: Configure default behaviors per model
 - **[Context Helpers](./documentation/context_helpers.md)**: Utilities for middleware and hooks
 - **[Actions](./documentation/actions.md)**: First-class custom verbs (e.g. `POST /orders/:id/pay`) with authorize, scoped load, transaction, hooks, transition guards, and serialization
@@ -275,7 +275,7 @@ https://github.com/andrewsinnovations/apialize
 - [flattening.md](./documentation/flattening.md) - Flatten nested relationships
 - [serialization.md](./documentation/serialization.md) - Custom serialization of results
 - [relation_id_mapping.md](./documentation/relation_id_mapping.md) - Custom relationship identifiers
-- [create_apialize.md](./documentation/create_apialize.md) - Application-wide default options via createApialize
+- [create_apialize.md](./documentation/create_apialize.md) - Application-wide default options via create_apialize
 - [model_configuration.md](./documentation/model_configuration.md) - Per-model default configuration
 - [context_helpers.md](./documentation/context_helpers.md) - Request context utilities
 - [single_member_routes.md](./documentation/single_member_routes.md) - Custom single resource routes

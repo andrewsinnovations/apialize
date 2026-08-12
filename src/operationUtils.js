@@ -1518,7 +1518,7 @@ function extractModelApializeModelOptions(
 
 /**
  * Resolves the flat option object for an operation from an instance-level
- * configuration created via `createApialize`. The instance config mirrors the
+ * configuration created via `create_apialize`. The instance config mirrors the
  * model-level apialize shape but is flat: a global `default` block applied to
  * every operation plus an optional per-operation block.
  *
@@ -1549,6 +1549,30 @@ function resolveInstanceConfig(instanceConfig, operationType) {
   delete out.model_options;
 
   return out;
+}
+
+/**
+ * Resolves which per-context block of a model's apialize configuration applies.
+ * The context may be named at the call site or come from an instance-level
+ * default, so it has to be read from both — the call site is more specific and
+ * wins. The model's own configuration cannot name it, since the context is what
+ * selects the block being read.
+ * @param {Object} options - Call-site options
+ * @param {Object} instanceOptions - Resolved instance-level option defaults
+ * @returns {String} - The context name, or 'default'
+ */
+function resolveApializeContext(options, instanceOptions) {
+  const fromCallSite = options && options.apialize_context;
+  if (fromCallSite) {
+    return fromCallSite;
+  }
+
+  const fromInstance = instanceOptions && instanceOptions.apialize_context;
+  if (fromInstance) {
+    return fromInstance;
+  }
+
+  return 'default';
 }
 
 /**
@@ -1672,4 +1696,5 @@ module.exports = {
   mergeModelAndUserModelOptions: mergeModelAndUserModelOptions,
   resolveInstanceConfig: resolveInstanceConfig,
   resolveInstanceModelOptions: resolveInstanceModelOptions,
+  resolveApializeContext: resolveApializeContext,
 };

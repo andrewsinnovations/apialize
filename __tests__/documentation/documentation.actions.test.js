@@ -10,7 +10,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { single, action, createApialize, openapi } = require('../../src');
+const { single, action, create_apialize, openapi } = require('../../src');
 
 async function buildOrderModels() {
   const sequelize = new Sequelize('sqlite::memory:', { logging: false });
@@ -245,7 +245,7 @@ describe('Documentation Examples: actions.md', () => {
   });
 
   describe('Instance defaults', () => {
-    // Mirrors the `createApialize({ action: { status_field: 'state' } })`
+    // Mirrors the `create_apialize({ action: { status_field: 'state' } })`
     // example: the instance-level default supplies status_field for the action.
     test('the action block default supplies status_field for instance actions', async () => {
       const { sequelize: s } = await buildOrderModels();
@@ -267,7 +267,7 @@ describe('Documentation Examples: actions.md', () => {
       await Ticket.sync({ force: true });
 
       const myErrorLogger = () => {};
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { error: myErrorLogger },
         action: { status_field: 'state' },
       });

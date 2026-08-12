@@ -1,7 +1,7 @@
 /**
  * Documentation Examples Test: index.md (Quick Start) & create_apialize.md
  *
- * Validates that the code samples shown for `createApialize` actually work:
+ * Validates that the code samples shown for `create_apialize` actually work:
  * the shared-instance Quick Start, mounting operations off the instance,
  * importing operations directly, the documented precedence rules, model_options,
  * and OpenAPI generation through the instance helpers.
@@ -11,7 +11,7 @@ const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const {
-  createApialize,
+  create_apialize,
   list,
   single,
   create,
@@ -20,7 +20,7 @@ const {
   search,
 } = require('../../src');
 
-describe('Documentation: createApialize', () => {
+describe('Documentation: create_apialize', () => {
   let sequelize;
 
   afterEach(async () => {
@@ -52,12 +52,12 @@ describe('Documentation: createApialize', () => {
 
   describe('index.md - Quick Start', () => {
     // The shared instance documented in index.md:
-    //   module.exports = createApialize({
+    //   module.exports = create_apialize({
     //     default: { id_mapping: 'id' },
     //     search: { defaultPageSize: 25, maxPageSize: 200 },
     //   });
     function buildApialize() {
-      return createApialize({
+      return create_apialize({
         default: {
           id_mapping: 'id',
         },
@@ -164,7 +164,7 @@ describe('Documentation: createApialize', () => {
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
-      const apialize = createApialize({ default: { id_mapping: 'id' } });
+      const apialize = create_apialize({ default: { id_mapping: 'id' } });
       const app = express();
       app.use(express.json());
       app.use('/items', apialize.list(Item));
@@ -209,7 +209,7 @@ describe('Documentation: createApialize', () => {
 
   describe('create_apialize.md - configuration shape', () => {
     test('default block plus per-operation blocks (snake_case and camelCase)', async () => {
-      // const apialize = createApialize({
+      // const apialize = create_apialize({
       //   default: { id_mapping: 'uuid' },
       //   list: { default_page_size: 25, allow_filtering_on: ['name'] },
       // });
@@ -232,7 +232,7 @@ describe('Documentation: createApialize', () => {
         await Item.create({ uuid: `u-${i}`, name: i <= 5 ? 'match' : 'other' });
       }
 
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { id_mapping: 'uuid' },
         list: { default_page_size: 25, allow_filtering_on: ['name'] },
       });
@@ -281,7 +281,7 @@ describe('Documentation: createApialize', () => {
 
     test('instance default is used when nothing more specific is set', async () => {
       const Item = await setup();
-      const apialize = createApialize({ list: { default_page_size: 25 } });
+      const apialize = create_apialize({ list: { default_page_size: 25 } });
 
       const app = express();
       app.use(express.json());
@@ -293,7 +293,7 @@ describe('Documentation: createApialize', () => {
 
     test('call-site options override instance defaults', async () => {
       const Item = await setup();
-      const apialize = createApialize({ list: { default_page_size: 25 } });
+      const apialize = create_apialize({ list: { default_page_size: 25 } });
 
       const app = express();
       app.use(express.json());
@@ -305,7 +305,7 @@ describe('Documentation: createApialize', () => {
 
     test('model apialize config overrides instance defaults', async () => {
       const Item = await setup({ list: { default: { default_page_size: 3 } } });
-      const apialize = createApialize({ list: { default_page_size: 25 } });
+      const apialize = create_apialize({ list: { default_page_size: 25 } });
 
       const app = express();
       app.use(express.json());
@@ -317,7 +317,7 @@ describe('Documentation: createApialize', () => {
 
     test('per-operation block overrides the default block', async () => {
       const Item = await setup();
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { default_page_size: 25 },
         list: { default_page_size: 4 },
       });
@@ -360,7 +360,7 @@ describe('Documentation: createApialize', () => {
         { name: 'C', status: 'active' },
       ]);
 
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { model_options: { scopes: ['active'] } },
       });
 
@@ -391,7 +391,7 @@ describe('Documentation: createApialize', () => {
       );
       await sequelize.sync({ force: true });
 
-      const apialize = createApialize({ default: { id_mapping: 'id' } });
+      const apialize = create_apialize({ default: { id_mapping: 'id' } });
 
       const app = express();
       app.use(express.json());
@@ -421,11 +421,11 @@ describe('Documentation: createApialize', () => {
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
-      // const apialize = createApialize({
+      // const apialize = create_apialize({
       //   error: (err, info) => { myLogger.error({ err, operation: info.operation }, err.message); },
       // });
       const calls = [];
-      const apialize = createApialize({
+      const apialize = create_apialize({
         error: (err, info) => {
           calls.push({ message: err.message, operation: info.operation });
         },
@@ -445,13 +445,13 @@ describe('Documentation: createApialize', () => {
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
-      // const apialize = createApialize({
+      // const apialize = create_apialize({
       //   default: { error: defaultLogger },
       //   create: { error: alertOnCreateFailure },
       // });
       const defaultLogger = jest.fn();
       const alertOnCreateFailure = jest.fn();
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { error: defaultLogger },
         create: { error: alertOnCreateFailure },
       });
@@ -479,7 +479,7 @@ describe('Documentation: createApialize', () => {
 
       const instanceLogger = jest.fn();
       const listLogger = jest.fn();
-      const apialize = createApialize({ error: instanceLogger });
+      const apialize = create_apialize({ error: instanceLogger });
 
       const app = express();
       app.use(express.json());
@@ -498,8 +498,8 @@ describe('Documentation: createApialize', () => {
 
       const loggerA = jest.fn();
       const loggerB = jest.fn();
-      const apiA = createApialize({ error: loggerA });
-      const apiB = createApialize({ error: loggerB });
+      const apiA = create_apialize({ error: loggerA });
+      const apiB = create_apialize({ error: loggerB });
 
       const app = express();
       app.use(express.json());
@@ -518,7 +518,7 @@ describe('Documentation: createApialize', () => {
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
-      const apialize = createApialize({ default: { id_mapping: 'id' } });
+      const apialize = create_apialize({ default: { id_mapping: 'id' } });
 
       const app = express();
       app.use(express.json());
@@ -537,14 +537,14 @@ describe('Documentation: createApialize', () => {
       await sequelize.sync({ force: true });
       await seedItems(Item, 2);
 
-      // const apialize = createApialize({
+      // const apialize = create_apialize({
       //   default: {
       //     serialize: (req, context) => ({
       //       status: 'ok', operation: context.operationType, result: context.payload,
       //     }),
       //   },
       // });
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: {
           serialize: (req, context) => ({
             status: 'ok',
@@ -571,11 +571,11 @@ describe('Documentation: createApialize', () => {
       await sequelize.sync({ force: true });
       await seedItems(Item, 1);
 
-      // const apialize = createApialize({
+      // const apialize = create_apialize({
       //   default: { serialize: wrapEnvelope },
       //   single: { serialize: (req, context) => context.payload.record },
       // });
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: {
           serialize: (req, context) => ({ wrapped: context.payload }),
         },
@@ -598,7 +598,7 @@ describe('Documentation: createApialize', () => {
       await sequelize.sync({ force: true });
       await seedItems(Item, 1);
 
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { serialize: () => ({ from: 'instance' }) },
       });
 
@@ -619,7 +619,7 @@ describe('Documentation: createApialize', () => {
       await sequelize.sync({ force: true });
       await seedItems(Item, 1);
 
-      const apialize = createApialize({});
+      const apialize = create_apialize({});
 
       const app = express();
       app.use(express.json());
@@ -661,9 +661,9 @@ describe('Documentation: createApialize', () => {
       await Cycle.bulkCreate([{ name: 'Q1' }, { name: 'Q2' }]);
 
       // const serializeCycle = (cycle) => ({ id: cycle.id, name: cycle.name });
-      // const apialize = createApialize({ default: { serialize_record: serializeCycle } });
+      // const apialize = create_apialize({ default: { serialize_record: serializeCycle } });
       const serializeCycle = (cycle) => ({ id: cycle.id, label: cycle.name });
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { serialize_record: serializeCycle },
       });
 

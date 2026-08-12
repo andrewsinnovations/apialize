@@ -5,7 +5,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, createApialize } = require('../src');
+const { list, create_apialize } = require('../src');
 
 describe('context DB access + await in new hooks', () => {
   let sequelize;
@@ -213,8 +213,8 @@ describe('context DB access + await in new hooks', () => {
     expect(res.body.success).toBe(false);
   });
 
-  test('all of the above work through createApialize too', async () => {
-    const apialize = createApialize({
+  test('all of the above work through create_apialize too', async () => {
+    const apialize = create_apialize({
       default: {
         serialize_record: async (widget, context) => {
           const account = await context.models.Account.findByPk(

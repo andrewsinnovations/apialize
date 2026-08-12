@@ -23,7 +23,7 @@ const VALID_CONFIG_KEYS = [
 ];
 
 /**
- * Validates the createApialize configuration object.
+ * Validates the create_apialize configuration object.
  * @param {Object} config - The configuration object to validate
  * @throws {Error} When config is not an object or contains invalid keys
  */
@@ -32,8 +32,8 @@ function validateInstanceConfig(config) {
     config && typeof config === 'object' && !Array.isArray(config);
   if (!isObject) {
     throw new Error(
-      'createApialize(config): config must be an object, e.g. ' +
-        "createApialize({ default: { id_mapping: 'uuid' } })"
+      'create_apialize(config): config must be an object, e.g. ' +
+        "create_apialize({ default: { id_mapping: 'uuid' } })"
     );
   }
 
@@ -43,14 +43,14 @@ function validateInstanceConfig(config) {
 
     if (key === 'error') {
       if (typeof config.error !== 'function') {
-        throw new Error('createApialize(config): error must be a function');
+        throw new Error('create_apialize(config): error must be a function');
       }
       continue;
     }
 
     if (VALID_CONFIG_KEYS.indexOf(key) === -1) {
       throw new Error(
-        `createApialize(config): unknown key '${key}'. ` +
+        `create_apialize(config): unknown key '${key}'. ` +
           `Valid keys are: ${VALID_CONFIG_KEYS.join(', ')}, error`
       );
     }
@@ -60,7 +60,7 @@ function validateInstanceConfig(config) {
       block && typeof block === 'object' && !Array.isArray(block);
     if (!isValidBlock) {
       throw new Error(
-        `createApialize(config): '${key}' must be an object of option defaults`
+        `create_apialize(config): '${key}' must be an object of option defaults`
       );
     }
   }
@@ -96,7 +96,7 @@ function normalizeInstanceConfig(config) {
  *   built-in defaults < instance defaults < model apialize config < call-site options
  *
  * @example
- *   const apialize = createApialize({
+ *   const apialize = create_apialize({
  *     default: { id_mapping: 'uuid' },
  *     search: { defaultPageSize: 25, maxPageSize: 200 },
  *   });
@@ -105,7 +105,7 @@ function normalizeInstanceConfig(config) {
  * @param {Object} [rawConfig={}] - Instance-level defaults
  * @returns {Object} An apialize-like object bound to the defaults
  */
-function createApialize(rawConfig = {}) {
+function create_apialize(rawConfig = {}) {
   validateInstanceConfig(rawConfig);
   const config = normalizeInstanceConfig(rawConfig);
 
@@ -135,4 +135,4 @@ function createApialize(rawConfig = {}) {
   };
 }
 
-module.exports = createApialize;
+module.exports = create_apialize;

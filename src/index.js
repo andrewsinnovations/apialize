@@ -2,7 +2,8 @@
  * Public entry point for apialize. Re-exports every operation builder
  * (`crud`, `list`, `single`, `create`, `update`, `patch`, `destroy`, `search`,
  * `action`), the `openapi` generator and its `mount` helper, the
- * `apializeContext` middleware, and the `createApialize` instance factory.
+ * `apializeContext` middleware, and the `create_apialize` instance factory
+ * (also exported under its historical camelCase name, `createApialize`).
  * @module apialize
  */
 
@@ -16,7 +17,7 @@ const destroy = require('./destroy');
 const search = require('./search');
 const action = require('./action');
 const openapi = require('./openapi');
-const createApialize = require('./createApialize');
+const create_apialize = require('./create_apialize');
 const { apializeContext } = require('./utils');
 
 module.exports = {
@@ -32,5 +33,7 @@ module.exports = {
   openapi,
   mount: openapi.mount,
   apializeContext,
-  createApialize,
+  create_apialize,
+  // Historical camelCase alias for `create_apialize`.
+  createApialize: create_apialize,
 };

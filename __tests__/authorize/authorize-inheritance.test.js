@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { single, createApialize } = require('../../src');
+const { single, create_apialize } = require('../../src');
 
 const allow = () => true;
 const deny = () => false;
@@ -129,7 +129,7 @@ describe('authorize inheritance', () => {
     });
 
     test('inherits the instance-level authorize default', async () => {
-      const apialize = createApialize({ default: { authorize: deny } });
+      const apialize = create_apialize({ default: { authorize: deny } });
 
       const app = express();
       app.use(bodyParser.json());
@@ -242,7 +242,7 @@ describe('authorize inheritance', () => {
     });
 
     test('member route inherits the instance-level authorize default', async () => {
-      const apialize = createApialize({ default: { authorize: deny } });
+      const apialize = create_apialize({ default: { authorize: deny } });
 
       const app = express();
       app.use(bodyParser.json());

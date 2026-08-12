@@ -22,7 +22,7 @@ Apialize provides the following operations for building your API:
 
 | Guide                                               | Description                                                                                     |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| [createApialize](create_apialize.md)                | Share application-wide default options across a single apialize object                          |
+| [create_apialize](create_apialize.md)               | Share application-wide default options across a single apialize object                          |
 | [Model Configuration](model_configuration.md)       | Configure apialize defaults and contexts directly in your models                                |
 | [Records Function](records_function.md)             | Back `list`/`search` with a function instead of a model                                         |
 | [Field Aliasing](aliasing.md)                       | Map external API field names to internal database column names                                  |
@@ -40,15 +40,15 @@ Apialize provides the following operations for building your API:
 
 ## Quick Start
 
-Start by creating a shared apialize instance with `createApialize`. This is
+Start by creating a shared apialize instance with `create_apialize`. This is
 where you set your application-wide defaults once. Export it from a single
 module and reuse it across your whole app:
 
 ```javascript
 // apialize.js
-const { createApialize } = require('apialize');
+const { create_apialize } = require('apialize');
 
-module.exports = createApialize({
+module.exports = create_apialize({
   default: {
     id_mapping: 'id',
   },
@@ -79,7 +79,7 @@ app.listen(3000);
 Every builder on the instance (`crud`, `list`, `single`, `create`, `update`,
 `patch`, `destroy`, `search`) applies the defaults you configured. Options set
 on a model or passed at the call site still take precedence. See
-[createApialize](create_apialize.md) for the full configuration reference.
+[create_apialize](create_apialize.md) for the full configuration reference.
 
 This creates the following endpoints:
 

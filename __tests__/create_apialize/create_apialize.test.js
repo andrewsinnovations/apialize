@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createApialize } = require('../../src');
+const { create_apialize } = require('../../src');
 
 function defineModel(sequelize, name, tableName, apialize) {
   return sequelize.define(
@@ -20,7 +20,7 @@ function defineModel(sequelize, name, tableName, apialize) {
   );
 }
 
-describe('createApialize', () => {
+describe('create_apialize', () => {
   let sequelize;
   let Widget;
 
@@ -48,30 +48,30 @@ describe('createApialize', () => {
 
   describe('configuration validation', () => {
     test('rejects a non-object config', () => {
-      expect(() => createApialize('nope')).toThrow(/must be an object/);
-      expect(() => createApialize([])).toThrow(/must be an object/);
+      expect(() => create_apialize('nope')).toThrow(/must be an object/);
+      expect(() => create_apialize([])).toThrow(/must be an object/);
     });
 
     test('rejects unknown top-level keys', () => {
-      expect(() => createApialize({ serach: {} })).toThrow(/unknown key/);
+      expect(() => create_apialize({ serach: {} })).toThrow(/unknown key/);
     });
 
     test('rejects non-object operation blocks', () => {
-      expect(() => createApialize({ list: 25 })).toThrow(
+      expect(() => create_apialize({ list: 25 })).toThrow(
         /must be an object of option defaults/
       );
     });
 
     test('exposes the resolved defaults', () => {
       const cfg = { default: { id_mapping: 'uuid' } };
-      const apialize = createApialize(cfg);
+      const apialize = create_apialize(cfg);
       expect(apialize.defaults).toBe(cfg);
     });
   });
 
   describe('default block applies across operations', () => {
     test('id_mapping from default is used by list and single', async () => {
-      const apialize = createApialize({ default: { id_mapping: 'uuid' } });
+      const apialize = create_apialize({ default: { id_mapping: 'uuid' } });
 
       const app = express();
       app.use(bodyParser.json());
@@ -94,7 +94,7 @@ describe('createApialize', () => {
 
   describe('per-operation block', () => {
     test('search page-size defaults are applied (camelCase keys)', async () => {
-      const apialize = createApialize({
+      const apialize = create_apialize({
         search: { defaultPageSize: 25, maxPageSize: 200 },
       });
 
@@ -112,7 +112,7 @@ describe('createApialize', () => {
     });
 
     test('list page-size defaults are applied (snake_case keys)', async () => {
-      const apialize = createApialize({
+      const apialize = create_apialize({
         list: { default_page_size: 10 },
       });
 
@@ -130,7 +130,7 @@ describe('createApialize', () => {
 
   describe('precedence', () => {
     test('call-site options override instance defaults', async () => {
-      const apialize = createApialize({ list: { default_page_size: 5 } });
+      const apialize = create_apialize({ list: { default_page_size: 5 } });
 
       const app = express();
       app.use(bodyParser.json());
@@ -152,7 +152,7 @@ describe('createApialize', () => {
         await Gadget.create({ uuid: `g-${i}`, name: `Gadget ${i}` });
       }
 
-      const apialize = createApialize({ list: { default_page_size: 7 } });
+      const apialize = create_apialize({ list: { default_page_size: 7 } });
 
       const app = express();
       app.use(bodyParser.json());
@@ -165,7 +165,7 @@ describe('createApialize', () => {
     });
 
     test('per-operation block overrides default block', async () => {
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { default_page_size: 9 },
         list: { default_page_size: 2 },
       });
@@ -184,7 +184,7 @@ describe('createApialize', () => {
 
   describe('crud()', () => {
     test('threads instance defaults into every mounted operation', async () => {
-      const apialize = createApialize({ default: { id_mapping: 'uuid' } });
+      const apialize = create_apialize({ default: { id_mapping: 'uuid' } });
 
       const app = express();
       app.use(bodyParser.json());

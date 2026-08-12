@@ -108,8 +108,7 @@ export interface ApializeRecordsContext extends ApializeContext<ApializeModel> {
 }
 
 export type ApializeHookList<TModel extends ApializeModel = ApializeModel> =
-  | ApializeHook<TModel>
-  | ApializeHook<TModel>[];
+  ApializeHook<TModel> | ApializeHook<TModel>[];
 
 // ---------------------------------------------------------------------------
 // Error handler
@@ -367,8 +366,7 @@ export type ActionMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /** A value, or a `(ctx) => value` resolver evaluated per request. */
 export type ActionLoadValue<T, TModel extends ApializeModel = ApializeModel> =
-  | T
-  | ((context: ApializeContext<TModel>) => T);
+  T | ((context: ApializeContext<TModel>) => T);
 
 /** Row-level scoping for a resource action's record load. */
 export interface ActionLoad<TModel extends ApializeModel = ApializeModel> {
@@ -566,11 +564,11 @@ export function apializeContext(
 ): void;
 
 // ---------------------------------------------------------------------------
-// createApialize — application-wide default options
+// create_apialize — application-wide default options
 // ---------------------------------------------------------------------------
 
 /**
- * Per-operation option defaults usable inside a `createApialize` config.
+ * Per-operation option defaults usable inside a `create_apialize` config.
  * Both the snake_case option names (e.g. `default_page_size`) and the
  * internal camelCase names (e.g. `defaultPageSize`) are accepted, plus an
  * optional `model_options` block applied to that operation.
@@ -584,7 +582,7 @@ export type InstanceOperationConfig = Record<string, unknown> & {
 };
 
 /**
- * Configuration accepted by {@link createApialize}. A `default` block applies
+ * Configuration accepted by {@link create_apialize}. A `default` block applies
  * to every operation; each per-operation block overrides it for that
  * operation only. Resolution precedence, lowest to highest:
  *
@@ -608,7 +606,7 @@ export interface CreateApializeConfig {
 }
 
 /**
- * An apialize instance returned by {@link createApialize}. Mirrors the
+ * An apialize instance returned by {@link create_apialize}. Mirrors the
  * top-level module, but every builder is pre-bound to the supplied defaults.
  */
 export interface ApializeInstance {
@@ -660,7 +658,7 @@ export interface ApializeInstance {
   openapi: OpenAPIFunction;
   mount: OpenAPIFunction['mount'];
   apializeContext: typeof apializeContext;
-  /** The resolved defaults supplied to `createApialize`. */
+  /** The resolved defaults supplied to `create_apialize`. */
   defaults: CreateApializeConfig;
 }
 
@@ -668,11 +666,19 @@ export interface ApializeInstance {
  * Creates an apialize instance pre-bound to application-wide default options
  * so they can be shared across a codebase.
  *
- *   const apialize = createApialize({
+ *   const apialize = create_apialize({
  *     default: { id_mapping: 'uuid' },
  *     search: { defaultPageSize: 25, maxPageSize: 200 },
  *   });
  *   app.use('/users', apialize.crud(User));
+ */
+export function create_apialize(
+  config?: CreateApializeConfig
+): ApializeInstance;
+
+/**
+ * Historical camelCase alias for {@link create_apialize}. Both names refer to
+ * the same function; `create_apialize` is the documented form.
  */
 export function createApialize(config?: CreateApializeConfig): ApializeInstance;
 

@@ -8,7 +8,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, createApialize } = require('../../src');
+const { list, create_apialize } = require('../../src');
 
 describe('Documentation: authorization.md', () => {
   let sequelize;
@@ -59,7 +59,7 @@ describe('Documentation: authorization.md', () => {
 
   describe('Checking a role or header', () => {
     test('app-wide gate on a header', async () => {
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: {
           authorize: (req) => req.headers['x-role'] === 'admin',
         },
@@ -78,7 +78,7 @@ describe('Documentation: authorization.md', () => {
 
   describe('Per-operation gates', () => {
     test('reads open to all, writes restricted', async () => {
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { authorize: () => true },
         create: { authorize: (req) => req.headers['x-role'] === 'admin' },
         destroy: { authorize: (req) => req.headers['x-role'] === 'admin' },

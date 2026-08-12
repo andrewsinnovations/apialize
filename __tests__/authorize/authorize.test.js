@@ -7,7 +7,7 @@ const {
   create,
   destroy,
   crud,
-  createApialize,
+  create_apialize,
 } = require('../../src');
 
 function buildModel() {
@@ -184,9 +184,9 @@ describe('authorize option', () => {
     });
   });
 
-  describe('createApialize + crud', () => {
+  describe('create_apialize + crud', () => {
     test('default-block authorize applies to every operation', async () => {
-      const apialize = createApialize({ default: { authorize: deny } });
+      const apialize = create_apialize({ default: { authorize: deny } });
 
       const app = express();
       app.use(express.json());
@@ -198,7 +198,7 @@ describe('authorize option', () => {
     });
 
     test('per-operation authorize overrides the default block', async () => {
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { authorize: deny },
         list: { authorize: allow },
       });
@@ -213,7 +213,7 @@ describe('authorize option', () => {
     });
 
     test('call-site authorize overrides the instance default', async () => {
-      const apialize = createApialize({ default: { authorize: deny } });
+      const apialize = create_apialize({ default: { authorize: deny } });
 
       const app = express();
       app.use(express.json());
@@ -223,7 +223,7 @@ describe('authorize option', () => {
     });
 
     test('authorize can inspect the request (e.g. a header/role)', async () => {
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: {
           authorize: (req) => req.headers['x-role'] === 'admin',
         },

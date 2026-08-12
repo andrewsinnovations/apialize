@@ -1,6 +1,6 @@
-# createApialize — Application-Wide Defaults
+# create_apialize — Application-Wide Defaults
 
-`createApialize(config)` builds an apialize "instance" that is pre-bound to a
+`create_apialize(config)` builds an apialize "instance" that is pre-bound to a
 set of default options. The returned object mirrors the top-level apialize
 module (`crud`, `list`, `single`, `create`, `update`, `patch`, `destroy`,
 `search`, `mount`, `apializeContext`), but every builder applies your defaults
@@ -9,9 +9,9 @@ apialize object across your whole application.
 
 ```javascript
 // apialize.js
-const { createApialize } = require('apialize');
+const { create_apialize } = require('apialize');
 
-module.exports = createApialize({
+module.exports = create_apialize({
   default: {
     id_mapping: 'uuid',
   },
@@ -59,7 +59,7 @@ the internal camelCase names (e.g. `defaultPageSize`) are accepted. An optional
 that operation.
 
 ```javascript
-const apialize = createApialize({
+const apialize = create_apialize({
   default: {
     id_mapping: 'uuid',
     model_options: { scopes: ['active'] },
@@ -82,18 +82,35 @@ Options are resolved from lowest to highest precedence:
 built-in defaults  <  instance defaults  <  model apialize config  <  call-site options
 ```
 
-In other words, the defaults you pass to `createApialize` are overridden by any
+In other words, the defaults you pass to `create_apialize` are overridden by any
 configuration set directly on a model (`Model.options.apialize`) and by options
 passed at the call site:
 
 ```javascript
-const apialize = createApialize({ list: { default_page_size: 25 } });
+const apialize = create_apialize({ list: { default_page_size: 25 } });
 
 // Uses the instance default of 25
 app.use('/users', apialize.list(User));
 
 // Overrides the instance default for this endpoint only
 app.use('/users', apialize.list(User, { default_page_size: 100 }));
+```
+
+### Setting the model context
+
+`apialize_context` — which selects the per-context block of a model's
+[apialize configuration](model_configuration.md) — follows the same rule. Set it
+once on the instance and every builder resolves the model's blocks under that
+context; a call site naming its own context wins for that endpoint:
+
+```javascript
+const admin = create_apialize({ default: { apialize_context: 'admin' } });
+
+// Resolves Model.options.apialize.<operation>.admin
+app.use('/admin/products', admin.list(Product));
+
+// This endpoint resolves the 'public' block instead
+app.use('/products', admin.list(Product, { apialize_context: 'public' }));
 ```
 
 ## Error logging
@@ -104,7 +121,7 @@ operation throws. By default apialize logs the error with
 plug in any logging or alerting you like:
 
 ```javascript
-const apialize = createApialize({
+const apialize = create_apialize({
   // Top-level shortcut: applies to every operation.
   error: (err, info) => {
     myLogger.error({ err, operation: info.operation }, err.message);
@@ -121,7 +138,7 @@ block, or at the call site — it follows the same precedence as every other
 option:
 
 ```javascript
-const apialize = createApialize({
+const apialize = create_apialize({
   default: { error: defaultLogger },
   // `create` failures go somewhere more visible.
   create: { error: alertOnCreateFailure },
@@ -133,7 +150,7 @@ app.use('/users', apialize.list(User, { error: listLogger }));
 
 Because the handler is resolved from configuration, **different apialize
 instances (or individual endpoints) use independent logging setups** — give
-each `createApialize` call its own `error` function and they will not interfere
+each `create_apialize` call its own `error` function and they will not interfere
 with one another. The only shared global is the built-in pino fallback, which
 is used solely when no `error` function is configured.
 
@@ -146,7 +163,7 @@ returns becomes the response body. When omitted, the endpoint returns its
 default envelope unchanged.
 
 ```javascript
-const apialize = createApialize({
+const apialize = create_apialize({
   // Wrap every response in a common envelope.
   default: {
     serialize: (req, context) => ({
@@ -165,7 +182,7 @@ option, `serialize` can be set in the `default` block, a specific operation
 block, or at the call site, and follows the same precedence:
 
 ```javascript
-const apialize = createApialize({
+const apialize = create_apialize({
   default: { serialize: wrapEnvelope },
   // `single` returns the bare record instead.
   single: { serialize: (req, context) => context.payload.record },
@@ -194,7 +211,7 @@ const serializeCycle = (cycle) => ({
   owner: cycle.owner && { id: cycle.owner.id, name: cycle.owner.name },
 });
 
-const apialize = createApialize({
+const apialize = create_apialize({
   default: { serialize_record: serializeCycle },
 });
 
@@ -216,7 +233,7 @@ The instance exposes the same `openapi` and `mount` helpers as the top-level
 module:
 
 ```javascript
-const apialize = createApialize({ default: { id_mapping: 'uuid' } });
+const apialize = create_apialize({ default: { id_mapping: 'uuid' } });
 
 apialize.mount(app, '/users', apialize.crud(User));
 

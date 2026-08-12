@@ -15,6 +15,7 @@ const {
   mergeModelAndUserModelOptions,
   resolveInstanceConfig,
   resolveInstanceModelOptions,
+  resolveApializeContext,
   normalizeId,
 } = require('./operationUtils');
 
@@ -92,8 +93,8 @@ function recordToPlain(record, idMapping) {
  * @returns {Object} The resolved config
  */
 function buildActionConfig(model, options, instanceConfig) {
-  const context = options.apialize_context || 'default';
   const instanceOptions = resolveInstanceConfig(instanceConfig, 'action');
+  const context = resolveApializeContext(options, instanceOptions);
   const merged = mergeModelAndUserOptions(
     model,
     options,
@@ -446,7 +447,10 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const config = buildActionConfig(model, options, instanceConfig);
   validateActionConfig(config, model);
 
-  const context = options.apialize_context || 'default';
+  const context = resolveApializeContext(
+    options,
+    resolveInstanceConfig(instanceConfig, 'action')
+  );
   const instanceModelOptions = resolveInstanceModelOptions(
     instanceConfig,
     'action'

@@ -9,7 +9,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, crud, createApialize } = require('../../src');
+const { list, crud, create_apialize } = require('../../src');
 
 describe('Documentation: serialization.md', () => {
   let sequelize;
@@ -61,7 +61,7 @@ describe('Documentation: serialization.md', () => {
         title: product.name,
       });
 
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { serialize_record: serializeProduct },
       });
 
@@ -185,7 +185,7 @@ describe('Documentation: serialization.md', () => {
 
   describe('Where to configure', () => {
     test('instance default vs per-endpoint override', async () => {
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { serialize_record: (p) => ({ id: p.id, title: p.name }) },
       });
 

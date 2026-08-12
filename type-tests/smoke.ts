@@ -12,6 +12,7 @@ import {
   search,
   action,
   crud,
+  create_apialize,
   createApialize,
   openapi,
   mount,
@@ -163,7 +164,11 @@ openapi.mount(app, '/auto', create(Item));
 app.use('/api/items', crud(Item, { error: logError, serialize: wrapEnvelope }));
 app.use(apializeContext);
 
-// createApialize: shared instance with application-wide defaults.
+// create_apialize: shared instance with application-wide defaults.
+// The camelCase alias resolves to the same factory.
+const legacyInstance = createApialize({ default: { id_mapping: 'uuid' } });
+void legacyInstance.defaults;
+
 const apializeConfig: CreateApializeConfig = {
   error: logError,
   default: { id_mapping: 'uuid', serialize: wrapEnvelope, authorize },
@@ -171,7 +176,7 @@ const apializeConfig: CreateApializeConfig = {
   list: { serialize_record: serializeRecord },
   single: { serialize: (req, context) => context.payload, authorize },
 };
-const apialize = createApialize(apializeConfig);
+const apialize = create_apialize(apializeConfig);
 app.use('/shared', apialize.crud(Item));
 app.use('/shared', apialize.list(Item, { error: logError }));
 const sharedSpec: OpenAPIDocument = apialize.openapi.fromApp(app, {

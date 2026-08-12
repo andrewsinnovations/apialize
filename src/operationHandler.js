@@ -13,6 +13,7 @@ const {
   mergeModelAndUserModelOptions,
   resolveInstanceConfig,
   resolveInstanceModelOptions,
+  resolveApializeContext,
 } = require('./operationUtils');
 
 const { processCreateRequest } = require('./operations/createProcessor');
@@ -248,8 +249,8 @@ function buildOperationConfig(
     throw new Error(`Unknown operation type: ${operationType}`);
   }
 
-  const context = options.apialize_context || 'default';
   const instanceOptions = resolveInstanceConfig(instanceConfig, operationType);
+  const context = resolveApializeContext(options, instanceOptions);
   const mergedOptions = mergeModelAndUserOptions(
     model,
     options,
@@ -494,7 +495,10 @@ function createOperationHandler(
   }
 
   // Merge modelOptions from apialize context with provided modelOptions
-  const context = options.apialize_context || 'default';
+  const context = resolveApializeContext(
+    options,
+    resolveInstanceConfig(instanceConfig, operationType)
+  );
   const instanceModelOptions = resolveInstanceModelOptions(
     instanceConfig,
     operationType
@@ -721,9 +725,10 @@ function single(model, options, modelOptions, instanceConfig) {
     shouldIncludeDeleted,
   } = require('./utils');
 
-  const headContext = options
-    ? options.apialize_context || 'default'
-    : 'default';
+  const headContext = resolveApializeContext(
+    options,
+    resolveInstanceConfig(instanceConfig, OPERATION_TYPES.SINGLE)
+  );
   const headInstanceModelOptions = resolveInstanceModelOptions(
     instanceConfig,
     OPERATION_TYPES.SINGLE

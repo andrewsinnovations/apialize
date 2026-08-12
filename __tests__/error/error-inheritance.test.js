@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { single, createApialize } = require('../../src');
+const { single, create_apialize } = require('../../src');
 
 // A pre-hook that always throws, so the operation enters its catch/error path.
 function boom() {
@@ -200,7 +200,7 @@ describe('error handler inheritance', () => {
   describe('full precedence chain (instance default -> parent single -> endpoint -> call-site)', () => {
     test('related operation uses the instance-level default when nothing closer is set', async () => {
       const instanceError = jest.fn();
-      const apialize = createApialize({ error: instanceError });
+      const apialize = create_apialize({ error: instanceError });
 
       const app = express();
       app.use(bodyParser.json());
@@ -221,7 +221,7 @@ describe('error handler inheritance', () => {
     test('parent single call-site error overrides the instance default for related operations', async () => {
       const instanceError = jest.fn();
       const singleError = jest.fn();
-      const apialize = createApialize({ error: instanceError });
+      const apialize = create_apialize({ error: instanceError });
 
       const app = express();
       app.use(bodyParser.json());
@@ -269,7 +269,7 @@ describe('error handler inheritance', () => {
 
     test('member route inherits the instance-level default', async () => {
       const instanceError = jest.fn();
-      const apialize = createApialize({ error: instanceError });
+      const apialize = create_apialize({ error: instanceError });
 
       const app = express();
       app.use(bodyParser.json());

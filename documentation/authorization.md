@@ -12,8 +12,8 @@ never executes (no transaction is opened, no records are read or written). A
 truthy return lets the call proceed.
 
 `authorize` is configurable on an operation, on `crud`, and on the
-`createApialize` config (a `default` block applies to every operation), and it
-follows the standard precedence: built-in (none) < `createApialize` defaults <
+`create_apialize` config (a `default` block applies to every operation), and it
+follows the standard precedence: built-in (none) < `create_apialize` defaults <
 model `apialize` config < call-site options.
 
 > `authorize` is a **call-level** gate — it decides whether the request is
@@ -38,9 +38,9 @@ app.use('/items', list(Item, { authorize: (req) => req.user != null }));
 authenticated user attached by upstream middleware:
 
 ```javascript
-const { createApialize } = require('apialize');
+const { create_apialize } = require('apialize');
 
-const apialize = createApialize({
+const apialize = create_apialize({
   default: {
     authorize: (req) => req.headers['x-role'] === 'admin',
   },
@@ -58,7 +58,7 @@ A `default` gate can be overridden per operation or at the call site — for
 example, allow reads for everyone but restrict writes:
 
 ```javascript
-const apialize = createApialize({
+const apialize = create_apialize({
   default: { authorize: () => true },
   create: { authorize: (req) => req.headers['x-role'] === 'admin' },
   destroy: { authorize: (req) => req.headers['x-role'] === 'admin' },
@@ -89,7 +89,7 @@ app.use(
 
 The context (second argument) carries `operationType` (`'list'`, `'create'`, …)
 and the model, so a single gate can branch by operation when mounted via
-`crud` or a `createApialize` `default` block.
+`crud` or a `create_apialize` `default` block.
 
 ## Querying inside `authorize`
 
@@ -113,5 +113,5 @@ app.use(
 This applies to `serialize`, `serialize_record`, and hooks too — all receive the
 same `context` and may `await` database work.
 
-See [createApialize](create_apialize.md) for sharing a gate across an
+See [create_apialize](create_apialize.md) for sharing a gate across an
 application.

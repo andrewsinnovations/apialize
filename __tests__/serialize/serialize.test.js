@@ -10,7 +10,7 @@ const {
   destroy,
   search,
   crud,
-  createApialize,
+  create_apialize,
 } = require('../../src');
 
 function buildModel() {
@@ -368,9 +368,9 @@ describe('serialize option', () => {
       );
     });
 
-    test('configurable via createApialize and reused across operations', async () => {
+    test('configurable via create_apialize and reused across operations', async () => {
       await seed(1);
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { serialize_record: chip },
       });
 
@@ -386,10 +386,10 @@ describe('serialize option', () => {
     });
   });
 
-  describe('createApialize + crud', () => {
+  describe('create_apialize + crud', () => {
     test('default-block serialize applies to every operation', async () => {
       await seed(2);
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: {
           serialize: (req, context) => ({
             envelope: 'custom',
@@ -416,7 +416,7 @@ describe('serialize option', () => {
 
     test('per-operation serialize overrides the default block', async () => {
       await seed(1);
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { serialize: () => ({ from: 'default' }) },
         single: { serialize: () => ({ from: 'single' }) },
       });
@@ -436,7 +436,7 @@ describe('serialize option', () => {
 
     test('call-site serialize overrides the instance default', async () => {
       await seed(1);
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { serialize: () => ({ from: 'instance' }) },
       });
 

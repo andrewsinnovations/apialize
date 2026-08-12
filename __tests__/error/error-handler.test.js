@@ -1,7 +1,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, create, crud, createApialize } = require('../../src');
+const { list, create, crud, create_apialize } = require('../../src');
 
 function buildModel() {
   const sequelize = new Sequelize('sqlite::memory:', { logging: false });
@@ -84,7 +84,7 @@ describe('error handler option', () => {
     });
   });
 
-  describe('createApialize factory error option', () => {
+  describe('create_apialize factory error option', () => {
     let sequelize;
     let Item;
 
@@ -99,7 +99,7 @@ describe('error handler option', () => {
 
     test('top-level error applies to every operation', async () => {
       const onError = jest.fn();
-      const apialize = createApialize({ error: onError });
+      const apialize = create_apialize({ error: onError });
 
       const app = express();
       app.use(express.json());
@@ -113,7 +113,7 @@ describe('error handler option', () => {
 
     test('error inside the default block applies to every operation', async () => {
       const onError = jest.fn();
-      const apialize = createApialize({ default: { error: onError } });
+      const apialize = create_apialize({ default: { error: onError } });
 
       const app = express();
       app.use(express.json());
@@ -127,7 +127,7 @@ describe('error handler option', () => {
     test('per-operation error overrides the default block', async () => {
       const defaultError = jest.fn();
       const listError = jest.fn();
-      const apialize = createApialize({
+      const apialize = create_apialize({
         default: { error: defaultError },
         list: { error: listError },
       });
@@ -144,7 +144,7 @@ describe('error handler option', () => {
     test('call-site error overrides the instance error', async () => {
       const instanceError = jest.fn();
       const callSiteError = jest.fn();
-      const apialize = createApialize({ error: instanceError });
+      const apialize = create_apialize({ error: instanceError });
 
       const app = express();
       app.use(express.json());
@@ -159,7 +159,7 @@ describe('error handler option', () => {
     });
 
     test('throws when top-level error is not a function', () => {
-      expect(() => createApialize({ error: 42 })).toThrow(
+      expect(() => create_apialize({ error: 42 })).toThrow(
         /error must be a function/
       );
     });
@@ -167,8 +167,8 @@ describe('error handler option', () => {
     test('two instances use independent logging setups', async () => {
       const loggerA = jest.fn();
       const loggerB = jest.fn();
-      const apiA = createApialize({ error: loggerA });
-      const apiB = createApialize({ error: loggerB });
+      const apiA = create_apialize({ error: loggerA });
+      const apiB = create_apialize({ error: loggerB });
 
       const app = express();
       app.use(express.json());

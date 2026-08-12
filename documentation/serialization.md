@@ -9,7 +9,7 @@ output at two levels:
   request.
 
 Both are plain functions, both run after `post` hooks, both support `async`,
-and both follow the standard precedence (built-in default < `createApialize`
+and both follow the standard precedence (built-in default < `create_apialize`
 defaults < model `apialize` config < call-site options). They compose:
 `serialize_record` runs first, then `serialize`.
 
@@ -43,7 +43,7 @@ relation-id mapping), so you build the wire shape from the final record. The
 envelope is left intact.
 
 ```javascript
-const { createApialize } = require('apialize');
+const { create_apialize } = require('apialize');
 
 // One record-shaping function, reused across endpoints.
 const serializeProduct = (product) => ({
@@ -51,7 +51,7 @@ const serializeProduct = (product) => ({
   title: product.name,
 });
 
-const apialize = createApialize({
+const apialize = create_apialize({
   default: { serialize_record: serializeProduct },
 });
 
@@ -100,7 +100,7 @@ app.use(
 // GET /products -> { ok: true, products: [ { id, name, price }, ... ] }
 ```
 
-A `serialize` set on `crud` (or a `createApialize` `default` block) applies to
+A `serialize` set on `crud` (or a `create_apialize` `default` block) applies to
 every operation. Branch on `context.operationType` to shape each one:
 
 ```javascript
@@ -144,13 +144,13 @@ app.use(
 
 Both options can be set in four places, from lowest to highest precedence:
 
-1. A `createApialize` `default` block (applies to every operation).
-2. A `createApialize` per-operation block, or `crud(Model, { ... })`.
+1. A `create_apialize` `default` block (applies to every operation).
+2. A `create_apialize` per-operation block, or `crud(Model, { ... })`.
 3. Model-level `apialize` configuration.
 4. The call site, e.g. `list(Model, { serialize_record })`.
 
 ```javascript
-const apialize = createApialize({
+const apialize = create_apialize({
   default: { serialize_record: (p) => ({ id: p.id, title: p.name }) },
 });
 
@@ -183,5 +183,5 @@ app.use(
 );
 ```
 
-See [createApialize](create_apialize.md) for sharing these defaults across an
+See [create_apialize](create_apialize.md) for sharing these defaults across an
 application, and the individual operation pages for the full option list.

@@ -11,6 +11,7 @@ const {
   applyEndpointConfiguration,
   mergeModelAndUserOptions,
   resolveInstanceConfig,
+  resolveApializeContext,
 } = require('./operationUtils');
 const { resolveErrorLogger } = require('./logger');
 
@@ -1320,9 +1321,10 @@ function setupActions(
 
 function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   // Merge model-based apialize configuration with user options for the single wrapper
-  // Use apialize_context if specified, otherwise use 'default'
-  const context = options.apialize_context || 'default';
+  // The context may be named at the call site or inherited from an
+  // instance-level default; either has to select the model's config block.
   const instanceOptions = resolveInstanceConfig(instanceConfig, 'single');
+  const context = resolveApializeContext(options, instanceOptions);
   const mergedOptions = mergeModelAndUserOptions(
     model,
     options,
