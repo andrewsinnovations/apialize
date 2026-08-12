@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
 > 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
 
-## [0.7.1] - 2026-08-12
+## [0.8.0] - 2026-08-12
 
 ### Added
 
