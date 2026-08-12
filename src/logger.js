@@ -6,6 +6,16 @@
 let defaultPinoLogger;
 
 /**
+ * Resolves the shared logger's level. `APIALIZE_LOG_LEVEL` opts into the
+ * lower-severity output (`debug`, `trace`); the default is pino's own, so error
+ * logging behaves exactly as before when the variable is unset.
+ * @returns {String} The pino level name
+ */
+function getLogLevel() {
+  return process.env.APIALIZE_LOG_LEVEL || 'info';
+}
+
+/**
  * Returns the shared pino logger instance, initializing it on first call.
  * Falls back to null if pino cannot be loaded.
  * @returns {import('pino').Logger|null}
@@ -14,12 +24,31 @@ function getDefaultPinoLogger() {
   if (defaultPinoLogger === undefined) {
     try {
       const pino = require('pino');
-      defaultPinoLogger = pino({ name: 'apialize' }, pino.destination(2));
+      defaultPinoLogger = pino(
+        { name: 'apialize', level: getLogLevel() },
+        pino.destination(2)
+      );
     } catch (_err) {
       defaultPinoLogger = null;
     }
   }
   return defaultPinoLogger;
+}
+
+/**
+ * Logs a diagnostic trace through the shared logger at `debug` level. Silent
+ * unless the level opts in (see `APIALIZE_LOG_LEVEL`), and a no-op when pino is
+ * unavailable — internal diagnostics must never write to the console on their
+ * own.
+ * @param {Object} details - Structured details attached to the entry
+ * @param {String} message - The human-readable message
+ */
+function debugLog(details, message) {
+  const logger = getDefaultPinoLogger();
+  if (!logger) {
+    return;
+  }
+  logger.debug(details, message);
 }
 
 /**
@@ -60,4 +89,5 @@ module.exports = {
   defaultErrorLogger,
   resolveErrorLogger,
   getDefaultPinoLogger,
+  debugLog,
 };
