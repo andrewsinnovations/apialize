@@ -3,6 +3,7 @@ const create = require('../../src/create');
 const request = require('supertest');
 const express = require('express');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 
 describe('cancel_operation', () => {
   let mockContext;
@@ -108,7 +109,7 @@ describe('cancel_operation', () => {
     let app;
 
     beforeEach(async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       Customer = sequelize.define(
         'Customer',

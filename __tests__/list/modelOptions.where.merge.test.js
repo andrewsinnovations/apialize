@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, _single, create } = require('../../src');
 
 describe('Model Options Where Clause Merging', () => {
@@ -9,7 +10,7 @@ describe('Model Options Where Clause Merging', () => {
   let TestModel;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     TestModel = sequelize.define(
       'TestModel',
@@ -143,6 +144,7 @@ describe('Model Options Where Clause Merging', () => {
 
       // List endpoint with complex where clause in modelOptions
       const { Op } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
       app.use(
         '/filtered-items',
         list(

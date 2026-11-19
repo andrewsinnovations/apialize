@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, search, single, create, patch } = require('../../src');
 
 describe('Documentation Examples: relation_id_mapping.md', () => {
@@ -23,7 +24,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
 
   // Helper to build app with Artist, Album, Song models (auto_relation_id_mapping)
   async function buildAutoMappingApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Artist = sequelize.define(
       'Artist',
@@ -104,7 +105,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
 
   // Helper to build app with manual relation_id_mapping
   async function buildManualMappingApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Artist = sequelize.define(
       'Artist',
@@ -670,7 +671,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
 
   describe('Combining with Other Features', () => {
     test('relation_id_mapping works with flattening', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const Company = sequelize.define(
         'Company',

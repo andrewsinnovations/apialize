@@ -9,6 +9,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, crud, create_apialize } = require('../../src');
 
 describe('Documentation: serialization.md', () => {
@@ -16,7 +17,7 @@ describe('Documentation: serialization.md', () => {
   let Product;
 
   beforeEach(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     Product = sequelize.define(
       'Product',
       {

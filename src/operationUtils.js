@@ -86,7 +86,7 @@ function applyEndpointConfiguration(model, modelOptions) {
   effectiveModel = applyScopesToModel(effectiveModel, modelOptions.scopes);
   effectiveModel = applySchemaToModel(effectiveModel, modelOptions.schema);
 
-  // Preserve apialize configuration from original model
+
   if (model.apialize && !effectiveModel.apialize) {
     effectiveModel.apialize = model.apialize;
   }
@@ -101,12 +101,12 @@ function createBaseContext(params) {
   ctx.res = params.res;
   ctx.model = params.model;
   ctx.options = params.options;
-  ctx.modelOptions = params.modelOptions; // todo: deprecate camelCase in future
-  ctx.model_options = params.modelOptions; // snake_case alias
-  ctx.idMapping = params.idMapping; // todo: deprecate camelCase in future
-  ctx.id_mapping = params.idMapping; // snake_case alias
-  // For read-only operations executed via withHooksOnly, tests expect transaction to be undefined.
-  // It will be populated (non-undefined) explicitly when a real Sequelize transaction starts.
+  ctx.modelOptions = params.modelOptions;
+  ctx.model_options = params.modelOptions;
+  ctx.idMapping = params.idMapping;
+  ctx.id_mapping = params.idMapping;
+
+
   ctx.transaction = undefined;
   ctx.preResult = undefined;
   ctx.payload = null;
@@ -192,7 +192,7 @@ async function rollbackTransaction(transaction) {
   try {
     await transaction.rollback();
   } catch (_error) {
-    // Intentionally ignore rollback errors
+
   }
 }
 
@@ -460,14 +460,14 @@ function processRowForForeignKeys(
     }
   }
 
-  // If includeNested is true, recursively process nested objects
+
   if (includeNested) {
     const keys = Object.keys(row);
     for (let k = 0; k < keys.length; k++) {
       const key = keys[k];
       const value = row[key];
 
-      // Check if this is a nested object (included model)
+
       const isNestedObject =
         value && typeof value === 'object' && !Array.isArray(value);
       if (isNestedObject) {
@@ -589,24 +589,24 @@ function normalizeNestedIncludedModels(
     return;
   }
 
-  // Iterate through all properties looking for nested included models
+
   const keys = Object.keys(row);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     const value = row[key];
 
-    // Skip null/undefined values
+
     if (value == null) {
       continue;
     }
 
-    // Check if this is a nested object (included model)
+
     const isNestedObject = typeof value === 'object' && !Array.isArray(value);
     if (!isNestedObject) {
       continue;
     }
 
-    // Apply foreign key mappings to nested object
+
     if (fkMappings && lookupResults) {
       const mappingKeys = Object.keys(fkMappings);
       for (let j = 0; j < mappingKeys.length; j++) {
@@ -616,22 +616,22 @@ function normalizeNestedIncludedModels(
       }
     }
 
-    // Find the include config for this nested relation to get the model
+
     let nestedModel = null;
     let nestedIncludeConfig = null;
     if (includeConfig && Array.isArray(includeConfig)) {
       for (let j = 0; j < includeConfig.length; j++) {
         const inc = includeConfig[j];
-        // Match by 'as' alias if present, otherwise check if it's the key name
+
         if ((inc.as && inc.as === key) || (!inc.as && inc.model)) {
           nestedModel = inc.model;
-          nestedIncludeConfig = inc.include; // For recursive calls
+          nestedIncludeConfig = inc.include;
           break;
         }
       }
     }
 
-    // Check if the nested model has its own apialize.default.id_mapping
+
     let nestedIdMapping = null;
     if (nestedModel && nestedModel.options && nestedModel.options.apialize) {
       const apializeConfig = nestedModel.options.apialize;
@@ -640,7 +640,7 @@ function normalizeNestedIncludedModels(
       }
     }
 
-    // Apply the nested model's own id_mapping if found
+
     if (nestedIdMapping && nestedIdMapping !== 'id') {
       const hasIdField = Object.hasOwn(value, nestedIdMapping);
       if (hasIdField) {
@@ -648,14 +648,14 @@ function normalizeNestedIncludedModels(
         delete value[nestedIdMapping];
       }
     } else {
-      // Fall back to relation_id_mapping if no model-level config
+
       for (let j = 0; j < relationIdMapping.length; j++) {
         const mapping = relationIdMapping[j];
         if (!mapping.model || !mapping.id_field) {
           continue;
         }
 
-        // If the nested object has the id_field, normalize it
+
         const hasIdField = Object.hasOwn(value, mapping.id_field);
         if (hasIdField && value.id !== undefined) {
           value.id = value[mapping.id_field];
@@ -664,7 +664,7 @@ function normalizeNestedIncludedModels(
       }
     }
 
-    // Recursively normalize any further nested objects
+
     normalizeNestedIncludedModels(
       value,
       relationIdMapping,
@@ -721,7 +721,7 @@ async function normalizeRowsWithForeignKeys(
   const hasForeignKeyMapping =
     Array.isArray(relationIdMapping) && relationIdMapping.length > 0;
   if (hasForeignKeyMapping) {
-    // Get the foreign key mappings for reuse in nested objects
+
     const modelForAssociations = getModelForAssociations(
       sourceModel,
       relationIdMapping
@@ -734,22 +734,22 @@ async function normalizeRowsWithForeignKeys(
       normalized
     );
 
-    // Collect foreign key values from the ORIGINAL normalized data (before mapping)
-    // This includes nested objects for the second lookup
+
+
     const lookupsNeeded = collectForeignKeyValues(normalized, fkMappings, true);
     const lookupResults =
       Object.keys(lookupsNeeded).length > 0
         ? await performBulkLookups(lookupsNeeded)
         : {};
 
-    // Apply the mappings to transform foreign key values
+
     const mapped = applyMappingsToAllRows(
       normalized,
       fkMappings,
       lookupResults
     );
 
-    // Also normalize id and foreign key fields of nested included models
+
     for (let i = 0; i < mapped.length; i++) {
       normalizeNestedIncludedModels(
         mapped[i],
@@ -763,7 +763,7 @@ async function normalizeRowsWithForeignKeys(
     return mapped;
   }
 
-  // Even without foreign key mapping, we should still normalize nested models' id fields
+
   if (includeConfig && Array.isArray(includeConfig)) {
     for (let i = 0; i < normalized.length; i++) {
       normalizeNestedIncludedModels(
@@ -845,14 +845,14 @@ async function applyRecordSerializer(params, context, payload) {
     return payload;
   }
 
-  // list / search: transform each row.
+
   if (Array.isArray(payload.data)) {
     payload.data = await Promise.all(
       payload.data.map((row) => fn(row, context))
     );
   }
 
-  // single (and any envelope exposing a single `record`).
+
   if (payload.record !== undefined && payload.record !== null) {
     payload.record = await fn(payload.record, context);
   }
@@ -875,7 +875,7 @@ async function applySerialize(params, context, defaultPayload) {
     return defaultPayload;
   }
 
-  // Don't serialize when the handler already sent/cancelled the response.
+
   if (context._responseSent || context._rolledBack) {
     return defaultPayload;
   }
@@ -883,7 +883,7 @@ async function applySerialize(params, context, defaultPayload) {
     return defaultPayload;
   }
 
-  // Expose the default envelope to the serializer via context.payload.
+
   context.payload = defaultPayload;
   return await params.serialize(params.req, context);
 }
@@ -920,7 +920,7 @@ async function executePreHookArray(preHooks, context) {
     const preHook = preHooks[i];
     await executeSinglePreHook(preHook, context);
 
-    // Check if operation was cancelled
+
     if (context._cancelled) {
       return;
     }
@@ -957,7 +957,7 @@ async function executePostHookArray(postHooks, context) {
     const postHook = postHooks[i];
     await executeSinglePostHook(postHook, context);
 
-    // Check if operation was cancelled
+
     if (context._cancelled) {
       return;
     }
@@ -1009,7 +1009,7 @@ async function rollbackOnError(transaction) {
   try {
     await transaction.rollback();
   } catch (_error) {
-    // Intentionally ignore rollback errors during error handling
+
   }
 }
 
@@ -1033,12 +1033,12 @@ async function withTransactionAndHooks(config, run) {
     idMapping: params.idMapping,
   });
 
-  // Apply any additional context properties (e.g., for destroy operations)
+
   if (params.contextExtras) {
     Object.assign(context, params.contextExtras);
   }
 
-  // Authorization gate — runs before any transaction or pre hooks.
+
   const authorized = await runAuthorize(params, context);
   if (!authorized) {
     return buildForbiddenPayload();
@@ -1054,15 +1054,15 @@ async function withTransactionAndHooks(config, run) {
   try {
     await executePreHooks(context, params.options);
 
-    // If cancelled during pre hooks, rollback and return cancel response
-    // But only if the user hasn't already sent a response manually
+
+
     if (context._cancelled && !context._responseSent) {
       await rollbackTransaction(transaction);
       markContextAsRolledBack(context);
       return context._cancelResponse;
     }
 
-    // If response was already sent manually, skip the operation
+
     if (context._responseSent) {
       await rollbackTransaction(transaction);
       markContextAsRolledBack(context);
@@ -1072,7 +1072,7 @@ async function withTransactionAndHooks(config, run) {
     const result = await run(context);
     await executePostHooks(context, params.options);
 
-    // If cancelled during post hooks, rollback and return cancel response
+
     if (context._cancelled && !context._responseSent) {
       await rollbackTransaction(transaction);
       markContextAsRolledBack(context);
@@ -1106,12 +1106,12 @@ async function withHooksOnly(config, run) {
     idMapping: params.idMapping,
   });
 
-  // Apply any additional context properties (e.g., for destroy operations)
+
   if (params.contextExtras) {
     Object.assign(context, params.contextExtras);
   }
 
-  // Authorization gate — runs before pre hooks and any query.
+
   const authorized = await runAuthorize(params, context);
   if (!authorized) {
     return buildForbiddenPayload();
@@ -1119,33 +1119,33 @@ async function withHooksOnly(config, run) {
 
   await executePreHooks(context, params.options);
 
-  // If cancelled during pre hooks, return cancel response
-  // But only if the user hasn't already sent a response manually
+
+
   if (context._cancelled && !context._responseSent) {
     context._responseSent = true;
     return context._cancelResponse;
   }
 
-  // If response was already sent manually, skip the operation
+
   if (context._responseSent) {
     return undefined;
   }
 
   const result = await run(context);
-  // If the processor didn't explicitly populate context.payload, attach the result
-  // so post hooks can safely mutate the payload (parity with transactional path).
+
+
   if (typeof context.payload === 'undefined' || context.payload === null) {
     context.payload = result;
   }
   await executePostHooks(context, params.options);
 
-  // If cancelled during post hooks, return cancel response
+
   if (context._cancelled && !context._responseSent) {
     context._responseSent = true;
     return context._cancelResponse;
   }
 
-  // Return the (possibly mutated, possibly serialized) payload
+
   const recordSerialized = await applyRecordSerializer(
     params,
     context,
@@ -1257,14 +1257,14 @@ async function reverseMapForeignKeys(
     const key = providedKeys[i];
     const value = provided[key];
 
-    // Skip if value is null or undefined
+
     if (value == null) {
       continue;
     }
 
     const fkMapping = findForeignKeyMapping(key, model, relationIdMapping);
     if (fkMapping) {
-      // Queue up the lookup
+
       lookupPromises.push(
         lookupInternalId(
           fkMapping.targetModel,
@@ -1321,7 +1321,7 @@ async function reverseMapForeignKeysInBulk(
     return;
   }
 
-  // 1. Identify all FK fields and collect unique external values per target model
+
   const fkFieldsByModelKey = {};
   const lookups = {};
 
@@ -1349,7 +1349,7 @@ async function reverseMapForeignKeysInBulk(
       }
       lookups[modelKey].values.add(value);
 
-      // Track which fields map to this model (deduplicated)
+
       if (!fkFieldsByModelKey[modelKey].includes(key)) {
         fkFieldsByModelKey[modelKey].push(key);
       }
@@ -1359,7 +1359,7 @@ async function reverseMapForeignKeysInBulk(
   const modelKeys = Object.keys(lookups);
   if (modelKeys.length === 0) return;
 
-  // 2. Batch query: one findAll per target model
+
   const Op = getSequelizeOperator(model);
   const reverseMaps = {};
 
@@ -1389,7 +1389,7 @@ async function reverseMapForeignKeysInBulk(
     })
   );
 
-  // 3. Apply results back to each record
+
   for (let i = 0; i < providedArray.length; i++) {
     const provided = providedArray[i];
 
@@ -1430,16 +1430,16 @@ function extractModelApializeConfig(model, operationType, context = 'default') {
   const apializeConfig = model.options.apialize;
   const config = {};
 
-  // First, apply global default configuration if it exists
+
   if (apializeConfig.default && typeof apializeConfig.default === 'object') {
     Object.assign(config, apializeConfig.default);
   }
 
-  // Then, apply operation-specific configuration if it exists
+
   if (apializeConfig[operationType]) {
     const operationConfig = apializeConfig[operationType];
 
-    // If the operation config has a default, apply it
+
     if (
       operationConfig.default &&
       typeof operationConfig.default === 'object'
@@ -1447,7 +1447,7 @@ function extractModelApializeConfig(model, operationType, context = 'default') {
       Object.assign(config, operationConfig.default);
     }
 
-    // If a specific context is requested and exists, apply it
+
     if (
       context !== 'default' &&
       operationConfig[context] &&
@@ -1480,7 +1480,7 @@ function extractModelApializeModelOptions(
   const apializeConfig = model.options.apialize;
   const model_options = {};
 
-  // First, apply global default model_options if it exists
+
   if (
     apializeConfig.default &&
     apializeConfig.default.model_options &&
@@ -1489,11 +1489,11 @@ function extractModelApializeModelOptions(
     Object.assign(model_options, apializeConfig.default.model_options);
   }
 
-  // Then, apply operation-specific model_options if it exists
+
   if (apializeConfig[operationType]) {
     const operationConfig = apializeConfig[operationType];
 
-    // If the operation config has a default model_options, apply it
+
     if (
       operationConfig.default &&
       operationConfig.default.model_options &&
@@ -1502,7 +1502,7 @@ function extractModelApializeModelOptions(
       Object.assign(model_options, operationConfig.default.model_options);
     }
 
-    // If a specific context is requested and exists with model_options, apply it
+
     if (
       context !== 'default' &&
       operationConfig[context] &&
@@ -1545,7 +1545,7 @@ function resolveInstanceConfig(instanceConfig, operationType) {
     Object.assign(out, operationBlock);
   }
 
-  // model_options is merged through the separate model-options pipeline.
+
   delete out.model_options;
 
   return out;
@@ -1628,13 +1628,13 @@ function mergeModelAndUserOptions(
   const modelConfig = extractModelApializeConfig(model, operationType, context);
   const merged = {};
 
-  // Apply instance-level defaults first (lowest precedence)
+
   Object.assign(merged, instanceOptions);
 
-  // Then model configuration (overrides instance defaults)
+
   Object.assign(merged, modelConfig);
 
-  // Then apply user options (these take precedence)
+
   Object.assign(merged, userOptions);
 
   return merged;
@@ -1663,13 +1663,13 @@ function mergeModelAndUserModelOptions(
   );
   const merged = {};
 
-  // Apply instance-level model_options first (lowest precedence)
+
   Object.assign(merged, instanceModelOptions);
 
-  // Then model model_options (overrides instance defaults)
+
   Object.assign(merged, model_model_options);
 
-  // Then apply user model_options (these take precedence)
+
   Object.assign(merged, userModelOptions);
 
   return merged;

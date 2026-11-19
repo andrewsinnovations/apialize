@@ -1,6 +1,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single } = require('../../src');
 
 describe('single() with related models using through table options', () => {
@@ -11,7 +12,7 @@ describe('single() with related models using through table options', () => {
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     User = sequelize.define(
       'User',

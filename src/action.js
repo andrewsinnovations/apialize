@@ -204,7 +204,7 @@ function validateActionConfig(config, model) {
     );
   }
 
-  // Reuse the id_mapping existence check used by the CRUD operations.
+
   if (config.id_mapping && config.id_mapping !== 'id' && model) {
     const hasRawAttributes =
       model.rawAttributes && typeof model.rawAttributes === 'object';
@@ -244,8 +244,8 @@ function buildLoadOptions(context, config, effectiveModelOptions) {
 
   const findOptions = { where };
 
-  // A `pre` hook include (via apply_include) replaces the configured include,
-  // matching how config includes are replaced elsewhere.
+
+
   const reqInclude =
     req.apialize && req.apialize.options && req.apialize.options.include;
   const loadInclude = resolveLoadValue(load.include, context);
@@ -308,12 +308,12 @@ async function rejectAction(context, statusCode, payload) {
     try {
       await transaction.rollback();
     } catch (_error) {
-      // Intentionally ignore rollback errors during rejection.
+
     }
   }
 
-  // Mark the context the same way the engine's not-found path does, so the
-  // surrounding lifecycle skips post hooks and the commit.
+
+
   context._rolledBack = true;
   context._responseSent = true;
 
@@ -367,7 +367,7 @@ async function runAction(context, config, effectiveModelOptions) {
 
   const handlerResult = await config.handler(context);
 
-  // Handler cancelled or sent its own response — let the engine finish.
+
   if (context._cancelled) {
     return context._cancelResponse;
   }
@@ -375,8 +375,8 @@ async function runAction(context, config, effectiveModelOptions) {
     return undefined;
   }
 
-  // The builder owns the status field: stamp `to` then persist, which also
-  // saves any other fields the handler set on the record in the same write.
+
+
   if (config.to !== undefined && context.record) {
     if (typeof context.record.set === 'function') {
       context.record.set(config.status_field, config.to);
@@ -506,7 +506,7 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
           res,
         });
       } catch (_loggingError) {
-        // Never let a failing error handler mask the original error.
+
       }
 
       if (!res.headersSent) {

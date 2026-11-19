@@ -1,6 +1,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const {
   list,
   single,
@@ -14,7 +15,7 @@ const {
 } = require('../../src');
 
 function buildModel() {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
   const Item = sequelize.define(
     'Item',
     {

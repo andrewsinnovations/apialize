@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single } = require('../../src');
 
 describe('Single Operation - relation_id_mapping', () => {
@@ -15,7 +16,7 @@ describe('Single Operation - relation_id_mapping', () => {
   });
 
   async function buildAppAndModels() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Company = sequelize.define(
       'Company',

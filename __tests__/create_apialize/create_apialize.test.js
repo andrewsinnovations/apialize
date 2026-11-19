@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { create_apialize } = require('../../src');
 
 function defineModel(sequelize, name, tableName, apialize) {
@@ -25,7 +26,7 @@ describe('create_apialize', () => {
   let Widget;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     Widget = defineModel(sequelize, 'Widget', 'widgets');
     await sequelize.sync({ force: true });
   });

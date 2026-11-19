@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, search, single, create, update, patch } = require('../../src');
 
 describe('Documentation Examples: aliasing.md', () => {
@@ -23,7 +24,7 @@ describe('Documentation Examples: aliasing.md', () => {
 
   // Helper to build app with Person model (matches documentation examples)
   async function buildPersonApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Person = sequelize.define(
       'Person',
@@ -47,7 +48,7 @@ describe('Documentation Examples: aliasing.md', () => {
 
   // Helper to build app with User model (for cleaner API names example)
   async function buildUserApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const User = sequelize.define(
       'User',
@@ -70,7 +71,7 @@ describe('Documentation Examples: aliasing.md', () => {
 
   // Helper to build app with Person and Address models (for flattening example)
   async function buildPersonWithAddressApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Person = sequelize.define(
       'Person',

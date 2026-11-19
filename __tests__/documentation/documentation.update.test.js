@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { update, create, single } = require('../../src');
 
 // Helper to build app with given update options and modelOptions
@@ -19,7 +20,7 @@ async function buildAppAndModel({
   singleOptions = {},
   defineModel = null,
 } = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
 
   const Item =
     defineModel?.(sequelize, DataTypes) ||
@@ -257,9 +258,7 @@ describe('Documentation Examples: update.md', () => {
   describe('Configuration Options: Validation', () => {
     // Documentation: validate: false skips validation
     test('validate: false skips model validation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
       const ValidatedItem = sequelizeInstance.define(
         'ValidatedItem',
         {
@@ -674,9 +673,7 @@ describe('Documentation Examples: update.md', () => {
 
     // Documentation: Validation errors
     test('returns 400 for validation errors when validation enabled', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
       const ValidatedItem = sequelizeInstance.define(
         'ValidatedItem',
         {
@@ -778,9 +775,7 @@ describe('Documentation Examples: update.md', () => {
   describe('Relation ID Mapping', () => {
     // Documentation: relation_id_mapping for foreign key mapping
     test('relation_id_mapping maps external IDs to internal foreign keys', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Category = sequelizeInstance.define(
         'Category',
@@ -858,9 +853,7 @@ describe('Documentation Examples: update.md', () => {
   describe('Default Value Behavior', () => {
     // Documentation: Fields with defaults use default when not provided
     test('fields with default values use defaults when not provided in PUT', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
       const ItemWithDefaults = sequelizeInstance.define(
         'ItemWithDefaults',
         {

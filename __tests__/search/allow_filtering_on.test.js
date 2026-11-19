@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, search } = require('../../src');
 
 describe('Filtering Field Controls', () => {
@@ -15,7 +16,7 @@ describe('Filtering Field Controls', () => {
   });
 
   async function buildAppAndModel(listOptions = {}, searchOptions = {}) {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Item = sequelize.define(
       'Item',
@@ -319,6 +320,7 @@ describe('Filtering Field Controls', () => {
           pre: async (req, _context) => {
             // Use built-in context helper to apply filter on disallowed field
             const { Sequelize } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
             req.apialize.apply_where({ score: { [Sequelize.Op.gte]: 80 } });
           },
         }

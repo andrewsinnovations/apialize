@@ -2,10 +2,11 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, create } = require('../../src');
 
 async function build({ singleOptions = {}, modelOptions = {} } = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
   const User = sequelize.define(
     'User',
     {
@@ -80,7 +81,7 @@ describe('single HEAD endpoint', () => {
   });
 
   test('HEAD respects modelOptions.where', async () => {
-    const sequelizeInst = new Sequelize('sqlite::memory:', { logging: false });
+    const sequelizeInst = createTestDb();
     const Item = sequelizeInst.define(
       'Item',
       {

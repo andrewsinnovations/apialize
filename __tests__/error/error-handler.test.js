@@ -1,10 +1,11 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, create, crud, create_apialize } = require('../../src');
 
 function buildModel() {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
   const Item = sequelize.define(
     'Item',
     {
@@ -192,7 +193,7 @@ describe('error handler option', () => {
     beforeEach(async () => {
       // The throwing pre-hook lives on the model so it reaches the list
       // operation that crud() mounts (crud forwards `error` but not `pre`).
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       Item = sequelize.define(
         'Item',
         {

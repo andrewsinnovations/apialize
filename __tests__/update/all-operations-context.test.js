@@ -1,4 +1,5 @@
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
@@ -10,7 +11,7 @@ describe('All operations with apialize_context', () => {
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     TestModel = sequelize.define(
       'TestModel',

@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list } = require('../../src');
 
 /**
@@ -14,7 +15,7 @@ describe('model.apialize default page_size + ordering', () => {
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     Item = sequelize.define(
       'Item',
       {

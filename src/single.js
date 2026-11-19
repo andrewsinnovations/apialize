@@ -83,7 +83,7 @@ function normalizeThroughConfig(throughConfig) {
     return null;
   }
 
-  // If it's a Sequelize model (has tableName or rawAttributes), wrap it
+
   const isModel =
     typeof throughConfig === 'function' ||
     (throughConfig.tableName !== undefined &&
@@ -93,7 +93,7 @@ function normalizeThroughConfig(throughConfig) {
     return { model: throughConfig };
   }
 
-  // It's an object with { model, attributes, where, ... }
+
   if (typeof throughConfig === 'object' && throughConfig.model) {
     return throughConfig;
   }
@@ -127,7 +127,7 @@ function coerceToFieldType(value, model, fieldName) {
 
   const typeName = attributeType.key || attributeType.constructor?.name || '';
 
-  // Handle integer types
+
   if (
     typeName === 'INTEGER' ||
     typeName === 'BIGINT' ||
@@ -139,7 +139,7 @@ function coerceToFieldType(value, model, fieldName) {
     return isNaN(parsed) ? value : parsed;
   }
 
-  // Handle decimal/float types
+
   if (
     typeName === 'FLOAT' ||
     typeName === 'DOUBLE' ||
@@ -150,7 +150,7 @@ function coerceToFieldType(value, model, fieldName) {
     return isNaN(parsed) ? value : parsed;
   }
 
-  // Handle boolean types
+
   if (typeName === 'BOOLEAN') {
     if (typeof value === 'boolean') return value;
     if (value === 'true' || value === '1' || value === 1) return true;
@@ -158,7 +158,7 @@ function coerceToFieldType(value, model, fieldName) {
     return value;
   }
 
-  // For other types (STRING, TEXT, DATE, UUID, etc.), return as-is
+
   return value;
 }
 
@@ -201,8 +201,8 @@ function setupRelatedEndpoints(
 
     const endpointPath = path || modelNameToPath(relatedModel.name);
 
-    // Use configurable param_name, respecting model's underscored setting
-    // If underscored=true: {model}_id, otherwise: {model}Id
+
+
     const isUnderscored =
       relatedModel.options && relatedModel.options.underscored;
     const modelNameLower = relatedModel.name.toLowerCase();
@@ -264,7 +264,7 @@ function setupRelatedEndpoints(
       const needsMapping = effectiveIdMapping !== 'id';
 
       if (!needsMapping) {
-        // Coerce the param value to match the parent model's ID type
+
         return coerceToFieldType(parentParamId, parentModel, 'id');
       }
 
@@ -279,7 +279,7 @@ function setupRelatedEndpoints(
       );
 
       try {
-        // Apply endpoint configuration (scopes, schema) before query
+
         const effectiveParentModel = applyEndpointConfiguration(
           parentModel,
           parentModelOptions
@@ -294,8 +294,8 @@ function setupRelatedEndpoints(
         const hasGetMethod = parent.get;
         const rawId = hasGetMethod ? parent.get('id') : parent.id;
 
-        // Coerce the retrieved ID to match the parent model's ID type
-        // This handles BIGINT returned as string from PostgreSQL
+
+
         return coerceToFieldType(rawId, parentModel, 'id');
       } catch (_error) {
         return null;
@@ -350,8 +350,8 @@ function setupRelatedEndpoints(
       return asyncHandler(async function (req, res, next) {
         initializeApializeContext(req);
 
-        // Clear WHERE clause for this nested level to avoid accumulating
-        // constraints from parent levels that don't apply to this model
+
+
         req.apialize.options.where = {};
 
         const parentInternalId = await resolveParentInternalId(
@@ -364,18 +364,18 @@ function setupRelatedEndpoints(
           parentInternalId !== null && typeof parentInternalId !== 'undefined';
 
         if (hasParentId) {
-          // Check if this is a many-to-many relationship with a through table
+
           const throughNormalized = normalizeThroughConfig(
             relatedConfig.through
           );
 
           if (throughNormalized) {
-            // Many-to-many: use include with through table
+
             if (!req.apialize.options.include) {
               req.apialize.options.include = [];
             }
 
-            // Build the include object for the through table
+
             const throughWhere = Object.assign(
               {},
               throughNormalized.where || {},
@@ -389,24 +389,24 @@ function setupRelatedEndpoints(
               attributes: throughNormalized.attributes || [],
             };
 
-            // Add the 'as' alias if provided in the related config
+
             if (relatedConfig.as) {
               throughInclude.as = relatedConfig.as;
             }
 
             req.apialize.options.include.push(throughInclude);
           } else {
-            // Direct foreign key relationship
+
             req.apialize.options.where[relatedForeignKey] = parentInternalId;
           }
         } else {
-          // No parent ID found - filter to return no results
+
           const throughNormalizedNone = normalizeThroughConfig(
             relatedConfig.through
           );
 
           if (throughNormalizedNone) {
-            // For many-to-many, use an impossible condition
+
             if (!req.apialize.options.include) {
               req.apialize.options.include = [];
             }
@@ -476,7 +476,7 @@ function setupRelatedEndpoints(
             return defaultNotFound(res);
           }
 
-          // Coerce the FK value to match the related model's FK field type
+
           const coercedFkValue = coerceToFieldType(
             parentInternalId,
             relatedModel,
@@ -544,14 +544,14 @@ function setupRelatedEndpoints(
       const op = getOperationConfig(perOperation, opName);
       const isWrite = isWriteOperation(opName);
 
-      // Get operation-specific middleware only (not including parent filters)
-      // Parent filters will be applied at the router level instead
+
+
       const opMiddleware = getOperationMiddleware(op);
       const relatedMiddleware = getRelatedMiddleware(relatedOptions);
       const mergedMiddleware = mergeMiddleware(relatedMiddleware, opMiddleware);
 
-      // Precedence, lowest to highest: what the parent single passed down,
-      // the related endpoint's own options, then the per-operation block.
+
+
       const mergedOptions = Object.assign(
         {},
         inheritedOptions,
@@ -571,7 +571,7 @@ function setupRelatedEndpoints(
         id_mapping: op.id_mapping || relatedOptions.id_mapping || 'id',
         middleware: mergedMiddleware,
         allow_bulk_delete: allowBulkDelete,
-        // Return parent filters separately so they can be applied at router level
+
         parentFilterForRead: isWrite ? null : parentFilterForRead,
         parentFilterForWrite: isWrite ? parentFilterForWrite : null,
         setForeignKeyMiddleware: isWrite
@@ -604,7 +604,7 @@ function setupRelatedEndpoints(
         listOptions,
         listModelOptions
       );
-      // Apply parent filter before the list operation
+
       if (parentFilterForRead) {
         relatedRouter.use('/', parentFilterForRead, relatedListRouter);
       } else {
@@ -624,7 +624,7 @@ function setupRelatedEndpoints(
         searchOptions,
         searchModelOptions
       );
-      // Apply parent filter before the search operation
+
       if (parentFilterForRead) {
         relatedRouter.use('/', parentFilterForRead, relatedSearchRouter);
       } else {
@@ -648,7 +648,7 @@ function setupRelatedEndpoints(
         createOptions,
         postModelOptions
       );
-      // Apply parent filter and foreign key setter before create operation
+
       const writeMiddleware = [];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
       if (setForeignKeyMiddleware)
@@ -692,7 +692,7 @@ function setupRelatedEndpoints(
         next();
       };
 
-      // Apply parent filter at router level (before child operation's pre/post hooks)
+
       const nestedMiddleware = [];
       if (parentFilterForRead) nestedMiddleware.push(parentFilterForRead);
       nestedMiddleware.push(storeRelatedParentIdMiddleware);
@@ -718,7 +718,7 @@ function setupRelatedEndpoints(
         updateOptions,
         putModelOptions || {}
       );
-      // Apply parent filter at router level (before child operation's pre/post hooks)
+
       const writeMiddleware = [storeParentIdMiddleware];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
       if (setForeignKeyMiddleware)
@@ -740,7 +740,7 @@ function setupRelatedEndpoints(
         patchOptions,
         patchModelOptions || {}
       );
-      // Apply parent filter at router level (before child operation's pre/post hooks)
+
       const writeMiddleware = [storeParentIdMiddleware];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
       if (setForeignKeyMiddleware)
@@ -765,7 +765,7 @@ function setupRelatedEndpoints(
         destroyOptions,
         deleteModelOptions || {}
       );
-      // Apply parent filter at router level (before child operation's pre/post hooks)
+
       const writeMiddleware = [storeParentIdMiddleware];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
       if (setForeignKeyMiddleware)
@@ -829,7 +829,7 @@ function setupRelatedEndpoints(
           return ids;
         };
 
-        // Build middleware for bulk delete route
+
         const bulkDelRouteMiddleware = [storeParentIdMiddleware];
         if (bulkDelParentFilter) {
           bulkDelRouteMiddleware.push(bulkDelParentFilter);
@@ -872,7 +872,7 @@ function setupRelatedEndpoints(
                   res,
                 });
               } catch (_loggingError) {
-                // Never let a failing error handler mask the original error.
+
               }
               return res.status(500).json({
                 success: false,
@@ -884,8 +884,8 @@ function setupRelatedEndpoints(
       }
     }
     relatedRouter.use(function (err, req, res, _next) {
-      // Express error middleware isn't awaited; guard async handlers so a
-      // rejection can't crash the process.
+
+
       Promise.resolve(
         errorLogger(err, {
           operation: 'single',
@@ -1061,7 +1061,7 @@ function setupMemberRoutes(
     buildQueryOptions(req, modelOptions);
 
     try {
-      // Apply endpoint configuration (scopes, schema) before query
+
       const effectiveModel = applyEndpointConfiguration(model, modelOptions);
 
       const result = await effectiveModel.findOne(req.apialize.options);
@@ -1077,7 +1077,7 @@ function setupMemberRoutes(
       req.apialize.record = recordPayload;
       req.apialize.singlePayload = { success: true, record: recordPayload };
 
-      // Add models shortcut to context for member_routes
+
       if (model && model.sequelize && model.sequelize.models) {
         req.apialize.models = model.sequelize.models;
       }
@@ -1188,8 +1188,8 @@ function setupMemberRoutes(
     const errorLogger = resolveErrorLogger(errorOption);
 
     return function (err, req, res, _next) {
-      // Express error middleware isn't awaited; guard async handlers so a
-      // rejection can't crash the process.
+
+
       Promise.resolve(
         errorLogger(err, {
           operation: 'single',
@@ -1228,7 +1228,7 @@ function setupMemberRoutes(
       asyncHandler(loadSingleRecord),
       ...perRouteMiddleware,
       asyncHandler(async (req, res) => {
-        // Pass context as third parameter (optional, doesn't interfere with Express)
+
         const context = req.apialize || {};
         const handlerOutput = await route.handler(req, res, context);
         const responseNotSent = !res.headersSent;
@@ -1285,10 +1285,10 @@ function setupActions(
       throw new Error(`[action] actions[${i}] requires a non-empty 'path'`);
     }
 
-    // Mount under the single's param: /:param/<entry.path>
+
     const fullPath = `/:${entryParamName}${entrySubPath}`;
 
-    // Inherit from the parent single unless the entry overrides.
+
     const inheritedAuthorize =
       entry.authorize !== undefined ? entry.authorize : options.authorize;
     const inheritedLoad = entry.load !== undefined ? entry.load : options.load;
@@ -1311,8 +1311,8 @@ function setupActions(
 
     router.use('/', actionRouter);
 
-    // Surface the nested action in OpenAPI auto-discovery. The action router
-    // already carries the full `/:param/...` path, so register it at '/'.
+
+
     if (openapi && typeof openapi.recordMount === 'function') {
       openapi.recordMount(router, '/', actionRouter);
     }
@@ -1320,9 +1320,9 @@ function setupActions(
 }
 
 function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
-  // Merge model-based apialize configuration with user options for the single wrapper
-  // The context may be named at the call site or inherited from an
-  // instance-level default; either has to select the model's config block.
+
+
+
   const instanceOptions = resolveInstanceConfig(instanceConfig, 'single');
   const context = resolveApializeContext(options, instanceOptions);
   const mergedOptions = mergeModelAndUserOptions(
@@ -1341,7 +1341,7 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const memberRoutes = extractArrayOption(mergedOptions, 'member_routes');
   const actions = extractArrayOption(mergedOptions, 'actions');
 
-  // Add member routes (custom routes on the single resource)
+
   const hasMemberRoutes =
     Array.isArray(memberRoutes) && memberRoutes.length > 0;
   if (hasMemberRoutes) {
@@ -1356,7 +1356,7 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     );
   }
 
-  // Add first-class actions (custom verbs sharing the CRUD lifecycle)
+
   const hasActions = Array.isArray(actions) && actions.length > 0;
   if (hasActions) {
     setupActions(
@@ -1371,7 +1371,7 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     );
   }
 
-  // Add related endpoints
+
   const hasRelatedEndpoints = Array.isArray(related) && related.length > 0;
   if (hasRelatedEndpoints) {
     setupRelatedEndpoints(

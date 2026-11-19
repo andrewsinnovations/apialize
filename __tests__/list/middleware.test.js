@@ -3,6 +3,7 @@ const request = require('supertest');
 const bodyParser = require('body-parser');
 const { list, single } = require('../../src');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 
 describe('middleware access control for odd numbers (Sequelize)', () => {
   let sequelize;
@@ -25,7 +26,7 @@ describe('middleware access control for odd numbers (Sequelize)', () => {
   }
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     NumberModel = sequelize.define(
       'Number',
       {

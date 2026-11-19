@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { patch, create, single } = require('../../src');
 
 // Helper to build app with given patch options and modelOptions
@@ -19,7 +20,7 @@ async function buildAppAndModel({
   singleOptions = {},
   defineModel = null,
 } = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
 
   const Item =
     defineModel?.(sequelize, DataTypes) ||
@@ -260,9 +261,7 @@ describe('Documentation Examples: patch.md', () => {
     // Note: Sequelize's model.update still validates by default, so to fully skip
     // validation you also need modelOptions: { validate: false }
     test('validate: false skips model validation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
       const ValidatedItem = sequelizeInstance.define(
         'ValidatedItem',
         {
@@ -733,9 +732,7 @@ describe('Documentation Examples: patch.md', () => {
 
     // Documentation: Validation errors
     test('returns 400 for validation errors when validation enabled', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
       const ValidatedItem = sequelizeInstance.define(
         'ValidatedItem',
         {
@@ -894,9 +891,7 @@ describe('Documentation Examples: patch.md', () => {
   describe('Relation ID Mapping', () => {
     // Documentation: relation_id_mapping for foreign key mapping
     test('relation_id_mapping maps external IDs to internal foreign keys', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Category = sequelizeInstance.define(
         'Category',

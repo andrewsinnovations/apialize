@@ -125,9 +125,9 @@ function apializeContext(req, res, next) {
   const values = Object.assign({}, existingValues);
 
   const body = safeGetObject(req && req.body);
-  // If body is an array, keep it as an array (for bulk create)
+
   if (Array.isArray(body)) {
-    // Store the array directly as values
+
     req.apialize = req.apialize || {};
     req.apialize.values = body;
     req.apialize.options = options;
@@ -308,11 +308,11 @@ function mergeReqOptionsIntoModelOptions(req, baseModelOptions) {
   ) {
     const requestOptions = req.apialize.options;
 
-    // Handle where clause specially to avoid overwriting
+
     const baseWhere = merged.where;
     const requestWhere = requestOptions.where;
 
-    // Copy all properties except where
+
     for (const key in requestOptions) {
       if (
         Object.prototype.hasOwnProperty.call(requestOptions, key) &&
@@ -322,7 +322,7 @@ function mergeReqOptionsIntoModelOptions(req, baseModelOptions) {
       }
     }
 
-    // Merge where clauses
+
     if (
       baseWhere &&
       typeof baseWhere === 'object' &&
@@ -333,14 +333,14 @@ function mergeReqOptionsIntoModelOptions(req, baseModelOptions) {
         typeof requestWhere === 'object' &&
         Object.keys(requestWhere).length > 0
       ) {
-        // Both have where clauses - merge them
+
         merged.where = Object.assign({}, baseWhere, requestWhere);
       } else {
-        // Only base has where clause - keep it
+
         merged.where = baseWhere;
       }
     } else if (requestWhere) {
-      // Only request has where clause
+
       merged.where = requestWhere;
     }
   }
@@ -432,7 +432,7 @@ function validateAllowedFields(data, allowedFields, blockedFields) {
 
   const fields = Object.keys(data);
 
-  // Check allowed fields list
+
   if (Array.isArray(allowedFields)) {
     for (const field of fields) {
       if (!allowedFields.includes(field)) {
@@ -444,7 +444,7 @@ function validateAllowedFields(data, allowedFields, blockedFields) {
     }
   }
 
-  // Check blocked fields list (takes precedence)
+
   if (Array.isArray(blockedFields)) {
     for (const field of fields) {
       if (blockedFields.includes(field)) {

@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list } = require('../../src');
 
 // Helper to build app with given list options and modelOptions
@@ -10,7 +11,7 @@ async function buildAppAndModel({
   modelOptions = {},
   modelApialize = {},
 } = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
   const Item = sequelize.define(
     'Item',
     {
@@ -434,7 +435,7 @@ describe('list operation: comprehensive options coverage', () => {
 
   test('filtering on included model attribute via dotted path', async () => {
     // Build a fresh schema with an associated Parent model
-    const sequelizeLocal = new Sequelize('sqlite::memory:', { logging: false });
+    const sequelizeLocal = createTestDb();
     sequelize = sequelizeLocal; // for afterEach cleanup
     const Parent = sequelizeLocal.define(
       'Parent',

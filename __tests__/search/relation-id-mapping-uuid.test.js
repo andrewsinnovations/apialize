@@ -4,6 +4,7 @@
  * instead of incorrectly trying to use the UUID external_id field
  */
 const { DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { Sequelize } = require('sequelize');
 const express = require('express');
 const request = require('supertest');
@@ -16,9 +17,7 @@ describe('relation_id_mapping with UUID external_id', () => {
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', {
-      logging: false,
-    });
+    sequelize = createTestDb();
 
     // Define Category model with external_id (UUID)
     Category = sequelize.define(

@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, _create } = require('../../src');
 
 describe('context.models - availability across operations', () => {
@@ -15,7 +16,7 @@ describe('context.models - availability across operations', () => {
   });
 
   async function buildAppAndModels() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const User = sequelize.define(
       'User',

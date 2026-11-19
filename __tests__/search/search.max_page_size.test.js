@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { search } = require('../../src');
 
 describe('search operation: max_page_size', () => {
@@ -15,7 +16,7 @@ describe('search operation: max_page_size', () => {
   });
 
   async function setupTestApp(config, itemCount = 1500) {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     const Item = sequelize.define(
       'Item',
       {

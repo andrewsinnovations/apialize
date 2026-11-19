@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { create, list, single } = require('../../src');
 
 // Helper to build app with given create options and modelOptions
@@ -19,7 +20,7 @@ async function buildAppAndModel({
   listModelOptions = {},
   defineModel = null,
 } = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
 
   const Item =
     defineModel?.(sequelize, DataTypes) ||

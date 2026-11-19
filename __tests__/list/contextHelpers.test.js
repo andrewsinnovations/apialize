@@ -2,6 +2,7 @@ const request = require('supertest');
 const express = require('express');
 const bodyParser = require('body-parser');
 const { Sequelize, DataTypes, Op } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, _create } = require('../../src');
 
 describe('req.apialize Helper Functions', () => {
@@ -10,9 +11,7 @@ describe('req.apialize Helper Functions', () => {
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', {
-      logging: false,
-    });
+    sequelize = createTestDb();
 
     // Define a simple model
     Item = sequelize.define(

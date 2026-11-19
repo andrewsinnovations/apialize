@@ -6,6 +6,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, create, _list } = require('../../src');
 
 describe('Documentation: single_related_models.md examples', () => {
@@ -20,7 +21,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Basic Usage', () => {
     test('creates related endpoints for list and get operations', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -93,7 +94,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Operations Array', () => {
     test('all CRUD operations work when configured', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -209,7 +210,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Path Generation', () => {
     test('auto-generates path from model name (snake_case + pluralize)', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -258,7 +259,7 @@ describe('Documentation: single_related_models.md examples', () => {
     });
 
     test('custom path overrides auto-generated path', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -315,7 +316,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Foreign Key Configuration', () => {
     test('custom foreignKey is used for filtering', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -372,7 +373,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Per-Operation Configuration', () => {
     test('global options apply to all operations', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -437,7 +438,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Nested Related Models', () => {
     test('nested related models create deep endpoints', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -547,7 +548,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Parent ID Mapping', () => {
     test('related endpoints work with custom parent id_mapping', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -622,7 +623,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Foreign Key in Create', () => {
     test('foreign key is automatically set from parent ID', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -682,7 +683,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Related Model ID Mapping', () => {
     test('custom id_mapping for related model via options', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -751,7 +752,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Ownership Validation', () => {
     test('returns 404 when child does not belong to parent', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -814,7 +815,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Multiple Related Models', () => {
     test('multiple related models can be configured', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -920,7 +921,7 @@ describe('Documentation: single_related_models.md examples', () => {
 
   describe('Read-Only Related Endpoint', () => {
     test('only specified operations are available', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {

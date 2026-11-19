@@ -10,6 +10,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const {
   create_apialize,
   list,
@@ -69,7 +70,7 @@ describe('Documentation: create_apialize', () => {
     }
 
     test('apialize.crud(Item) mounts a working CRUD surface', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
@@ -123,7 +124,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('search uses the configured defaultPageSize of 25', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
       await seedItems(Item, 30);
@@ -140,7 +141,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('search caps page size at the configured maxPageSize of 200', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
       await seedItems(Item, 30);
@@ -160,7 +161,7 @@ describe('Documentation: create_apialize', () => {
 
   describe('index.md - Individual Operations', () => {
     test('operations are available on the shared instance', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
@@ -183,7 +184,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('operations can still be imported directly from the package', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
@@ -213,7 +214,7 @@ describe('Documentation: create_apialize', () => {
       //   default: { id_mapping: 'uuid' },
       //   list: { default_page_size: 25, allow_filtering_on: ['name'] },
       // });
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = sequelize.define(
         'Item',
         {
@@ -257,7 +258,7 @@ describe('Documentation: create_apialize', () => {
 
   describe('create_apialize.md - precedence', () => {
     async function setup(modelApialize) {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = sequelize.define(
         'Item',
         {
@@ -333,7 +334,7 @@ describe('Documentation: create_apialize', () => {
 
   describe('create_apialize.md - model_options', () => {
     test('default.model_options applies scopes to operations', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = sequelize.define(
         'Item',
         {
@@ -376,7 +377,7 @@ describe('Documentation: create_apialize', () => {
 
   describe('create_apialize.md - OpenAPI', () => {
     test('instance mount + openapi.fromApp generate a spec', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -417,7 +418,7 @@ describe('Documentation: create_apialize', () => {
     }
 
     test('top-level error shortcut is called as (error, info)', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
@@ -441,7 +442,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('default block error with a per-operation override', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
@@ -473,7 +474,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('call-site error overrides the instance logger', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
@@ -492,7 +493,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('different instances use independent logging setups', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
@@ -514,7 +515,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('the built-in pino fallback handles errors when none is configured', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
 
@@ -532,7 +533,7 @@ describe('Documentation: create_apialize', () => {
 
   describe('create_apialize.md - Custom response serializer', () => {
     test('default-block serializer wraps every response', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
       await seedItems(Item, 2);
@@ -566,7 +567,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('per-operation serializer overrides the default block', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
       await seedItems(Item, 1);
@@ -593,7 +594,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('call-site serializer overrides the instance serializer', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
       await seedItems(Item, 1);
@@ -614,7 +615,7 @@ describe('Documentation: create_apialize', () => {
     });
 
     test('crud serializer applies to all operations, branching on operationType', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = defineItem();
       await sequelize.sync({ force: true });
       await seedItems(Item, 1);
@@ -644,7 +645,7 @@ describe('Documentation: create_apialize', () => {
 
   describe('create_apialize.md - Per-record serializer', () => {
     test('serialize_record reshapes records, keeping the envelope', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Cycle = sequelize.define(
         'Cycle',
         {

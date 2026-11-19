@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const {
   create,
   _update,
@@ -22,7 +23,7 @@ describe('auto_relation_id_mapping feature', () => {
   });
 
   async function buildAppAndModels() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     // Artist model with apialize_id configured
     const Artist = sequelize.define(
@@ -191,7 +192,7 @@ describe('auto_relation_id_mapping feature', () => {
 
   describe('BIGINT primary key handling', () => {
     test('lookupInternalId converts string BIGINT IDs to numbers for validation', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       // Model with BIGINT primary key (simulating PostgreSQL behavior)
       const Category = sequelize.define(
@@ -288,7 +289,7 @@ describe('auto_relation_id_mapping feature', () => {
       // by checking that the returned ID is a number type
       const { lookupInternalId } = require('../../src/operationUtils');
 
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const TestModel = sequelize.define(
         'TestModel',
@@ -324,7 +325,7 @@ describe('auto_relation_id_mapping feature', () => {
     test('lookupInternalId returns null for non-existent records', async () => {
       const { lookupInternalId } = require('../../src/operationUtils');
 
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const TestModel = sequelize.define(
         'TestModel',

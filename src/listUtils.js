@@ -190,12 +190,12 @@ async function buildResponse(
   const normFn = normalizeRows || createDefaultNormalizeFunction();
   let normalizedRows = await normFn(rows, idMapping);
 
-  // Apply flattening if configured
+
   if (flattening) {
     normalizedRows = flattenResponseData(normalizedRows, flattening);
   }
 
-  // Apply field aliases if configured (transform internal to external names)
+
   if (aliases) {
     const { mapArrayFieldsToExternal } = require('./fieldAliasUtils');
     normalizedRows = mapArrayFieldsToExternal(normalizedRows, aliases);
@@ -295,7 +295,7 @@ async function buildResponse(
     };
 
     if (metaShowOrdering && orderOut) {
-      // Convert from [[field, direction], ...] to [{order_by, direction}, ...]
+
       meta.ordering = orderOut.map((entry) => ({
         order_by: entry[0],
         direction: entry[1],
@@ -334,12 +334,12 @@ function normalizeFlatteningConfig(flattening) {
     return [];
   }
 
-  // If it's already an array, return as-is
+
   if (Array.isArray(flattening)) {
     return flattening;
   }
 
-  // If it's a single object, wrap it in an array
+
   return [flattening];
 }
 
@@ -351,12 +351,12 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
     };
   }
 
-  // Check if the specified alias exists in includes
+
   const includeFound = findIncludeByAlias(includes, flatteningConfig.as);
   if (!includeFound) {
-    // Check if there's a conflicting user-supplied include with the same model
-    // but different alias. Skip entries we auto-created earlier in this same
-    // pass — the user is allowed to flatten the same model under multiple aliases.
+
+
+
     const hasConflictingInclude = includes.some(
       (inc) =>
         !inc[FLATTENING_AUTO_CREATED] &&
@@ -371,15 +371,15 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
       };
     }
 
-    // Auto-create include from flattening config
-    // Start with model and as (required fields)
+
+
     const autoInclude = {
       model: flatteningConfig.model,
       as: flatteningConfig.as,
     };
 
-    // Add all standard Sequelize include options if present in flattening config
-    // Note: 'attributes' from flattening is for flattening config only, not Sequelize include
+
+
     const includeOptions = [
       'association',
       'where',
@@ -406,7 +406,7 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
       }
     }
 
-    // Set required to true by default if not explicitly specified
+
     if (!Object.hasOwn(autoInclude, 'required')) {
       autoInclude.required = true;
     }
@@ -417,7 +417,7 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
     return { isValid: true, includeFound: autoInclude, autoCreated: true };
   }
 
-  // Validate that the model matches
+
   if (includeFound.model !== flatteningConfig.model) {
     return {
       isValid: false,
@@ -461,10 +461,10 @@ function buildFlatteningAttributeMap(flattening) {
   for (let i = 0; i < flattening.attributes.length; i++) {
     const attr = flattening.attributes[i];
     if (typeof attr === 'string') {
-      // Simple string attribute
+
       attributeMap[attr] = attr;
     } else if (Array.isArray(attr) && attr.length === 2) {
-      // Array format: [sourceAttribute, targetAlias]
+
       attributeMap[attr[0]] = attr[1];
     }
   }
@@ -482,8 +482,8 @@ function isFlattenedField(field, flattening) {
     const config = flatteningConfigs[i];
     const attributeMap = buildFlatteningAttributeMap(config);
 
-    // Check if field matches any target alias (renamed field)
-    // Only check values, not keys, to avoid collision with main model fields
+
+
     const isTargetAlias = Object.values(attributeMap).includes(field);
 
     if (isTargetAlias) {
@@ -505,14 +505,14 @@ function mapFlattenedFieldToIncludePath(field, flattening) {
     const config = flatteningConfigs[i];
     const attributeMap = buildFlatteningAttributeMap(config);
 
-    // If field is a target alias, find the source attribute
+
     for (const [sourceAttr, targetAlias] of Object.entries(attributeMap)) {
       if (targetAlias === field) {
         return `${config.as}.${sourceAttr}`;
       }
     }
 
-    // If field is a source attribute
+
     if (attributeMap[field]) {
       return `${config.as}.${field}`;
     }
@@ -582,7 +582,7 @@ function flattenResponseData(rows, flattening) {
 
   let processedRows = rows;
 
-  // Apply each flattening config sequentially
+
   for (let i = 0; i < flatteningConfigs.length; i++) {
     const config = flatteningConfigs[i];
     const attributeMap = buildFlatteningAttributeMap(config);

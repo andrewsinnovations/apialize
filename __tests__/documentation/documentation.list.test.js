@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list } = require('../../src');
 
 // Helper to build app with given list options and modelOptions
@@ -18,7 +19,7 @@ async function buildAppAndModel({
   modelApialize = {},
   defineModel = null,
 } = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
 
   const Item =
     defineModel?.(sequelize, DataTypes) ||
@@ -819,9 +820,7 @@ describe('Documentation Examples: list.md', () => {
   describe('Configuration Options: Relation ID Mapping', () => {
     // Documentation: relation_id_mapping maps foreign keys to related model's external ID
     test('relation_id_mapping replaces foreign key with external ID from related model', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Category = sequelizeInstance.define(
         'Category',
@@ -914,9 +913,7 @@ describe('Documentation Examples: list.md', () => {
 
     // Documentation: modelOptions.include for eager loading associations
     test('modelOptions.include for eager loading associations', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Category = sequelizeInstance.define(
         'Category',
@@ -1006,9 +1003,7 @@ describe('Documentation Examples: list.md', () => {
   describe('Filtering on Included Models', () => {
     // Documentation: Dot notation filtering on related model fields
     test('filtering on related model fields using dot notation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Author = sequelizeInstance.define(
         'Author',

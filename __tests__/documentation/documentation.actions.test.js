@@ -10,10 +10,11 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, action, create_apialize, openapi } = require('../../src');
 
 async function buildOrderModels() {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
 
   const Order = sequelize.define(
     'Order',

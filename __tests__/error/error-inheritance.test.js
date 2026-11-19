@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, create_apialize } = require('../../src');
 
 // A pre-hook that always throws, so the operation enters its catch/error path.
@@ -15,7 +16,7 @@ function boomHandler() {
 }
 
 function buildModels() {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
 
   const User = sequelize.define(
     'User',

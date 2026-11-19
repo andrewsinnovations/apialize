@@ -6,6 +6,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, _create } = require('../../src');
 
 describe('Documentation: single_member_routes.md examples', () => {
@@ -20,7 +21,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Record Loading - inherits single() configuration', () => {
     test('member routes use modelOptions from parent single()', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -110,7 +111,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Basic Usage', () => {
     test('basic member route returns custom payload', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -151,7 +152,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Path Configuration', () => {
     test('path with and without leading slash', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -203,7 +204,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Handler Function - Return Value Behavior', () => {
     test('returning a value sends JSON response', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -242,7 +243,7 @@ describe('Documentation: single_member_routes.md examples', () => {
     });
 
     test('returning undefined uses default single payload', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -285,7 +286,7 @@ describe('Documentation: single_member_routes.md examples', () => {
     });
 
     test('sending response directly', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -326,7 +327,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('HTTP Methods', () => {
     test('supports all HTTP methods (GET, POST, PUT, PATCH, DELETE)', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -432,7 +433,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Middleware - Single-Level Middleware', () => {
     test('single middleware applies to all member routes', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -488,7 +489,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Middleware - Route-Specific Middleware', () => {
     test('route-specific middleware only applies to that route', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -556,7 +557,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Context Access', () => {
     test('handler has access to record, rawRecord, id, where, models', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -637,7 +638,7 @@ describe('Documentation: single_member_routes.md examples', () => {
     });
 
     test('rawRecord can be used to update the record', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -686,7 +687,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Examples - Profile Endpoint', () => {
     test('profile endpoint transforms record data', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -743,7 +744,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Examples - Statistics Endpoint', () => {
     test('stats endpoint accesses other models', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -835,7 +836,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Error Handling - 404 When Record Not Found', () => {
     test('returns 404 before handler when record does not exist', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -878,7 +879,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Custom Error Handling', () => {
     test('handler can send custom error response', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -940,7 +941,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Soft Delete Example', () => {
     test('soft-delete member route updates record', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -998,7 +999,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Path Configuration - Nested Paths', () => {
     test('path with nested segments works correctly', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -1044,7 +1045,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Examples - Activity Endpoint (Accessing Other Models)', () => {
     test('activity endpoint accesses ActivityLog model', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -1121,7 +1122,7 @@ describe('Documentation: single_member_routes.md examples', () => {
 
   describe('Validation - Invalid Configuration', () => {
     test('throws error for empty path', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -1150,7 +1151,7 @@ describe('Documentation: single_member_routes.md examples', () => {
     });
 
     test('throws error for invalid method', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -1181,7 +1182,7 @@ describe('Documentation: single_member_routes.md examples', () => {
     });
 
     test('throws error for missing handler', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {

@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list } = require('../../src');
 
 describe('Foreign key mapping with custom foreign key names', () => {
@@ -15,7 +16,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
   });
 
   test('should handle custom foreign key names defined in Sequelize associations', async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     // Artist model
     const Artist = sequelize.define(
@@ -97,7 +98,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
   });
 
   test('should show current limitation with non-standard foreign key names', async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Artist = sequelize.define(
       'Artist',

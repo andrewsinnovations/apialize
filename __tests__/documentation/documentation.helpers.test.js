@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const {
   list,
   search,
@@ -31,7 +32,7 @@ describe('Documentation Examples: context_helpers.md', () => {
 
   // Helper to build app with Item model
   async function buildItemApp(options = {}) {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Item = sequelize.define(
       'Item',
@@ -77,7 +78,7 @@ describe('Documentation Examples: context_helpers.md', () => {
 
   // Helper to build app with User and related models
   async function buildUserWithRelationsApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const User = sequelize.define(
       'User',
@@ -124,7 +125,7 @@ describe('Documentation Examples: context_helpers.md', () => {
 
   // Helper to build app with Item belonging to a Category (for include examples)
   async function buildItemWithCategoryApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Category = sequelize.define(
       'Category',
@@ -159,7 +160,7 @@ describe('Documentation Examples: context_helpers.md', () => {
 
   // Helper to build app with Song/Artist/Album relations (for include examples)
   async function buildMusicApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Artist = sequelize.define(
       'Artist',

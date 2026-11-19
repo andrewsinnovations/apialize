@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { search } = require('../../src');
 
 // Helper to build app with given search options and modelOptions
@@ -18,7 +19,7 @@ async function buildAppAndModel({
   modelApialize = {},
   defineModel = null,
 } = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
 
   const Item =
     defineModel?.(sequelize, DataTypes) ||
@@ -381,9 +382,7 @@ describe('Documentation Examples: search.md', () => {
   describe('Configuration Options: Field Aliases', () => {
     // Documentation: aliases maps external names to internal column names
     test('aliases maps external field names to internal columns', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Item = sequelizeInstance.define(
         'Item',
@@ -436,9 +435,7 @@ describe('Documentation Examples: search.md', () => {
     });
 
     test('aliases work with filter operators', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Item = sequelizeInstance.define(
         'Item',
@@ -487,9 +484,7 @@ describe('Documentation Examples: search.md', () => {
     });
 
     test('aliases work with ordering', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Item = sequelizeInstance.define(
         'Item',
@@ -1073,9 +1068,7 @@ describe('Documentation Examples: search.md', () => {
   describe('Filtering on Included Models', () => {
     // Documentation: Filter on included models using dot notation
     test('filter on included model fields using dot notation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Label = sequelizeInstance.define(
         'Label',

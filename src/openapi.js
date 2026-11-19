@@ -1260,7 +1260,7 @@ function mount(parent, pathOrHandler, ...rest) {
     handlers = [pathOrHandler, ...rest];
   }
 
-  // Always call Express's real use() so behavior is identical.
+
   if (looksLikePath) {
     parent.use(path, ...handlers);
   } else {
@@ -1306,8 +1306,8 @@ function collectFromRegistry(parent, basePath, seen) {
       collected.push({ path: fullPath, router: entry.router });
     }
 
-    // The mounted handler may itself be a plain Router under which more
-    // apialize routers were mounted via mount(); recurse so those surface.
+
+
     const nested = collectFromRegistry(entry.router, fullPath, seen);
     for (const item of nested) {
       collected.push(item);

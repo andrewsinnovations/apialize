@@ -11,6 +11,7 @@ function randId() {
 }
 const { crud } = require('../../src');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 
 /**
  * Multi-user ownership test
@@ -34,7 +35,7 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
   let tokens;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     Record = sequelize.define(
       'Record',
       {

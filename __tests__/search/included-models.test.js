@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, search } = require('../../src');
 
 describe('included models filtering and ordering for list and search operations', () => {
@@ -16,7 +17,7 @@ describe('included models filtering and ordering for list and search operations'
 
   describe('basic included model filtering (dotted paths)', () => {
     async function buildAppAndModels() {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const Artist = sequelize.define(
         'Artist',
@@ -107,7 +108,7 @@ describe('included models filtering and ordering for list and search operations'
 
   describe('ordering by included attributes', () => {
     async function buildAppAndModels() {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const Artist = sequelize.define(
         'Artist',
@@ -211,7 +212,7 @@ describe('included models filtering and ordering for list and search operations'
 
   describe('multi-level include filtering and ordering', () => {
     async function buildAppAndModels() {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const Label = sequelize.define(
         'Label',

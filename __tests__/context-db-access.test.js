@@ -5,6 +5,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('./fixtures/sqljs-test-helper');
 const { list, create_apialize } = require('../src');
 
 describe('context DB access + await in new hooks', () => {
@@ -14,7 +15,7 @@ describe('context DB access + await in new hooks', () => {
   let AuditLog;
 
   beforeEach(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     Account = sequelize.define(
       'Account',

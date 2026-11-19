@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, _Op } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { search } = require('../../src');
 
 describe('Response Flattening - Full Include Options Support', () => {
@@ -15,7 +16,7 @@ describe('Response Flattening - Full Include Options Support', () => {
   });
 
   async function buildAppAndModels() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Person = sequelize.define(
       'Person',

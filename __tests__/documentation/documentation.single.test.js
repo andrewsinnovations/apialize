@@ -6,6 +6,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, create } = require('../../src');
 
 describe('Documentation: single.md examples', () => {
@@ -20,7 +21,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Basic Usage', () => {
     test('basic single endpoint returns record', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -62,7 +63,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('ID Mapping - id_mapping option', () => {
     test('id_mapping uses external_id for lookup and normalizes response', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -103,7 +104,7 @@ describe('Documentation: single.md examples', () => {
     });
 
     test('param_name customizes URL parameter name', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -133,7 +134,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Middleware - middleware option', () => {
     test('middleware can apply_where to scope records', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -177,7 +178,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Hooks - pre and post options', () => {
     test('pre hook is called before query execution', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -214,7 +215,7 @@ describe('Documentation: single.md examples', () => {
     });
 
     test('post hook can access preResult and modify payload', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -254,7 +255,7 @@ describe('Documentation: single.md examples', () => {
     });
 
     test('multiple pre hooks execute in order, last result becomes preResult', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -301,7 +302,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Field Aliases - aliases option', () => {
     test('aliases transform internal field names to external names', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -343,7 +344,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Flattening - flattening option', () => {
     test('flattening brings nested association fields to top level', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -408,7 +409,7 @@ describe('Documentation: single.md examples', () => {
     });
 
     test('flattening with attribute aliasing', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -470,7 +471,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Model Options Parameter', () => {
     test('modelOptions attributes limits returned fields', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -514,7 +515,7 @@ describe('Documentation: single.md examples', () => {
     });
 
     test('modelOptions include adds associations', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -576,7 +577,7 @@ describe('Documentation: single.md examples', () => {
     });
 
     test('modelOptions where adds additional filter', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -622,7 +623,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Response Format', () => {
     test('success response format', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -658,7 +659,7 @@ describe('Documentation: single.md examples', () => {
     });
 
     test('404 response when record not found', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -685,7 +686,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Query String Filtering', () => {
     test('query string adds WHERE conditions', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -723,7 +724,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Examples from Documentation', () => {
     test('authentication scoping middleware example', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -769,7 +770,7 @@ describe('Documentation: single.md examples', () => {
     });
 
     test('pre and post hooks with computed fields example', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -813,7 +814,7 @@ describe('Documentation: single.md examples', () => {
     });
 
     test('associations and flattening combined example', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
@@ -916,7 +917,7 @@ describe('Documentation: single.md examples', () => {
 
   describe('Relation ID Mapping', () => {
     test('relation_id_mapping normalizes foreign key and nested model IDs', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {

@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { destroy } = require('../../src');
 
 describe('Context snake_case aliases', () => {
@@ -10,7 +11,7 @@ describe('Context snake_case aliases', () => {
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     Item = sequelize.define(
       'Item',

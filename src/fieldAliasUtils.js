@@ -42,7 +42,7 @@ function resolveAliasToExternal(internalName, aliases) {
     return internalName;
   }
 
-  // Reverse lookup
+
   const entries = Object.entries(aliases);
   for (let i = 0; i < entries.length; i++) {
     const [externalName, internalColumn] = entries[i];
@@ -140,11 +140,11 @@ function mapArrayFieldsToExternal(dataArray, aliases) {
  * @returns {Object} { allowed: boolean, error: string }
  */
 function checkFieldAllowed(fieldName, allowedFields, blockedFields, aliases) {
-  // Resolve field names in both directions since fieldName could be either
+
   const internalName = resolveAliasToInternal(fieldName, aliases);
   const externalName = resolveAliasToExternal(fieldName, aliases);
 
-  // Blocked fields take precedence over allowed fields
+
   if (Array.isArray(blockedFields)) {
     if (
       blockedFields.includes(fieldName) ||
@@ -158,7 +158,7 @@ function checkFieldAllowed(fieldName, allowedFields, blockedFields, aliases) {
     }
   }
 
-  // All fields are allowed by default unless an allowlist is specified
+
   if (Array.isArray(allowedFields)) {
     if (
       !allowedFields.includes(fieldName) &&
@@ -187,7 +187,7 @@ function validateFieldListWithAliases(fieldList, aliases) {
     return { valid: true, invalidFields: [] };
   }
 
-  // Accept both external and internal names for configuration flexibility
+
   return { valid: true, invalidFields: [] };
 }
 

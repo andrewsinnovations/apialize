@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const {
   list,
   search,
@@ -31,7 +32,7 @@ describe('Documentation Examples: hooks.md', () => {
 
   // Helper to build app with Item model
   async function buildItemApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Item = sequelize.define(
       'Item',
@@ -56,7 +57,7 @@ describe('Documentation Examples: hooks.md', () => {
 
   // Helper to build app with User and related models
   async function buildUserWithRelationsApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const User = sequelize.define(
       'User',
@@ -103,7 +104,7 @@ describe('Documentation Examples: hooks.md', () => {
 
   // Helper to build app with AuditLog for audit trail testing
   async function buildItemWithAuditApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Item = sequelize.define(
       'Item',
@@ -800,7 +801,7 @@ describe('Documentation Examples: hooks.md', () => {
 
     describe('4. Side Effects (Notifications)', () => {
       test('post hook can trigger side effects like notifications', async () => {
-        sequelize = new Sequelize('sqlite::memory:', { logging: false });
+        sequelize = createTestDb();
 
         const Order = sequelize.define(
           'Order',

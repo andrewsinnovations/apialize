@@ -1,3 +1,6 @@
+const sqliteAdapter = require('./sqljs-adapter')({
+  locateFile: () => 'node_modules/sql.js/dist/sql-wasm.wasm',
+});
 const { Sequelize, DataTypes } = require('sequelize');
 const { loadSampleData } = require('./vrm-sample-data');
 
@@ -23,8 +26,11 @@ const { loadSampleData } = require('./vrm-sample-data');
 async function createVrmDatabase(options = {}) {
   const { logging = false, loadData = true } = options;
 
-  const sequelize = new Sequelize('sqlite::memory:', {
+  const sequelize = new Sequelize({
+    dialect: 'sqlite',
+    storage: ':memory:',
     logging,
+    dialectModule: sqliteAdapter,
   });
 
   // ==================== ORGANIZATIONS TABLE ====================

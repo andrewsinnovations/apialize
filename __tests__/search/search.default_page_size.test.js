@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { search } = require('../../src');
 
 describe('search operation: snake_case configuration backward compatibility', () => {
@@ -15,7 +16,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
   });
 
   async function setupTestApp(config) {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     const Item = sequelize.define(
       'Item',
       {
@@ -100,7 +101,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
       const app = express();
       app.use(bodyParser.json());
 
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = sequelize.define('Item', {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       });
@@ -114,7 +115,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
       const app = express();
       app.use(bodyParser.json());
 
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
       const Item = sequelize.define('Item', {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       });
@@ -124,7 +125,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
   });
 
   test('should accept default_order_by (snake_case)', async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     const Item = sequelize.define(
       'Item',
       {
@@ -154,7 +155,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
   });
 
   test('should accept default_order_dir (snake_case)', async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     const Item = sequelize.define(
       'Item',
       {
@@ -190,7 +191,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
   });
 
   test('should accept meta_show_ordering (snake_case)', async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     const Item = sequelize.define(
       'Item',
       {
@@ -214,7 +215,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
   });
 
   test('should accept meta_show_filters (snake_case)', async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     const Item = sequelize.define(
       'Item',
       {
@@ -238,7 +239,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
   });
 
   test('should accept disable_subquery (snake_case)', async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     const Item = sequelize.define(
       'Item',
       {
@@ -263,7 +264,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
   });
 
   test('should prioritize snake_case over camelCase when both provided', async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     const Item = sequelize.define(
       'Item',
       {
@@ -310,7 +311,7 @@ describe('search operation: snake_case configuration backward compatibility', ()
   });
 
   test('should accept all snake_case options together', async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     const Item = sequelize.define(
       'Item',
       {

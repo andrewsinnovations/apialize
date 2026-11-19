@@ -9,6 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, search, single } = require('../../src');
 
 describe('Documentation Examples: flattening.md', () => {
@@ -23,7 +24,7 @@ describe('Documentation Examples: flattening.md', () => {
 
   // Helper to build app with Person and PersonNames models
   async function buildPersonApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Person = sequelize.define(
       'Person',
@@ -63,7 +64,7 @@ describe('Documentation Examples: flattening.md', () => {
 
   // Helper to build app with multiple related models
   async function buildMultiRelationApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Person = sequelize.define(
       'Person',
@@ -121,7 +122,7 @@ describe('Documentation Examples: flattening.md', () => {
 
   // Helper to build app with many-to-many relationship
   async function buildManyToManyApp() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Student = sequelize.define(
       'Student',
@@ -504,7 +505,7 @@ describe('Documentation Examples: flattening.md', () => {
     });
 
     test('same model, different aliases - flattens both with renamed attributes', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const PersonNames = sequelize.define(
         'PersonNames',

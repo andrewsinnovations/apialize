@@ -6,11 +6,12 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, search } = require('../../src');
 
 // Helper to build app with given list/search options
 async function buildAppAndModel(listOptions = {}, searchOptions = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
 
   const Item = sequelize.define(
     'Item',
@@ -1307,9 +1308,7 @@ describe('Documentation Examples: filtering.md', () => {
   describe('Filtering on Related Models', () => {
     // Documentation: GET /items?Category.name=Electronics
     test('list: filtering on related model using dot notation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Category = sequelizeInstance.define(
         'Category',
@@ -1371,9 +1370,7 @@ describe('Documentation Examples: filtering.md', () => {
 
     // Documentation: GET /items?Owner.email:icontains=@company.com
     test('list: filtering on related model with operator using dot notation', async () => {
-      const sequelizeInstance = new Sequelize('sqlite::memory:', {
-        logging: false,
-      });
+      const sequelizeInstance = createTestDb();
 
       const Owner = sequelizeInstance.define(
         'Owner',

@@ -288,9 +288,9 @@ async function runRecordProvider(context, config, req, request) {
     throw new ValidationError('Bad request');
   }
 
-  // Ordering precedence matches the query path: a pre hook that already set
-  // `order` on the options is the most specific layer and wins — so it is what
-  // the records function is asked for, too.
+
+
+
   let ordering = orderingResult.ordering;
   if (req.apialize.options.order === undefined) {
     req.apialize.options.order = ordering.map((item) => [
@@ -313,7 +313,7 @@ async function runRecordProvider(context, config, req, request) {
 
   const returned = await context.provider(context);
 
-  // The function cancelled or sent its own response — let the engine finish.
+
   if (context._cancelled) {
     return context._cancelResponse;
   }

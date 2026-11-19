@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { create_apialize } = require('../../src');
 
 // The context that selects a model's per-context config block may be named at
@@ -40,7 +41,7 @@ describe('apialize_context supplied as an instance-level default', () => {
   let Item;
 
   beforeEach(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     Item = buildModel(sequelize);
     await sequelize.sync({ force: true });
     await Item.bulkCreate([

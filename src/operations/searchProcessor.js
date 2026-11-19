@@ -1529,9 +1529,9 @@ async function processSearchRequest(context, config, req, _res) {
     config.maxPageSize
   );
 
-  // Paging precedence: defaults -> model config -> endpoint config -> user input
-  // -> pre hook. The pre hook is the most specific layer, so only apply the
-  // resolved paging when the pre hook did not already set it.
+
+
+
   if (req.apialize.options.limit === undefined) {
     req.apialize.options.limit = pageSize;
   }
@@ -1539,8 +1539,8 @@ async function processSearchRequest(context, config, req, _res) {
     req.apialize.options.offset = (page - 1) * pageSize;
   }
 
-  // Report the paging that was actually applied (which may have been overridden
-  // by a pre hook) in the response metadata.
+
+
   const effectivePageSize = req.apialize.options.limit;
   const effectiveOffset = req.apialize.options.offset || 0;
   const effectivePage =
@@ -1548,8 +1548,8 @@ async function processSearchRequest(context, config, req, _res) {
       ? Math.floor(effectiveOffset / effectivePageSize) + 1
       : page;
 
-  // A records function stands in for the model: it supplies the rows the query
-  // would have returned, and the response is built from those instead.
+
+
   if (context.provider) {
     return await runRecordProvider(context, config, req, {
       filters: filters,
@@ -1692,7 +1692,7 @@ async function processSearchRequest(context, config, req, _res) {
     }
   }
 
-  // Count-only mode: skip ordering, pagination, and row fetching
+
   if (body.count_only) {
     const countOptions = {};
     if (req.apialize.options.where) {
@@ -1714,9 +1714,9 @@ async function processSearchRequest(context, config, req, _res) {
     };
   }
 
-  // Ordering precedence: defaults -> model config -> endpoint config -> user input
-  // -> pre hook. The pre hook is the most specific layer, so only resolve and apply
-  // ordering from user input / config defaults when the pre hook did not set it.
+
+
+
   if (req.apialize.options.order === undefined) {
     const orderArray = buildOrdering(
       context.model,

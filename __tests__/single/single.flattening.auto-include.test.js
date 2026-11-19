@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single } = require('../../src');
 
 describe('Single Operation - Flattening Auto Include Creation', () => {
@@ -15,7 +16,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
   });
 
   async function buildAppAndModels() {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     const Person = sequelize.define(
       'Person',
@@ -570,7 +571,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
 
   describe('Same Model With Multiple Aliases', () => {
     async function buildSameModelApp() {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const PersonNames = sequelize.define(
         'PersonNames',

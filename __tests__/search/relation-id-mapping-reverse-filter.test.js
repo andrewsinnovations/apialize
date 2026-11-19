@@ -1,6 +1,7 @@
 const express = require('express');
 const request = require('supertest');
 const Sequelize = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list, search, single } = require('../../src/index');
 
 describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
@@ -11,9 +12,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
   let createdCategory;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', {
-      logging: false,
-    });
+    sequelize = createTestDb();
 
     Category = sequelize.define(
       'Category',

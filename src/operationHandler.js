@@ -210,7 +210,7 @@ function generateAutoRelationIdMapping(model) {
     const associationName = associationNames[i];
     const association = model.associations[associationName];
 
-    // Only process BelongsTo associations
+
     if (association.associationType !== 'BelongsTo') {
       continue;
     }
@@ -220,7 +220,7 @@ function generateAutoRelationIdMapping(model) {
       continue;
     }
 
-    // Check if target model has apialize_id configured
+
     const hasApializeConfig =
       targetModel.options &&
       targetModel.options.apialize &&
@@ -346,7 +346,7 @@ function buildOperationConfig(
     }
   }
 
-  // Apply auto_relation_id_mapping if enabled and no manual relation_id_mapping provided
+
   const shouldAutoGenerateMapping =
     config.auto_relation_id_mapping === true && !config.relation_id_mapping;
 
@@ -470,8 +470,8 @@ function createOperationHandler(
   modelOptions = {},
   instanceConfig = {}
 ) {
-  // `model` may be a records function supplying the rows directly. When it is,
-  // there is no model to validate, scope or introspect.
+
+
   const provider = isRecordProvider(model) ? model : null;
   if (provider) {
     validateProviderForOperation(operationType);
@@ -494,7 +494,7 @@ function createOperationHandler(
     throw new Error(`No processor found for operation type: ${operationType}`);
   }
 
-  // Merge modelOptions from apialize context with provided modelOptions
+
   const context = resolveApializeContext(
     options,
     resolveInstanceConfig(instanceConfig, operationType)
@@ -587,7 +587,7 @@ function createOperationHandler(
 
           if (isCancelled) {
             delete payload._apializeCancelled;
-            // Use the custom statusCode from cancel_operation if provided
+
             if (payload._cancelStatusCode !== undefined) {
               statusCode = payload._cancelStatusCode;
               delete payload._cancelStatusCode;
@@ -607,7 +607,7 @@ function createOperationHandler(
           res,
         });
       } catch (_loggingError) {
-        // Never let a failing error handler mask the original error.
+
       }
 
       if (!res.headersSent) {
@@ -712,11 +712,11 @@ function single(model, options, modelOptions, instanceConfig) {
     instanceConfig
   );
 
-  // Register the optimized HEAD route BEFORE GET, because Express
-  // matches HEAD requests against GET routes. Registering HEAD first
-  // ensures it takes priority over the GET handler.
-  // instead of loading the full record. HEAD is required by HTTP spec
-  // (RFC 9110 §9.1) whenever GET is supported.
+
+
+
+
+
   const {
     buildWhereClause,
     getOwnershipWhere,
@@ -825,7 +825,7 @@ function single(model, options, modelOptions, instanceConfig) {
           res,
         });
       } catch (_loggingError) {
-        // Never let a failing error handler mask the original error.
+
       }
 
       if (!res.headersSent) {

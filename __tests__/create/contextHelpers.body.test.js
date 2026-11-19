@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { create } = require('../../src');
 
 describe('Context Helpers - Body Value Management', () => {
@@ -9,7 +10,7 @@ describe('Context Helpers - Body Value Management', () => {
   let TestModel;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     TestModel = sequelize.define(
       'TestModel',

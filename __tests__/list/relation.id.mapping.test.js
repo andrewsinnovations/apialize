@@ -2,10 +2,11 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { _search, list } = require('../../src');
 
 async function buildAppAndModels() {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
 
   // Artist model with both id and external_id
   const Artist = sequelize.define(

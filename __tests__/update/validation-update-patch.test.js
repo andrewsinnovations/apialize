@@ -3,6 +3,7 @@ const request = require('supertest');
 const bodyParser = require('body-parser');
 const { update, _patch } = require('../../src');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 
 describe('validation middleware for update and patch operations', () => {
   let sequelize;
@@ -10,7 +11,7 @@ describe('validation middleware for update and patch operations', () => {
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     TestModel = sequelize.define(
       'TestModel',

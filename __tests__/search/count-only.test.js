@@ -2,10 +2,11 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { search, create } = require('../../src');
 
 async function build({ searchOptions = {}, modelOptions = {} } = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
   const Item = sequelize.define(
     'Item',
     {

@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, create } = require('../../src');
 
 describe('single() with id_mapping option', () => {
@@ -10,7 +11,7 @@ describe('single() with id_mapping option', () => {
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     // Test model with both id and external_id fields
     TestModel = sequelize.define(

@@ -28,7 +28,7 @@ function search(model, options = {}, modelOptions = {}, instanceConfig = {}) {
 
   const mountPath = options.path || '/search';
   router.post(mountPath, disableQueryFilters, ...handlers);
-  // Surface the mount path on the descriptor so OpenAPI generation can use it.
+
   if (router.apialize && router.apialize._descriptor) {
     router.apialize._descriptor.config = Object.assign(
       {},

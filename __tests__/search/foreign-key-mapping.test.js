@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { search, _list } = require('../../src');
 
 describe('Foreign Key Mapping with relation_id_mapping', () => {
@@ -20,7 +21,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
     let Song;
 
     beforeEach(async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       // Artist model with both id and external_id
       Artist = sequelize.define(
@@ -214,7 +215,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
 
   describe('enhanced foreign key mapping with Sequelize associations', () => {
     test('should work with search endpoint as well', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const Artist = sequelize.define(
         'Artist',

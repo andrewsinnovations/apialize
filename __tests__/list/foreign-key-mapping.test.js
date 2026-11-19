@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { _search, list } = require('../../src');
 
 describe('Foreign Key Mapping with relation_id_mapping', () => {
@@ -20,7 +21,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
     let Song;
 
     beforeEach(async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       // Artist model with both id and external_id
       Artist = sequelize.define(
@@ -312,7 +313,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
 
   describe('enhanced foreign key mapping with Sequelize associations', () => {
     test('should handle mixed association-based and pattern-based foreign keys', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const Artist = sequelize.define(
         'Artist',
@@ -440,7 +441,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
     });
 
     test('should handle missing associations gracefully with fallback to patterns', async () => {
-      sequelize = new Sequelize('sqlite::memory:', { logging: false });
+      sequelize = createTestDb();
 
       const Category = sequelize.define(
         'Category',

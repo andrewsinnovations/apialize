@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, create } = require('../../src');
 
 describe('single() with nested related models using external_id mapping', () => {
@@ -12,7 +13,7 @@ describe('single() with nested related models using external_id mapping', () => 
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     // Artist model
     Artist = sequelize.define(

@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const apializeModule = require('../../src');
 const { create_apialize, createApialize } = apializeModule;
 
@@ -13,7 +14,7 @@ describe('create_apialize / createApialize alias', () => {
   let Item;
 
   beforeEach(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
     Item = sequelize.define(
       'Item',
       {

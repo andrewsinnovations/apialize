@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, create } = require('../../src');
 
 describe('single() recursion with three levels (users -> posts -> comments)', () => {
@@ -12,7 +13,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     User = sequelize.define(
       'User',

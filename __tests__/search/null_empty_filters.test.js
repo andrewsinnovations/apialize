@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { search } = require('../../src');
 
 describe('search() with is_null / not_null / is_empty / not_empty filters', () => {
@@ -10,7 +11,7 @@ describe('search() with is_null / not_null / is_empty / not_empty filters', () =
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', { logging: false });
+    sequelize = createTestDb();
 
     Item = sequelize.define(
       'Item',

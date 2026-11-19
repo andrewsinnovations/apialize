@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const {
   list,
   _create,
@@ -22,9 +23,7 @@ describe('modelOptions scopes support', () => {
   let app;
 
   beforeAll(async () => {
-    sequelize = new Sequelize('sqlite::memory:', {
-      logging: false,
-    });
+    sequelize = createTestDb();
 
     // Define a model with various scopes for testing
     Item = sequelize.define(

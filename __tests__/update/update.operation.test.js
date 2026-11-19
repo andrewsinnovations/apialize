@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { create, single, update } = require('../../src');
 
 // Build a fresh app + model per test to isolate middleware/params
@@ -11,7 +12,7 @@ async function build({
   updateOptions = {},
   modelOptions = {},
 } = {}) {
-  const sequelize = new Sequelize('sqlite::memory:', { logging: false });
+  const sequelize = createTestDb();
   const Item = sequelize.define(
     'Item',
     {
