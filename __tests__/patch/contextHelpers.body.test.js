@@ -40,7 +40,7 @@ describe('Context Helpers - Body Value Management', () => {
       {
         tableName: 'test_models',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -71,13 +71,13 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         patch(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             // Replace entire patch body
             ctx.replace_body({
               status: 'archived',
             });
           },
-        })
+        }),
       );
 
       const res = await request(app)

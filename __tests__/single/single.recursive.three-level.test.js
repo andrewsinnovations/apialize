@@ -22,7 +22,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
         name: { type: DataTypes.STRING(100), allowNull: false },
         email: { type: DataTypes.STRING(100), allowNull: false, unique: true },
       },
-      { tableName: 'users', timestamps: false }
+      { tableName: 'users', timestamps: false },
     );
 
     Post = sequelize.define(
@@ -33,7 +33,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
         content: { type: DataTypes.TEXT, allowNull: true },
         user_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'posts', timestamps: false }
+      { tableName: 'posts', timestamps: false },
     );
 
     Comment = sequelize.define(
@@ -44,7 +44,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
         post_id: { type: DataTypes.INTEGER, allowNull: false },
         user_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'comments', timestamps: false }
+      { tableName: 'comments', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -75,7 +75,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
             ],
           },
         ],
-      })
+      }),
     );
 
     // Convenience endpoints for creating top-level resources
@@ -111,10 +111,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
     const listPosts = await request(app).get(`/users/${userId}/posts`);
     expect(listPosts.status).toBe(200);
     expect(listPosts.body.success).toBe(true);
-    expect(listPosts.body.data.map((r) => r.title).sort()).toEqual([
-      'Hello',
-      'World',
-    ]);
+    expect(listPosts.body.data.map(r => r.title).sort()).toEqual(['Hello', 'World']);
 
     // Create comments under the first post via nested related POST
     const c1 = await request(app)
@@ -127,27 +124,20 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
     expect(c2.status).toBe(201);
 
     // List comments for first post
-    const listComments1 = await request(app).get(
-      `/users/${userId}/posts/${post1Id}/comments`
-    );
+    const listComments1 = await request(app).get(`/users/${userId}/posts/${post1Id}/comments`);
     expect(listComments1.status).toBe(200);
     expect(listComments1.body.success).toBe(true);
-    expect(listComments1.body.data.map((r) => r.text).sort()).toEqual([
-      'Agreed',
-      'Nice!',
-    ]);
+    expect(listComments1.body.data.map(r => r.text).sort()).toEqual(['Agreed', 'Nice!']);
 
     // Ensure comments do not appear under the second post
-    const listComments2 = await request(app).get(
-      `/users/${userId}/posts/${post2Id}/comments`
-    );
+    const listComments2 = await request(app).get(`/users/${userId}/posts/${post2Id}/comments`);
     expect(listComments2.status).toBe(200);
     expect(listComments2.body.data).toHaveLength(0);
 
     // GET single comment via nested route
     const commentId = c1.body.id;
     const getComment = await request(app).get(
-      `/users/${userId}/posts/${post1Id}/comments/${commentId}`
+      `/users/${userId}/posts/${post1Id}/comments/${commentId}`,
     );
     expect(getComment.status).toBe(200);
     expect(getComment.body.success).toBe(true);
@@ -162,7 +152,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
 
     // Verify the update took effect
     const getAfterPut = await request(app).get(
-      `/users/${userId}/posts/${post1Id}/comments/${commentId}`
+      `/users/${userId}/posts/${post1Id}/comments/${commentId}`,
     );
     expect(getAfterPut.status).toBe(200);
     expect(getAfterPut.body.success).toBe(true);
@@ -180,14 +170,14 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
 
     // Verify the patch took effect
     const getAfterPatch = await request(app).get(
-      `/users/${userId}/posts/${post1Id}/comments/${commentId}`
+      `/users/${userId}/posts/${post1Id}/comments/${commentId}`,
     );
     expect(getAfterPatch.status).toBe(200);
     expect(getAfterPatch.body.record.text).toBe('Patched comment');
 
     // DELETE third-level comment
     const delComment = await request(app).delete(
-      `/users/${userId}/posts/${post1Id}/comments/${commentId}`
+      `/users/${userId}/posts/${post1Id}/comments/${commentId}`,
     );
     expect(delComment.status).toBe(200);
     expect(delComment.body.success).toBe(true);
@@ -195,12 +185,10 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
 
     // Ensure it's gone from the list
     const listCommentsAfterDelete = await request(app).get(
-      `/users/${userId}/posts/${post1Id}/comments`
+      `/users/${userId}/posts/${post1Id}/comments`,
     );
     expect(listCommentsAfterDelete.status).toBe(200);
-    expect(listCommentsAfterDelete.body.data.map((r) => r.text).sort()).toEqual(
-      ['Agreed']
-    );
+    expect(listCommentsAfterDelete.body.data.map(r => r.text).sort()).toEqual(['Agreed']);
   });
 
   test('middleware execution order: parent filter -> child pre -> operation -> child post', async () => {
@@ -230,10 +218,10 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
                 },
               ],
               // Hooks for posts
-              pre: async (_ctx) => {
+              pre: async _ctx => {
                 executionLog.push('post-pre-hook');
               },
-              post: async (_ctx) => {
+              post: async _ctx => {
                 executionLog.push('post-post-hook');
               },
             },
@@ -252,10 +240,10 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
                     },
                   ],
                   // Hooks for comments
-                  pre: async (_ctx) => {
+                  pre: async _ctx => {
                     executionLog.push('comment-pre-hook');
                   },
-                  post: async (_ctx) => {
+                  post: async _ctx => {
                     executionLog.push('comment-post-hook');
                   },
                 },
@@ -263,7 +251,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
             ],
           },
         ],
-      })
+      }),
     );
 
     // Create test data
@@ -281,11 +269,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
 
     // Expected order: additional middleware -> pre hook -> operation -> post hook
     // Note: parent filter middleware is automatically added and runs first, but we don't track it
-    expect(executionLog).toEqual([
-      'post-additional-middleware',
-      'post-pre-hook',
-      'post-post-hook',
-    ]);
+    expect(executionLog).toEqual(['post-additional-middleware', 'post-pre-hook', 'post-post-hook']);
 
     const postId = postRes.body.id;
 
@@ -313,7 +297,7 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
     // Test 3: GET a comment (validates parent filters run before child hooks)
     executionLog.length = 0;
     const getCommentRes = await request(app).get(
-      `/users/${userId}/posts/${postId}/comments/${commentId}`
+      `/users/${userId}/posts/${postId}/comments/${commentId}`,
     );
     expect(getCommentRes.status).toBe(200);
 
@@ -340,23 +324,16 @@ describe('single() recursion with three levels (users -> posts -> comments)', ()
 
     // Test 5: Verify parent filters prevent access to non-existent parent
     executionLog.length = 0;
-    const invalidRes = await request(app).get(
-      `/users/${userId}/posts/99999/comments/${commentId}`
-    );
+    const invalidRes = await request(app).get(`/users/${userId}/posts/99999/comments/${commentId}`);
     expect(invalidRes.status).toBe(404);
 
     // Parent filter middleware runs at router level, then additional middleware and pre hook run,
     // but the operation fails to find the parent resource, so post hook doesn't run
-    expect(executionLog).toEqual([
-      'comment-additional-middleware',
-      'comment-pre-hook',
-    ]);
+    expect(executionLog).toEqual(['comment-additional-middleware', 'comment-pre-hook']);
 
     // Test 6: List comments (validates list operation execution order)
     executionLog.length = 0;
-    const listRes = await request(app).get(
-      `/users/${userId}/posts/${postId}/comments`
-    );
+    const listRes = await request(app).get(`/users/${userId}/posts/${postId}/comments`);
     expect(listRes.status).toBe(200);
 
     // Expected: additional middleware -> pre hook -> operation -> post hook

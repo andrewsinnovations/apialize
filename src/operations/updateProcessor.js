@@ -5,10 +5,7 @@ const {
   handleValidationError,
 } = require('../utils');
 const { validateData } = require('../validationMiddleware');
-const {
-  optionsWithTransaction,
-  notFoundWithRollback,
-} = require('../operationUtils');
+const { optionsWithTransaction, notFoundWithRollback } = require('../operationUtils');
 const { prepareWriteRequest } = require('./validateAndMapFields');
 
 /**
@@ -46,16 +43,8 @@ function getUpdatableAttributes(model, idMapping) {
  * @param {Object} providedValues - User-provided values from the request
  * @param {Object} rawAttributes - Model's raw attribute definitions
  */
-function setAttributeValue(
-  nextValues,
-  attributeName,
-  providedValues,
-  rawAttributes
-) {
-  const hasProvidedValue = Object.prototype.hasOwnProperty.call(
-    providedValues,
-    attributeName
-  );
+function setAttributeValue(nextValues, attributeName, providedValues, rawAttributes) {
+  const hasProvidedValue = Object.prototype.hasOwnProperty.call(providedValues, attributeName);
   if (hasProvidedValue) {
     nextValues[attributeName] = providedValues[attributeName];
     return;
@@ -81,13 +70,7 @@ function setAttributeValue(
  * @param {*} id - Primary key value
  * @returns {Object} Complete values object for the update
  */
-function buildNextValues(
-  updatableAttributes,
-  providedValues,
-  rawAttributes,
-  idMapping,
-  id
-) {
+function buildNextValues(updatableAttributes, providedValues, rawAttributes, idMapping, id) {
   const nextValues = {};
 
   for (let i = 0; i < updatableAttributes.length; i++) {
@@ -109,8 +92,7 @@ function buildNextValues(
  * @returns {boolean} True if ownership is valid
  */
 function validateOwnership(instance, ownershipWhere) {
-  const hasOwnershipRules =
-    ownershipWhere && Object.keys(ownershipWhere).length > 0;
+  const hasOwnershipRules = ownershipWhere && Object.keys(ownershipWhere).length > 0;
   if (!hasOwnershipRules) {
     return true;
   }
@@ -146,19 +128,10 @@ function validateOwnership(instance, ownershipWhere) {
  * @param {*} id - Primary key value from URL parameters
  * @returns {Promise<Object|null>} The found instance or null
  */
-function findExistingRecord(
-  context,
-  modelOptions,
-  ownershipWhere,
-  idMapping,
-  id
-) {
+function findExistingRecord(context, modelOptions, ownershipWhere, idMapping, id) {
   const where = buildWhereClause(ownershipWhere, idMapping, id);
   const findModelOptions = Object.assign({}, modelOptions, { where });
-  const findOptions = optionsWithTransaction(
-    findModelOptions,
-    context.transaction
-  );
+  const findOptions = optionsWithTransaction(findModelOptions, context.transaction);
 
   return context.model.findOne(findOptions);
 }
@@ -172,20 +145,12 @@ function findExistingRecord(
  * @param {Object} context - Transaction and hooks context
  * @returns {Promise<Object>} The saved instance
  */
-function saveUpdatedRecord(
-  existingInstance,
-  nextValues,
-  modelOptions,
-  context
-) {
+function saveUpdatedRecord(existingInstance, nextValues, modelOptions, context) {
   const fieldsToUpdate = Object.keys(nextValues);
   const saveModelOptions = Object.assign({}, modelOptions, {
     fields: fieldsToUpdate,
   });
-  const saveOptions = optionsWithTransaction(
-    saveModelOptions,
-    context.transaction
-  );
+  const saveOptions = optionsWithTransaction(saveModelOptions, context.transaction);
 
   return existingInstance.save(saveOptions);
 }
@@ -215,7 +180,7 @@ async function processUpdateRequest(context, config, req, _res) {
     context.modelOptions,
     ownershipWhere,
     config.id_mapping,
-    id
+    id,
   );
 
   const recordExists = existingInstance != null;
@@ -236,17 +201,14 @@ async function processUpdateRequest(context, config, req, _res) {
     }
   }
 
-  const updatableAttributes = getUpdatableAttributes(
-    existingInstance,
-    config.id_mapping
-  );
+  const updatableAttributes = getUpdatableAttributes(existingInstance, config.id_mapping);
   const rawAttributes = existingInstance.constructor.rawAttributes;
   const nextValues = buildNextValues(
     updatableAttributes,
     providedValues,
     rawAttributes,
     config.id_mapping,
-    id
+    id,
   );
 
   existingInstance.set(nextValues);
@@ -257,12 +219,7 @@ async function processUpdateRequest(context, config, req, _res) {
     return notFoundWithRollback(context);
   }
 
-  await saveUpdatedRecord(
-    existingInstance,
-    nextValues,
-    context.modelOptions,
-    context
-  );
+  await saveUpdatedRecord(existingInstance, nextValues, context.modelOptions, context);
 
   context.payload = { success: true };
   return context.payload;

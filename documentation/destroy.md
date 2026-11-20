@@ -81,7 +81,7 @@ app.use(
   '/items',
   destroy(Item, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 // DELETE /items/uuid-abc-123
@@ -106,7 +106,7 @@ app.use(
   '/items',
   destroy(Item, {
     middleware: [scopeToUser],
-  })
+  }),
 );
 
 // Only deletes items belonging to the authenticated user
@@ -124,13 +124,13 @@ app.use(
 app.use(
   '/items',
   destroy(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('About to delete record:', context.id);
       console.log('Where clause:', context.where);
       console.log('Transaction:', context.transaction);
       return { deletedId: context.id };
     },
-  })
+  }),
 );
 ```
 
@@ -144,13 +144,13 @@ app.use(
 app.use(
   '/items',
   destroy(Item, {
-    post: async (context) => {
+    post: async context => {
       console.log('Deleted record:', context.id);
       console.log('Pre hook result:', context.preResult);
       // Modify the response payload
       context.payload.deletedAt = new Date().toISOString();
     },
-  })
+  }),
 );
 ```
 
@@ -163,24 +163,24 @@ app.use(
   '/items',
   destroy(Item, {
     pre: [
-      async (ctx) => {
+      async ctx => {
         console.log('pre 1');
         return { step: 1 };
       },
-      async (ctx) => {
+      async ctx => {
         console.log('pre 2');
         return { step: 2 };
       },
     ],
     post: [
-      async (ctx) => {
+      async ctx => {
         ctx.payload.hook1 = true;
       },
-      async (ctx) => {
+      async ctx => {
         ctx.payload.hook2 = true;
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -254,7 +254,7 @@ app.use(
   '/items',
   destroy(Item, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 // DELETE /items/uuid-abc-123
@@ -274,7 +274,7 @@ app.use(
   '/items',
   destroy(Item, {
     middleware: [scopeToUser],
-  })
+  }),
 );
 
 // Only allows deleting items owned by the authenticated user
@@ -293,7 +293,7 @@ app.use(
   '/items',
   destroy(Item, {
     middleware: [scopeToParent],
-  })
+  }),
 );
 ```
 
@@ -303,16 +303,16 @@ app.use(
 app.use(
   '/items',
   destroy(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('Deleting record:', context.id);
       // Could log to audit trail, check permissions, etc.
       return { deletedId: context.id };
     },
-    post: async (context) => {
+    post: async context => {
       console.log('Record deleted successfully');
       context.payload.deletedAt = new Date().toISOString();
     },
-  })
+  }),
 );
 ```
 
@@ -323,24 +323,24 @@ app.use(
   '/items',
   destroy(Item, {
     pre: [
-      async (ctx) => {
+      async ctx => {
         console.log('Pre hook 1: Logging deletion');
         return { step: 1 };
       },
-      async (ctx) => {
+      async ctx => {
         console.log('Pre hook 2: Checking permissions');
         return { step: 2 };
       },
     ],
     post: [
-      async (ctx) => {
+      async ctx => {
         ctx.payload.auditLogged = true;
       },
-      async (ctx) => {
+      async ctx => {
         ctx.payload.notificationSent = true;
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -356,7 +356,7 @@ const Item = sequelize.define(
   },
   {
     paranoid: true, // Enables soft delete
-  }
+  },
 );
 
 app.use('/items', destroy(Item));

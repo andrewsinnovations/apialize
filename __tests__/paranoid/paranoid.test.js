@@ -23,7 +23,7 @@ async function build({
       tableName: 'paranoid_items',
       timestamps: true,
       paranoid,
-    }
+    },
   );
   await sequelize.sync({ force: true });
 
@@ -143,7 +143,7 @@ describe('paranoid (soft-delete) awareness', () => {
 
       const res = await request(app).get('/items');
       expect(res.status).toBe(200);
-      expect(res.body.data.map((r) => r.name).sort()).toEqual(['B', 'C']);
+      expect(res.body.data.map(r => r.name).sort()).toEqual(['B', 'C']);
       expect(res.body.meta.paging.count).toBe(2);
     });
 
@@ -156,7 +156,7 @@ describe('paranoid (soft-delete) awareness', () => {
 
       const res = await request(app).get('/items?api:include_deleted=1');
       expect(res.status).toBe(200);
-      expect(res.body.data.map((r) => r.name).sort()).toEqual(['B', 'C']);
+      expect(res.body.data.map(r => r.name).sort()).toEqual(['B', 'C']);
     });
 
     test('api:include_deleted=1 returns soft-deleted rows when allow_include_deleted: true', async () => {
@@ -170,7 +170,7 @@ describe('paranoid (soft-delete) awareness', () => {
 
       const res = await request(app).get('/items?api:include_deleted=1');
       expect(res.status).toBe(200);
-      expect(res.body.data.map((r) => r.name).sort()).toEqual(['A', 'B', 'C']);
+      expect(res.body.data.map(r => r.name).sort()).toEqual(['A', 'B', 'C']);
       expect(res.body.meta.paging.count).toBe(3);
     });
 
@@ -197,7 +197,7 @@ describe('paranoid (soft-delete) awareness', () => {
 
       const res = await request(app).get('/items?api:include_deleted=1');
       expect(res.status).toBe(200);
-      expect(res.body.data.map((r) => r.name)).toEqual(['B']);
+      expect(res.body.data.map(r => r.name)).toEqual(['B']);
     });
 
     test('include_deleted is inert on a non-paranoid model', async () => {
@@ -220,10 +220,8 @@ describe('paranoid (soft-delete) awareness', () => {
       const [id1] = await seed(app, ['A', 'B', 'C']);
       await request(app).delete(`/items/${id1}`);
 
-      const res = await request(app)
-        .post('/items/search')
-        .send({ include_deleted: true });
-      expect(res.body.data.map((r) => r.name).sort()).toEqual(['B', 'C']);
+      const res = await request(app).post('/items/search').send({ include_deleted: true });
+      expect(res.body.data.map(r => r.name).sort()).toEqual(['B', 'C']);
     });
 
     test('include_deleted in body returns soft-deleted rows when allow_include_deleted: true', async () => {
@@ -236,16 +234,10 @@ describe('paranoid (soft-delete) awareness', () => {
       await request(app).delete(`/items/${id1}`);
 
       const without = await request(app).post('/items/search').send({});
-      expect(without.body.data.map((r) => r.name).sort()).toEqual(['B', 'C']);
+      expect(without.body.data.map(r => r.name).sort()).toEqual(['B', 'C']);
 
-      const withDeleted = await request(app)
-        .post('/items/search')
-        .send({ include_deleted: true });
-      expect(withDeleted.body.data.map((r) => r.name).sort()).toEqual([
-        'A',
-        'B',
-        'C',
-      ]);
+      const withDeleted = await request(app).post('/items/search').send({ include_deleted: true });
+      expect(withDeleted.body.data.map(r => r.name).sort()).toEqual(['A', 'B', 'C']);
     });
 
     test('api:include_deleted=1 query param also works on search when opted in', async () => {
@@ -257,10 +249,8 @@ describe('paranoid (soft-delete) awareness', () => {
       const [id1] = await seed(app, ['A', 'B', 'C']);
       await request(app).delete(`/items/${id1}`);
 
-      const res = await request(app)
-        .post('/items/search?api:include_deleted=1')
-        .send({});
-      expect(res.body.data.map((r) => r.name).sort()).toEqual(['A', 'B', 'C']);
+      const res = await request(app).post('/items/search?api:include_deleted=1').send({});
+      expect(res.body.data.map(r => r.name).sort()).toEqual(['A', 'B', 'C']);
     });
   });
 
@@ -312,9 +302,7 @@ describe('paranoid (soft-delete) awareness', () => {
       expect(plain.status).toBe(404);
 
       // Default: opt-in flag NOT set, so include_deleted is ignored
-      const withFlag = await request(app).head(
-        `/items/${id}?api:include_deleted=1`
-      );
+      const withFlag = await request(app).head(`/items/${id}?api:include_deleted=1`);
       expect(withFlag.status).toBe(404);
     });
 
@@ -330,9 +318,7 @@ describe('paranoid (soft-delete) awareness', () => {
       const without = await request(app).head(`/items/${id}`);
       expect(without.status).toBe(404);
 
-      const withDeleted = await request(app).head(
-        `/items/${id}?api:include_deleted=1`
-      );
+      const withDeleted = await request(app).head(`/items/${id}?api:include_deleted=1`);
       expect(withDeleted.status).toBe(200);
     });
 

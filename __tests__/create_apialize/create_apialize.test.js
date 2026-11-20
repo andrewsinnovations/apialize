@@ -17,7 +17,7 @@ function defineModel(sequelize, name, tableName, apialize) {
       tableName,
       timestamps: false,
       ...(apialize ? { apialize } : {}),
-    }
+    },
   );
 }
 
@@ -58,9 +58,7 @@ describe('create_apialize', () => {
     });
 
     test('rejects non-object operation blocks', () => {
-      expect(() => create_apialize({ list: 25 })).toThrow(
-        /must be an object of option defaults/
-      );
+      expect(() => create_apialize({ list: 25 })).toThrow(/must be an object of option defaults/);
     });
 
     test('exposes the resolved defaults', () => {
@@ -84,7 +82,7 @@ describe('create_apialize', () => {
       const listRes = await request(app).get('/widgets');
       expect(listRes.status).toBe(200);
       // id should be the uuid value, not the numeric primary key
-      expect(listRes.body.data.map((r) => r.id).sort()).toEqual(['u-1', 'u-2']);
+      expect(listRes.body.data.map(r => r.id).sort()).toEqual(['u-1', 'u-2']);
 
       const singleRes = await request(app).get('/widgets/u-1');
       expect(singleRes.status).toBe(200);

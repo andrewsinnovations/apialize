@@ -35,15 +35,8 @@ describe('VRM Multi-Tenant Application', () => {
 
   function buildApplication(db) {
     const { models } = db;
-    const {
-      Organization,
-      User,
-      Customer,
-      _Vehicle,
-      _CustomerVehicle,
-      _ServiceRecord,
-      _Part,
-    } = models;
+    const { Organization, User, Customer, _Vehicle, _CustomerVehicle, _ServiceRecord, _Part } =
+      models;
     const app = express();
     app.use(bodyParser.json());
 
@@ -61,19 +54,13 @@ describe('VRM Multi-Tenant Application', () => {
           include: [{ model: Organization, as: 'organization' }],
         });
         if (!user) {
-          return res
-            .status(401)
-            .json({ success: false, error: 'Invalid credentials' });
+          return res.status(401).json({ success: false, error: 'Invalid credentials' });
         }
         if (!verifyPassword(password, user.password)) {
-          return res
-            .status(401)
-            .json({ success: false, error: 'Invalid credentials' });
+          return res.status(401).json({ success: false, error: 'Invalid credentials' });
         }
         if (!user.isActive) {
-          return res
-            .status(403)
-            .json({ success: false, error: 'Account is disabled' });
+          return res.status(403).json({ success: false, error: 'Account is disabled' });
         }
         const token = generateToken();
         sessions.set(token, {
@@ -98,9 +85,7 @@ describe('VRM Multi-Tenant Application', () => {
           },
         });
       } catch (_error) {
-        res
-          .status(500)
-          .json({ success: false, error: 'Internal server error' });
+        res.status(500).json({ success: false, error: 'Internal server error' });
       }
     });
 
@@ -113,15 +98,11 @@ describe('VRM Multi-Tenant Application', () => {
     const requireAuthMw = (req, res, next) => {
       const token = extractTokenFromReq(req);
       if (!token) {
-        return res
-          .status(401)
-          .json({ success: false, error: 'Authorization token required' });
+        return res.status(401).json({ success: false, error: 'Authorization token required' });
       }
       const session = sessions.get(token);
       if (!session) {
-        return res
-          .status(401)
-          .json({ success: false, error: 'Invalid or expired token' });
+        return res.status(401).json({ success: false, error: 'Invalid or expired token' });
       }
       req.session = session;
       next();
@@ -187,12 +168,7 @@ describe('VRM Multi-Tenant Application', () => {
     beforeEach(async () => {
       org1 = await createOrganization('Downtown Auto', 'downtown-auto');
       org2 = await createOrganization('Elite Motors', 'elite-motors');
-      await createUser(
-        org1.id,
-        'downtown_user',
-        'pass123',
-        'user@downtown.com'
-      );
+      await createUser(org1.id, 'downtown_user', 'pass123', 'user@downtown.com');
       await createUser(org2.id, 'elite_user', 'pass456', 'user@elite.com');
       const login1 = await login('downtown_user', 'pass123');
       const login2 = await login('elite_user', 'pass456');

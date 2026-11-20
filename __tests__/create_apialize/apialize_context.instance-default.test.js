@@ -32,7 +32,7 @@ function buildModel(sequelize) {
           admin: { status_field: 'category' },
         },
       },
-    }
+    },
   );
 }
 
@@ -67,16 +67,14 @@ describe('apialize_context supplied as an instance-level default', () => {
       default: { apialize_context: 'admin' },
     });
 
-    const app = buildApp((app) => app.use('/items', apialize.list(Item)));
+    const app = buildApp(app => app.use('/items', apialize.list(Item)));
 
     const res = await request(app).get('/items');
 
     expect(res.status).toBe(200);
     expect(res.body.meta.paging.size).toBe(5);
     // The same block also turns ordering metadata on.
-    expect(res.body.meta.ordering).toEqual([
-      { order_by: 'id', direction: 'ASC' },
-    ]);
+    expect(res.body.meta.ordering).toEqual([{ order_by: 'id', direction: 'ASC' }]);
   });
 
   test('a per-operation instance block selects the context too', async () => {
@@ -84,7 +82,7 @@ describe('apialize_context supplied as an instance-level default', () => {
       list: { apialize_context: 'public' },
     });
 
-    const app = buildApp((app) => app.use('/items', apialize.list(Item)));
+    const app = buildApp(app => app.use('/items', apialize.list(Item)));
 
     const res = await request(app).get('/items');
 
@@ -96,8 +94,8 @@ describe('apialize_context supplied as an instance-level default', () => {
       default: { apialize_context: 'admin' },
     });
 
-    const app = buildApp((app) =>
-      app.use('/items', apialize.list(Item, { apialize_context: 'public' }))
+    const app = buildApp(app =>
+      app.use('/items', apialize.list(Item, { apialize_context: 'public' })),
     );
 
     const res = await request(app).get('/items');
@@ -110,7 +108,7 @@ describe('apialize_context supplied as an instance-level default', () => {
       default: { apialize_context: 'admin' },
     });
 
-    const app = buildApp((app) => app.use('/items', apialize.single(Item)));
+    const app = buildApp(app => app.use('/items', apialize.single(Item)));
 
     // The admin block scopes single to category 'A'.
     const inScope = await request(app).get('/items/1');
@@ -126,7 +124,7 @@ describe('apialize_context supplied as an instance-level default', () => {
       default: { apialize_context: 'admin' },
     });
 
-    const app = buildApp((app) => app.use('/items', apialize.single(Item)));
+    const app = buildApp(app => app.use('/items', apialize.single(Item)));
 
     const inScope = await request(app).head('/items/1');
     expect(inScope.status).toBe(200);
@@ -140,7 +138,7 @@ describe('apialize_context supplied as an instance-level default', () => {
       default: { apialize_context: 'admin' },
     });
 
-    const app = buildApp((app) =>
+    const app = buildApp(app =>
       app.use(
         '/items',
         apialize.action(Item, {
@@ -151,8 +149,8 @@ describe('apialize_context supplied as an instance-level default', () => {
           from: ['B'],
           to: 'A',
           handler: () => ({ success: true }),
-        })
-      )
+        }),
+      ),
     );
 
     // Item 2 is category 'B', so the transition guard admits it.
@@ -170,7 +168,7 @@ describe('apialize_context supplied as an instance-level default', () => {
   test('no context anywhere still falls back to the default block', async () => {
     const apialize = create_apialize({});
 
-    const app = buildApp((app) => app.use('/items', apialize.list(Item)));
+    const app = buildApp(app => app.use('/items', apialize.list(Item)));
 
     const res = await request(app).get('/items');
 

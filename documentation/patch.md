@@ -94,7 +94,7 @@ app.use(
   '/items',
   patch(Item, {
     allowed_fields: ['name', 'description', 'price'],
-  })
+  }),
 );
 
 // Allowed: PATCH /items/1 with { "name": "New Name" }
@@ -112,7 +112,7 @@ app.use(
   '/items',
   patch(Item, {
     blocked_fields: ['cost', 'internal_notes', 'created_by'],
-  })
+  }),
 );
 
 // Blocked: PATCH /items/1 with { "cost": 50 }
@@ -129,7 +129,7 @@ app.use(
   patch(Item, {
     allowed_fields: ['name', 'description', 'price', 'cost'],
     blocked_fields: ['cost'], // cost is blocked even though it's in allowed_fields
-  })
+  }),
 );
 ```
 
@@ -151,8 +151,8 @@ app.use(
     },
     {
       validate: false, // Skip Sequelize validation
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -169,7 +169,7 @@ app.use(
   '/items',
   patch(Item, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 // PATCH /items/uuid-123 looks up record where external_id = 'uuid-123'
@@ -189,7 +189,7 @@ app.use(
   '/items',
   patch(Item, {
     relation_id_mapping: [{ model: Category, id_field: 'external_id' }],
-  })
+  }),
 );
 
 // Request body can use external_id for category:
@@ -222,7 +222,7 @@ app.use(
   '/items',
   patch(Item, {
     middleware: [enforceOwnership],
-  })
+  }),
 );
 ```
 
@@ -241,7 +241,7 @@ app.use(
   '/items',
   patch(Item, {
     middleware: [setUpdatedBy],
-  })
+  }),
 );
 ```
 
@@ -257,12 +257,12 @@ app.use(
 app.use(
   '/items',
   patch(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('About to update record');
       console.log('Transaction:', context.transaction);
       return { startTime: Date.now() };
     },
-  })
+  }),
 );
 ```
 
@@ -276,12 +276,12 @@ app.use(
 app.use(
   '/items',
   patch(Item, {
-    post: async (context) => {
+    post: async context => {
       console.log('Pre hook result:', context.preResult);
       // Modify the response payload
       context.payload.updated = true;
     },
-  })
+  }),
 );
 ```
 
@@ -294,24 +294,24 @@ app.use(
   '/items',
   patch(Item, {
     pre: [
-      async (ctx) => {
+      async ctx => {
         console.log('pre 1');
         return { step: 1 };
       },
-      async (ctx) => {
+      async ctx => {
         console.log('pre 2');
         return { step: 2 };
       },
     ],
     post: [
-      async (ctx) => {
+      async ctx => {
         ctx.payload.hook1 = true;
       },
-      async (ctx) => {
+      async ctx => {
         ctx.payload.hook2 = true;
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -331,7 +331,7 @@ app.use(
       title: 'name',
       type: 'category',
     },
-  })
+  }),
 );
 
 // Client sends: { "title": "New Title" }
@@ -351,8 +351,8 @@ app.use(
     {
       returning: true, // Return updated attributes
       transaction: externalTransaction, // Use external transaction
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -450,7 +450,7 @@ app.use(
   patch(Item, {
     allowed_fields: ['name', 'description', 'price'],
     blocked_fields: ['cost', 'internal_notes'],
-  })
+  }),
 );
 ```
 
@@ -466,7 +466,7 @@ app.use(
   '/items',
   patch(Item, {
     middleware: [enforceOwnership],
-  })
+  }),
 );
 
 // If user 1 tries to patch item belonging to user 2: 404 Not Found
@@ -479,7 +479,7 @@ app.use(
   '/items',
   patch(Item, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 // PATCH /items/uuid-123
@@ -493,15 +493,15 @@ app.use(
 app.use(
   '/items',
   patch(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('Starting patch');
       return { startTime: Date.now() };
     },
-    post: async (context) => {
+    post: async context => {
       const duration = Date.now() - context.preResult.startTime;
       context.payload.duration = duration;
     },
-  })
+  }),
 );
 ```
 
@@ -520,7 +520,7 @@ app.use(
   '/items',
   patch(Item, {
     middleware: [lockDescription],
-  })
+  }),
 );
 ```
 
@@ -534,7 +534,7 @@ app.use(
       title: 'name',
       type: 'category',
     },
-  })
+  }),
 );
 
 // PATCH /items/1
@@ -617,13 +617,13 @@ All patch operations run within a transaction. If validation or hooks fail, the 
 app.use(
   '/items',
   patch(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // If this throws, the transaction is rolled back
       if (context.values.price < 0) {
         throw new Error('Price cannot be negative');
       }
     },
-  })
+  }),
 );
 ```
 

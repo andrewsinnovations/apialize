@@ -97,7 +97,7 @@ app.use(
   '/items',
   create(Item, {
     allowed_fields: ['name', 'description', 'price'],
-  })
+  }),
 );
 
 // Allowed: POST /items with { "name": "Product", "price": 99.99 }
@@ -115,7 +115,7 @@ app.use(
   '/items',
   create(Item, {
     blocked_fields: ['cost', 'internal_notes', 'created_by'],
-  })
+  }),
 );
 
 // Blocked: POST /items with { "name": "Product", "cost": 50 }
@@ -132,7 +132,7 @@ app.use(
   create(Item, {
     allowed_fields: ['name', 'description', 'price', 'cost'],
     blocked_fields: ['cost'], // cost is blocked even though it's in allowed_fields
-  })
+  }),
 );
 ```
 
@@ -149,7 +149,7 @@ app.use(
   '/items',
   create(Item, {
     validate: false, // Skip model validation
-  })
+  }),
 );
 ```
 
@@ -166,7 +166,7 @@ app.use(
   '/items',
   create(Item, {
     allow_bulk_create: true,
-  })
+  }),
 );
 
 // POST /items with array body:
@@ -186,7 +186,7 @@ app.use(
   '/items',
   create(Item, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 // Response: { "success": true, "id": "uuid-123" }
@@ -207,7 +207,7 @@ app.use(
     relation_id_mapping: {
       category: 'external_id',
     },
-  })
+  }),
 );
 
 // Request body can use external_id for category:
@@ -241,7 +241,7 @@ app.use(
   '/items',
   create(Item, {
     middleware: [setCreatedBy],
-  })
+  }),
 );
 ```
 
@@ -257,12 +257,12 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('About to create record');
       console.log('Transaction:', context.transaction);
       return { startTime: Date.now() };
     },
-  })
+  }),
 );
 ```
 
@@ -276,13 +276,13 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    post: async (context) => {
+    post: async context => {
       console.log('Created record:', context.created);
       console.log('Pre hook result:', context.preResult);
       // Modify the response payload
       context.payload.extra = 'custom data';
     },
-  })
+  }),
 );
 ```
 
@@ -295,24 +295,24 @@ app.use(
   '/items',
   create(Item, {
     pre: [
-      async (ctx) => {
+      async ctx => {
         console.log('pre 1');
         return { step: 1 };
       },
-      async (ctx) => {
+      async ctx => {
         console.log('pre 2');
         return { step: 2 };
       },
     ],
     post: [
-      async (ctx) => {
+      async ctx => {
         ctx.payload.hook1 = true;
       },
-      async (ctx) => {
+      async ctx => {
         ctx.payload.hook2 = true;
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -332,7 +332,7 @@ app.use(
       name: 'item_name',
       category: 'item_category',
     },
-  })
+  }),
 );
 
 // Client sends: { "name": "Product" }
@@ -353,8 +353,8 @@ app.use(
       fields: ['name', 'description', 'price'], // Only allow these fields to be set
       returning: true, // Return created attributes
       transaction: externalTransaction, // Use external transaction
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -438,7 +438,7 @@ app.use(
   '/items',
   create(Item, {
     allow_bulk_create: true,
-  })
+  }),
 );
 ```
 
@@ -508,7 +508,7 @@ app.use(
   create(Item, {
     allowed_fields: ['name', 'description', 'price'],
     blocked_fields: ['cost', 'internal_notes'],
-  })
+  }),
 );
 ```
 
@@ -529,7 +529,7 @@ app.use(
   create(Item, {
     middleware: [setOwner],
     blocked_fields: ['user_id', 'created_at'], // Prevent client from setting these
-  })
+  }),
 );
 ```
 
@@ -540,7 +540,7 @@ app.use(
   '/items',
   create(Item, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 // POST /items
@@ -554,16 +554,16 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('Creating record...');
       return { startTime: Date.now() };
     },
-    post: async (context) => {
+    post: async context => {
       const duration = Date.now() - context.preResult.startTime;
       console.log(`Record created in ${duration}ms`);
       context.payload.creationTime = duration;
     },
-  })
+  }),
 );
 ```
 
@@ -576,7 +576,7 @@ app.use(
     allow_bulk_create: true,
     allowed_fields: ['name', 'description', 'price'],
     validate: true,
-  })
+  }),
 );
 
 // POST /items
@@ -594,7 +594,7 @@ app.use(
       productName: 'name',
       productPrice: 'price',
     },
-  })
+  }),
 );
 
 // POST /items

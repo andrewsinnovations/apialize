@@ -86,11 +86,7 @@ function extractValidPageSize(query, effectivePageSize, maxPageSize) {
 function setupPagingParameters(query, modelCfg, listOptions) {
   const page = extractValidPage(query);
   const effectivePageSize = calculateEffectivePageSize(modelCfg, listOptions);
-  const pageSize = extractValidPageSize(
-    query,
-    effectivePageSize,
-    listOptions.maxPageSize
-  );
+  const pageSize = extractValidPageSize(query, effectivePageSize, listOptions.maxPageSize);
 
   return {
     page: page,
@@ -124,12 +120,7 @@ function extractRawOrderBy(query, modelCfg, allowOrdering) {
  * @param {string} defaultOrderDir - Fallback default direction
  * @returns {string} Normalized direction ('ASC' or 'DESC')
  */
-function extractGlobalDirection(
-  query,
-  modelCfg,
-  allowOrdering,
-  defaultOrderDir
-) {
+function extractGlobalDirection(query, modelCfg, allowOrdering, defaultOrderDir) {
   let direction = defaultOrderDir;
 
   if (modelCfg.orderdir) {
@@ -213,16 +204,12 @@ function buildOrderingArray(rawOrderBy, globalDir) {
  * @returns {Array} Array of ordering specifications
  */
 function setupOrderingParameters(query, modelCfg, listOptions) {
-  const rawOrderBy = extractRawOrderBy(
-    query,
-    modelCfg,
-    listOptions.allowOrdering
-  );
+  const rawOrderBy = extractRawOrderBy(query, modelCfg, listOptions.allowOrdering);
   const globalDir = extractGlobalDirection(
     query,
     modelCfg,
     listOptions.allowOrdering,
-    listOptions.defaultOrderDir
+    listOptions.defaultOrderDir,
   );
 
   const orderingArray = buildOrderingArray(rawOrderBy, globalDir);
@@ -368,10 +355,7 @@ function convertListQueryToSearchBody(query, modelCfg, listOptions) {
 
   searchBody.paging = setupPagingParameters(query, modelCfg, listOptions);
   searchBody.ordering = setupOrderingParameters(query, modelCfg, listOptions);
-  searchBody.filtering = setupFilteringParameters(
-    query,
-    listOptions.allowFiltering
-  );
+  searchBody.filtering = setupFilteringParameters(query, listOptions.allowFiltering);
 
   if (isCountOnly(query)) {
     searchBody.count_only = true;
@@ -430,8 +414,7 @@ function createSearchOptions(mergedOptions, idMapping) {
   searchOptions.metaShowOrdering = mergedOptions.metaShowOrdering;
   searchOptions.id_mapping = idMapping;
   searchOptions.relation_id_mapping = mergedOptions.relation_id_mapping;
-  searchOptions.disableSubqueryOnIncludeRequest =
-    mergedOptions.disableSubqueryOnIncludeRequest;
+  searchOptions.disableSubqueryOnIncludeRequest = mergedOptions.disableSubqueryOnIncludeRequest;
   searchOptions.flattening = mergedOptions.flattening;
   searchOptions.allowFilteringOn = mergedOptions.allowFilteringOn;
   searchOptions.blockFilteringOn = mergedOptions.blockFilteringOn;
@@ -486,12 +469,7 @@ function convertSearchFiltersToListFormat(searchBody) {
  * @param {boolean} metaShowFilters - Whether to show filters in metadata
  * @param {boolean} allowFiltering - Whether filtering is allowed
  */
-function addListMetaFilters(
-  payload,
-  searchBody,
-  metaShowFilters,
-  allowFiltering
-) {
+function addListMetaFilters(payload, searchBody, metaShowFilters, allowFiltering) {
   if (payload.meta && metaShowFilters && allowFiltering) {
     payload.meta.filtering = convertSearchFiltersToListFormat(searchBody);
   }
@@ -512,11 +490,7 @@ async function processListRequest(context, config, req, res) {
   const modelConfiguration = (context.model && context.model.apialize) || {};
 
   const mergedOptions = extractListOptions(config);
-  const searchBody = convertListQueryToSearchBody(
-    query,
-    modelConfiguration,
-    mergedOptions
-  );
+  const searchBody = convertListQueryToSearchBody(query, modelConfiguration, mergedOptions);
   const idMapping = extractIdMapping(mergedOptions);
   const searchOptions = createSearchOptions(mergedOptions, idMapping);
 
@@ -534,12 +508,7 @@ async function processListRequest(context, config, req, res) {
   req.body = originalBody;
 
   if (payload) {
-    addListMetaFilters(
-      payload,
-      searchBody,
-      config.metaShowFilters,
-      config.allowFiltering
-    );
+    addListMetaFilters(payload, searchBody, config.metaShowFilters, config.allowFiltering);
   }
 
   return payload;

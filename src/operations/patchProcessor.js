@@ -8,10 +8,7 @@ const {
   extractAffectedCount,
 } = require('../utils');
 const { validateData } = require('../validationMiddleware');
-const {
-  optionsWithTransaction,
-  notFoundWithRollback,
-} = require('../operationUtils');
+const { optionsWithTransaction, notFoundWithRollback } = require('../operationUtils');
 const { prepareWriteRequest } = require('./validateAndMapFields');
 
 /**
@@ -21,10 +18,7 @@ const { prepareWriteRequest } = require('./validateAndMapFields');
  * @returns {void}
  */
 function removeIdMappingFromProvided(provided, idMapping) {
-  const hasIdMappingProperty = Object.prototype.hasOwnProperty.call(
-    provided,
-    idMapping
-  );
+  const hasIdMappingProperty = Object.prototype.hasOwnProperty.call(provided, idMapping);
   if (hasIdMappingProperty) {
     delete provided[idMapping];
   }
@@ -98,19 +92,8 @@ function createFindOptions(modelOptions, idMapping, id, transaction) {
  * @param {Object} context - Request context with transaction and response
  * @returns {Promise<void>}
  */
-async function handleNoUpdatableKeys(
-  model,
-  modelOptions,
-  idMapping,
-  id,
-  context
-) {
-  const findOptions = createFindOptions(
-    modelOptions,
-    idMapping,
-    id,
-    context.transaction
-  );
+async function handleNoUpdatableKeys(model, modelOptions, idMapping, id, context) {
+  const findOptions = createFindOptions(modelOptions, idMapping, id, context.transaction);
 
   const exists = await model.findOne(findOptions);
   const recordNotFound = !exists;
@@ -137,7 +120,7 @@ function createUpdateOptions(
   idMapping,
   id,
   updatableKeys,
-  transaction
+  transaction,
 ) {
   const updateOptions = Object.assign({}, modelOptions);
   const where = buildWhereClause(ownershipWhere, idMapping, id);
@@ -167,7 +150,7 @@ async function handleUpdatableKeys(
   idMapping,
   id,
   updatableKeys,
-  context
+  context,
 ) {
   const updateOptions = createUpdateOptions(
     modelOptions,
@@ -175,7 +158,7 @@ async function handleUpdatableKeys(
     idMapping,
     id,
     updatableKeys,
-    context.transaction
+    context.transaction,
   );
 
   const updateResult = await model.update(provided, updateOptions);
@@ -225,23 +208,14 @@ async function processPatchRequest(context, config, req, _res) {
 
   const provided = getProvidedValues(req);
 
-  const isValid = await validatePatchData(
-    context.model,
-    provided,
-    config.validate,
-    context.res
-  );
+  const isValid = await validatePatchData(context.model, provided, config.validate, context.res);
   if (!isValid) {
     return;
   }
 
   removeIdMappingFromProvided(provided, config.id_mapping);
   const rawAttributes = extractRawAttributes(context.model);
-  const updatableKeys = getUpdatableKeys(
-    provided,
-    rawAttributes,
-    config.id_mapping
-  );
+  const updatableKeys = getUpdatableKeys(provided, rawAttributes, config.id_mapping);
 
   const ownershipWhere = getOwnershipWhere(req);
   const hasNoUpdatableKeys = updatableKeys.length === 0;
@@ -252,7 +226,7 @@ async function processPatchRequest(context, config, req, _res) {
       context.modelOptions,
       config.id_mapping,
       id,
-      context
+      context,
     );
   } else {
     const affected = await handleUpdatableKeys(
@@ -263,7 +237,7 @@ async function processPatchRequest(context, config, req, _res) {
       config.id_mapping,
       id,
       updatableKeys,
-      context
+      context,
     );
 
     const noRecordsAffected = !affected;

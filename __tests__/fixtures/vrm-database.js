@@ -89,7 +89,7 @@ async function createVrmDatabase(options = {}) {
       timestamps: true,
       underscored: true,
       paranoid: true,
-    }
+    },
   );
 
   // ==================== CUSTOMERS TABLE ====================
@@ -170,7 +170,7 @@ async function createVrmDatabase(options = {}) {
       timestamps: true,
       underscored: true,
       paranoid: true,
-    }
+    },
   );
 
   // ==================== USERS TABLE ====================
@@ -230,7 +230,7 @@ async function createVrmDatabase(options = {}) {
       timestamps: true,
       underscored: true,
       paranoid: true,
-    }
+    },
   );
 
   // ==================== VEHICLES TABLE ====================
@@ -285,13 +285,7 @@ async function createVrmDatabase(options = {}) {
         },
       },
       engineType: {
-        type: DataTypes.ENUM(
-          'gasoline',
-          'diesel',
-          'electric',
-          'hybrid',
-          'plugin-hybrid'
-        ),
+        type: DataTypes.ENUM('gasoline', 'diesel', 'electric', 'hybrid', 'plugin-hybrid'),
         allowNull: true,
         field: 'engine_type',
       },
@@ -330,7 +324,7 @@ async function createVrmDatabase(options = {}) {
       timestamps: true,
       underscored: true,
       paranoid: true,
-    }
+    },
   );
 
   // ==================== CUSTOMER-VEHICLE (Many-to-Many) ====================
@@ -361,12 +355,7 @@ async function createVrmDatabase(options = {}) {
         field: 'vehicle_id',
       },
       relationship: {
-        type: DataTypes.ENUM(
-          'owner',
-          'co-owner',
-          'authorized-driver',
-          'lessee'
-        ),
+        type: DataTypes.ENUM('owner', 'co-owner', 'authorized-driver', 'lessee'),
         defaultValue: 'owner',
       },
       startDate: {
@@ -400,7 +389,7 @@ async function createVrmDatabase(options = {}) {
           fields: ['customer_id', 'vehicle_id'],
         },
       ],
-    }
+    },
   );
 
   // ==================== SERVICE RECORDS TABLE ====================
@@ -438,13 +427,7 @@ async function createVrmDatabase(options = {}) {
         field: 'customer_id',
       },
       serviceType: {
-        type: DataTypes.ENUM(
-          'maintenance',
-          'repair',
-          'inspection',
-          'warranty',
-          'recall'
-        ),
+        type: DataTypes.ENUM('maintenance', 'repair', 'inspection', 'warranty', 'recall'),
         allowNull: false,
         field: 'service_type',
       },
@@ -488,12 +471,7 @@ async function createVrmDatabase(options = {}) {
         field: 'technician_name',
       },
       status: {
-        type: DataTypes.ENUM(
-          'scheduled',
-          'in-progress',
-          'completed',
-          'cancelled'
-        ),
+        type: DataTypes.ENUM('scheduled', 'in-progress', 'completed', 'cancelled'),
         defaultValue: 'scheduled',
       },
       warranty: {
@@ -510,7 +488,7 @@ async function createVrmDatabase(options = {}) {
       timestamps: true,
       underscored: true,
       paranoid: true,
-    }
+    },
   );
 
   // ==================== PARTS TABLE ====================
@@ -552,7 +530,7 @@ async function createVrmDatabase(options = {}) {
           'electrical',
           'body',
           'interior',
-          'other'
+          'other',
         ),
         allowNull: false,
       },
@@ -604,7 +582,7 @@ async function createVrmDatabase(options = {}) {
       timestamps: true,
       underscored: true,
       paranoid: true,
-    }
+    },
   );
 
   // ==================== SERVICE-PARTS (Many-to-Many) ====================
@@ -667,7 +645,7 @@ async function createVrmDatabase(options = {}) {
       timestamps: true,
       underscored: true,
       paranoid: true,
-    }
+    },
   );
 
   // ==================== DEFINE RELATIONSHIPS ====================

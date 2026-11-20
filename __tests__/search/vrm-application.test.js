@@ -35,15 +35,7 @@ describe('VRM Multi-Tenant Application', () => {
 
   function buildApplication(db) {
     const { models } = db;
-    const {
-      Organization,
-      User,
-      Customer,
-      Vehicle,
-      _CustomerVehicle,
-      ServiceRecord,
-      Part,
-    } = models;
+    const { Organization, User, Customer, Vehicle, _CustomerVehicle, ServiceRecord, Part } = models;
     const app = express();
     app.use(bodyParser.json());
 
@@ -61,19 +53,13 @@ describe('VRM Multi-Tenant Application', () => {
           include: [{ model: Organization, as: 'organization' }],
         });
         if (!user) {
-          return res
-            .status(401)
-            .json({ success: false, error: 'Invalid credentials' });
+          return res.status(401).json({ success: false, error: 'Invalid credentials' });
         }
         if (!verifyPassword(password, user.password)) {
-          return res
-            .status(401)
-            .json({ success: false, error: 'Invalid credentials' });
+          return res.status(401).json({ success: false, error: 'Invalid credentials' });
         }
         if (!user.isActive) {
-          return res
-            .status(403)
-            .json({ success: false, error: 'Account is disabled' });
+          return res.status(403).json({ success: false, error: 'Account is disabled' });
         }
         const token = generateToken();
         sessions.set(token, {
@@ -98,9 +84,7 @@ describe('VRM Multi-Tenant Application', () => {
           },
         });
       } catch (_error) {
-        res
-          .status(500)
-          .json({ success: false, error: 'Internal server error' });
+        res.status(500).json({ success: false, error: 'Internal server error' });
       }
     });
 
@@ -113,15 +97,11 @@ describe('VRM Multi-Tenant Application', () => {
     const requireAuthMw = (req, res, next) => {
       const token = extractTokenFromReq(req);
       if (!token) {
-        return res
-          .status(401)
-          .json({ success: false, error: 'Authorization token required' });
+        return res.status(401).json({ success: false, error: 'Authorization token required' });
       }
       const session = sessions.get(token);
       if (!session) {
-        return res
-          .status(401)
-          .json({ success: false, error: 'Invalid or expired token' });
+        return res.status(401).json({ success: false, error: 'Invalid or expired token' });
       }
       req.session = session;
       next();
@@ -155,7 +135,7 @@ describe('VRM Multi-Tenant Application', () => {
         where: { organizationId },
         attributes: ['id'],
       });
-      const customerIds = customers.map((c) => c.id);
+      const customerIds = customers.map(c => c.id);
       if (customerIds.length > 0) {
         req.apialize.apply_where({ customerId: customerIds });
       } else {
@@ -175,15 +155,15 @@ describe('VRM Multi-Tenant Application', () => {
     };
     app.use(
       '/api/service-records',
-      list(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      list(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      search(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      search(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      create(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      create(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
 
     const partsOptions = {
@@ -212,15 +192,11 @@ describe('VRM Multi-Tenant Application', () => {
   const requireAuth = (req, res, next) => {
     const token = extractToken(req);
     if (!token) {
-      return res
-        .status(401)
-        .json({ success: false, error: 'Authorization token required' });
+      return res.status(401).json({ success: false, error: 'Authorization token required' });
     }
     const session = sessions.get(token);
     if (!session) {
-      return res
-        .status(401)
-        .json({ success: false, error: 'Invalid or expired token' });
+      return res.status(401).json({ success: false, error: 'Invalid or expired token' });
     }
     req.session = session;
     next();
@@ -296,7 +272,7 @@ describe('VRM Multi-Tenant Application', () => {
         .send({ filtering: { category: 'brakes' } });
       expect(res.status).toBe(200);
       expect(res.body.meta.paging.count).toBe(2);
-      expect(res.body.data.every((p) => p.category === 'brakes')).toBe(true);
+      expect(res.body.data.every(p => p.category === 'brakes')).toBe(true);
     });
   });
 
@@ -429,7 +405,7 @@ describe('VRM Multi-Tenant Application', () => {
           search(db.models.Customer, {
             middleware: authAndScope,
             meta_show_ordering: true,
-          })
+          }),
         );
 
         const res = await request(testApp)
@@ -523,7 +499,7 @@ describe('VRM Multi-Tenant Application', () => {
           .send({ filtering: { totalCost: { gt: 100 } } });
         expect(res.status).toBe(200);
         expect(res.body.meta.paging.count).toBe(2);
-        expect(res.body.data.every((s) => s.totalCost > 100)).toBe(true);
+        expect(res.body.data.every(s => s.totalCost > 100)).toBe(true);
       });
 
       test('gte - greater than or equal operator', async () => {
@@ -533,7 +509,7 @@ describe('VRM Multi-Tenant Application', () => {
           .send({ filtering: { totalCost: { gte: 100 } } });
         expect(res.status).toBe(200);
         expect(res.body.meta.paging.count).toBe(3);
-        expect(res.body.data.every((s) => s.totalCost >= 100)).toBe(true);
+        expect(res.body.data.every(s => s.totalCost >= 100)).toBe(true);
       });
 
       test('lt - less than operator', async () => {
@@ -553,7 +529,7 @@ describe('VRM Multi-Tenant Application', () => {
           .send({ filtering: { totalCost: { lte: 100 } } });
         expect(res.status).toBe(200);
         expect(res.body.meta.paging.count).toBe(2);
-        expect(res.body.data.every((s) => s.totalCost <= 100)).toBe(true);
+        expect(res.body.data.every(s => s.totalCost <= 100)).toBe(true);
       });
 
       test('combined operators - cost range', async () => {
@@ -563,9 +539,7 @@ describe('VRM Multi-Tenant Application', () => {
           .send({ filtering: { totalCost: { gte: 100, lte: 300 } } });
         expect(res.status).toBe(200);
         expect(res.body.meta.paging.count).toBe(2);
-        expect(
-          res.body.data.every((s) => s.totalCost >= 100 && s.totalCost <= 300)
-        ).toBe(true);
+        expect(res.body.data.every(s => s.totalCost >= 100 && s.totalCost <= 300)).toBe(true);
       });
     });
   });

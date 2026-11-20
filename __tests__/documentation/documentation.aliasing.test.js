@@ -35,7 +35,7 @@ describe('Documentation Examples: aliasing.md', () => {
         person_email: { type: DataTypes.STRING(100), allowNull: true },
         active: { type: DataTypes.BOOLEAN, defaultValue: true },
       },
-      { tableName: 'doc_aliasing_persons', timestamps: false }
+      { tableName: 'doc_aliasing_persons', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -58,7 +58,7 @@ describe('Documentation Examples: aliasing.md', () => {
         user_last_name: { type: DataTypes.STRING(100), allowNull: false },
         user_email_address: { type: DataTypes.STRING(100), allowNull: true },
       },
-      { tableName: 'doc_aliasing_users', timestamps: false }
+      { tableName: 'doc_aliasing_users', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -79,7 +79,7 @@ describe('Documentation Examples: aliasing.md', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         person_name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'doc_aliasing_persons_flat', timestamps: false }
+      { tableName: 'doc_aliasing_persons_flat', timestamps: false },
     );
 
     const Address = sequelize.define(
@@ -89,7 +89,7 @@ describe('Documentation Examples: aliasing.md', () => {
         person_id: { type: DataTypes.INTEGER, allowNull: false },
         city: { type: DataTypes.STRING(100), allowNull: true },
       },
-      { tableName: 'doc_aliasing_addresses', timestamps: false }
+      { tableName: 'doc_aliasing_addresses', timestamps: false },
     );
 
     Person.hasOne(Address, { foreignKey: 'person_id', as: 'Address' });
@@ -335,7 +335,7 @@ describe('Documentation Examples: aliasing.md', () => {
             aliases,
             id_mapping: 'id',
             default_order_by: 'personId',
-          })
+          }),
         );
 
         const res = await request(app).get('/persons');
@@ -371,7 +371,7 @@ describe('Documentation Examples: aliasing.md', () => {
           list(Person, {
             aliases,
             allow_filtering_on: ['name', 'age'],
-          })
+          }),
         );
 
         // Filtering by allowed 'name' field works
@@ -399,7 +399,7 @@ describe('Documentation Examples: aliasing.md', () => {
           list(Person, {
             aliases,
             block_filtering_on: ['email'],
-          })
+          }),
         );
 
         // Filtering by blocked 'email' field returns 400
@@ -424,7 +424,7 @@ describe('Documentation Examples: aliasing.md', () => {
           list(Person, {
             aliases,
             allow_ordering_on: ['name', 'age'],
-          })
+          }),
         );
 
         // Ordering by allowed 'name' field works
@@ -450,7 +450,7 @@ describe('Documentation Examples: aliasing.md', () => {
           list(Person, {
             aliases,
             default_order_by: 'age',
-          })
+          }),
         );
 
         const res = await request(app).get('/persons');
@@ -480,7 +480,7 @@ describe('Documentation Examples: aliasing.md', () => {
           create(Person, {
             aliases,
             allowed_fields: ['name', 'age'],
-          })
+          }),
         );
 
         // Creating with allowed fields works
@@ -512,7 +512,7 @@ describe('Documentation Examples: aliasing.md', () => {
           create(Person, {
             aliases,
             blocked_fields: ['email'],
-          })
+          }),
         );
 
         // Creating with blocked 'email' field returns 400
@@ -547,7 +547,7 @@ describe('Documentation Examples: aliasing.md', () => {
           list(Person, {
             aliases,
             flattening,
-          })
+          }),
         );
 
         const res = await request(app).get('/persons');
@@ -579,7 +579,7 @@ describe('Documentation Examples: aliasing.md', () => {
         app.use('/persons', list(Person, { aliases }));
 
         const res = await request(app).get(
-          '/persons?name:icontains=John&age:gte=25&api:order_by=age'
+          '/persons?name:icontains=John&age:gte=25&api:order_by=age',
         );
 
         expect(res.status).toBe(200);
@@ -641,7 +641,7 @@ describe('Documentation Examples: aliasing.md', () => {
 
         expect(res.status).toBe(200);
         expect(res.body.data).toHaveLength(2);
-        expect(res.body.data.every((p) => p.age >= 30)).toBe(true);
+        expect(res.body.data.every(p => p.age >= 30)).toBe(true);
       });
     });
 
@@ -783,10 +783,7 @@ describe('Documentation Examples: aliasing.md', () => {
           age: 'person_age',
         };
 
-        app.use(
-          '/persons',
-          create(Person, { aliases, allow_bulk_create: true })
-        );
+        app.use('/persons', create(Person, { aliases, allow_bulk_create: true }));
 
         const res = await request(app)
           .post('/persons')

@@ -54,7 +54,7 @@ async function buildAppAndModel({
           defaultValue: DataTypes.NOW,
         },
       },
-      { tableName: 'doc_patch_items', timestamps: false }
+      { tableName: 'doc_patch_items', timestamps: false },
     );
 
   await sequelize.sync({ force: true });
@@ -67,7 +67,7 @@ async function buildAppAndModel({
     single(Item, {
       id_mapping: patchOptions.id_mapping || 'id',
       ...singleOptions,
-    })
+    }),
   );
   app.use('/items', patch(Item, patchOptions, modelOptions));
 
@@ -97,9 +97,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Test Item', price: 100.0 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ price: 150.0 });
+      const res = await request(app).patch(`/items/${item.id}`).send({ price: 150.0 });
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -116,9 +114,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Laptop', price: 999.99 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ price: 149.99 });
+      const res = await request(app).patch(`/items/${item.id}`).send({ price: 149.99 });
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('success', true);
@@ -138,9 +134,7 @@ describe('Documentation Examples: patch.md', () => {
         status: 'active',
       });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ price: 79.99 });
+      const res = await request(app).patch(`/items/${item.id}`).send({ price: 79.99 });
 
       expect(res.status).toBe(200);
 
@@ -186,16 +180,12 @@ describe('Documentation Examples: patch.md', () => {
       const item = await seedItem(Item, { name: 'Product', price: 100.0 });
 
       // Allowed: fields in whitelist
-      const allowed = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ name: 'New Name' });
+      const allowed = await request(app).patch(`/items/${item.id}`).send({ name: 'New Name' });
       expect(allowed.status).toBe(200);
       expect(allowed.body.success).toBe(true);
 
       // Blocked: field not in whitelist
-      const blocked = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ cost: 50.0 });
+      const blocked = await request(app).patch(`/items/${item.id}`).send({ cost: 50.0 });
       expect(blocked.status).toBe(400);
       expect(blocked.body.success).toBe(false);
       expect(blocked.body.error).toContain('cost');
@@ -214,17 +204,13 @@ describe('Documentation Examples: patch.md', () => {
       const item = await seedItem(Item, { name: 'Product', price: 100.0 });
 
       // Blocked: fields in blacklist
-      const blocked = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ cost: 50.0 });
+      const blocked = await request(app).patch(`/items/${item.id}`).send({ cost: 50.0 });
       expect(blocked.status).toBe(400);
       expect(blocked.body.success).toBe(false);
       expect(blocked.body.error).toContain('cost');
 
       // Allowed: fields not in blacklist
-      const allowed = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ name: 'New Name' });
+      const allowed = await request(app).patch(`/items/${item.id}`).send({ name: 'New Name' });
       expect(allowed.status).toBe(200);
     });
 
@@ -242,9 +228,7 @@ describe('Documentation Examples: patch.md', () => {
       const item = await seedItem(Item, { name: 'Product', price: 100.0 });
 
       // cost is blocked even though it's in allowed_fields
-      const blocked = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ cost: 50.0 });
+      const blocked = await request(app).patch(`/items/${item.id}`).send({ cost: 50.0 });
       expect(blocked.status).toBe(400);
       expect(blocked.body.success).toBe(false);
 
@@ -280,7 +264,7 @@ describe('Documentation Examples: patch.md', () => {
             validate: { min: 0 }, // Must be positive
           },
         },
-        { tableName: 'doc_patch_validated', timestamps: false }
+        { tableName: 'doc_patch_validated', timestamps: false },
       );
 
       await sequelizeInstance.sync({ force: true });
@@ -297,15 +281,10 @@ describe('Documentation Examples: patch.md', () => {
       app.use('/items', single(ValidatedItem));
       // Both options validate: false AND modelOptions validate: false needed
       // to fully skip validation at both apialize and Sequelize layers
-      app.use(
-        '/items',
-        patch(ValidatedItem, { validate: false }, { validate: false })
-      );
+      app.use('/items', patch(ValidatedItem, { validate: false }, { validate: false }));
 
       // With validation disabled at both layers, invalid values are accepted
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ name: 'AB' }); // Would fail validation (< 3 chars)
+      const res = await request(app).patch(`/items/${item.id}`).send({ name: 'AB' }); // Would fail validation (< 3 chars)
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -328,9 +307,7 @@ describe('Documentation Examples: patch.md', () => {
       });
 
       // PATCH using external_id
-      const res = await request(app)
-        .patch('/items/uuid-123')
-        .send({ name: 'Updated Name' });
+      const res = await request(app).patch('/items/uuid-123').send({ name: 'Updated Name' });
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -349,9 +326,7 @@ describe('Documentation Examples: patch.md', () => {
       sequelize = ctx.sequelize;
       const { app } = ctx;
 
-      const res = await request(app)
-        .patch('/items/non-existent-uuid')
-        .send({ name: 'New Name' });
+      const res = await request(app).patch('/items/non-existent-uuid').send({ name: 'New Name' });
 
       expect(res.status).toBe(404);
     });
@@ -382,15 +357,11 @@ describe('Documentation Examples: patch.md', () => {
       });
 
       // User 1's item can be updated
-      const allowed = await request(app)
-        .patch(`/items/${user1Item.id}`)
-        .send({ name: 'Updated' });
+      const allowed = await request(app).patch(`/items/${user1Item.id}`).send({ name: 'Updated' });
       expect(allowed.status).toBe(200);
 
       // User 2's item returns 404 (not visible to user 1)
-      const blocked = await request(app)
-        .patch(`/items/${user2Item.id}`)
-        .send({ name: 'Hacked' });
+      const blocked = await request(app).patch(`/items/${user2Item.id}`).send({ name: 'Hacked' });
       expect(blocked.status).toBe(404);
 
       // Verify user 2's item was not modified
@@ -454,9 +425,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', user_id: 1 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ name: 'Updated' });
+      const res = await request(app).patch(`/items/${item.id}`).send({ name: 'Updated' });
 
       expect(res.status).toBe(200);
 
@@ -474,7 +443,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const ctx = await buildAppAndModel({
         patchOptions: {
-          pre: async (context) => {
+          pre: async context => {
             preHookCalled = true;
             transactionExists = !!context.transaction;
             return { timestamp: 12345 };
@@ -486,9 +455,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ price: 150 });
+      const res = await request(app).patch(`/items/${item.id}`).send({ price: 150 });
 
       expect(res.status).toBe(200);
       expect(preHookCalled).toBe(true);
@@ -499,10 +466,10 @@ describe('Documentation Examples: patch.md', () => {
     test('post hook can access preResult and modify payload', async () => {
       const ctx = await buildAppAndModel({
         patchOptions: {
-          pre: async (_context) => {
+          pre: async _context => {
             return { startTime: 12345 };
           },
-          post: async (context) => {
+          post: async context => {
             expect(context.preResult).toEqual({ startTime: 12345 });
             context.payload.updated = true;
             context.payload.timestamp = context.preResult.startTime;
@@ -514,9 +481,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ price: 150 });
+      const res = await request(app).patch(`/items/${item.id}`).send({ price: 150 });
 
       expect(res.status).toBe(200);
       expect(res.body.updated).toBe(true);
@@ -540,11 +505,11 @@ describe('Documentation Examples: patch.md', () => {
             },
           ],
           post: [
-            async (ctx) => {
+            async ctx => {
               executionOrder.push('post1');
               ctx.payload.hook1 = true;
             },
-            async (ctx) => {
+            async ctx => {
               executionOrder.push('post2');
               ctx.payload.hook2 = true;
             },
@@ -556,9 +521,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ price: 150 });
+      const res = await request(app).patch(`/items/${item.id}`).send({ price: 150 });
 
       expect(res.status).toBe(200);
       expect(executionOrder).toEqual(['pre1', 'pre2', 'post1', 'post2']);
@@ -660,9 +623,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ price: 150 });
+      const res = await request(app).patch(`/items/${item.id}`).send({ price: 150 });
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
@@ -685,9 +646,7 @@ describe('Documentation Examples: patch.md', () => {
         price: 100,
       });
 
-      const res = await request(app)
-        .patch('/items/uuid-abc-123')
-        .send({ price: 150 });
+      const res = await request(app).patch('/items/uuid-abc-123').send({ price: 150 });
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
@@ -704,9 +663,7 @@ describe('Documentation Examples: patch.md', () => {
       sequelize = ctx.sequelize;
       const { app } = ctx;
 
-      const res = await request(app)
-        .patch('/items/9999')
-        .send({ name: 'New Name' });
+      const res = await request(app).patch('/items/9999').send({ name: 'New Name' });
 
       expect(res.status).toBe(404);
     });
@@ -721,9 +678,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ cost: 50 });
+      const res = await request(app).patch(`/items/${item.id}`).send({ cost: 50 });
 
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
@@ -751,7 +706,7 @@ describe('Documentation Examples: patch.md', () => {
             validate: { min: 0 },
           },
         },
-        { tableName: 'doc_patch_validation', timestamps: false }
+        { tableName: 'doc_patch_validation', timestamps: false },
       );
 
       await sequelizeInstance.sync({ force: true });
@@ -767,9 +722,7 @@ describe('Documentation Examples: patch.md', () => {
       app.use('/items', single(ValidatedItem));
       app.use('/items', patch(ValidatedItem, { validate: true }));
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ name: 'AB' }); // Too short
+      const res = await request(app).patch(`/items/${item.id}`).send({ name: 'AB' }); // Too short
 
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
@@ -785,9 +738,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ id: 999, name: 'Updated' });
+      const res = await request(app).patch(`/items/${item.id}`).send({ id: 999, name: 'Updated' });
 
       expect(res.status).toBe(200);
 
@@ -836,18 +787,14 @@ describe('Documentation Examples: patch.md', () => {
       const item = await seedItem(Item, { name: 'Product', user_id: 1 });
 
       // Matching filter: update succeeds
-      const ok = await request(app)
-        .patch(`/items/${item.id}?user_id=1`)
-        .send({ name: 'Updated' });
+      const ok = await request(app).patch(`/items/${item.id}?user_id=1`).send({ name: 'Updated' });
       expect(ok.status).toBe(200);
 
       const updated = await Item.findByPk(item.id);
       expect(updated.name).toBe('Updated');
 
       // Non-matching filter: returns 404
-      const miss = await request(app)
-        .patch(`/items/${item.id}?user_id=2`)
-        .send({ name: 'Hacked' });
+      const miss = await request(app).patch(`/items/${item.id}?user_id=2`).send({ name: 'Hacked' });
       expect(miss.status).toBe(404);
 
       // Verify item was not modified
@@ -862,7 +809,7 @@ describe('Documentation Examples: patch.md', () => {
     test('pre hook error causes transaction rollback', async () => {
       const ctx = await buildAppAndModel({
         patchOptions: {
-          pre: async (context) => {
+          pre: async context => {
             // If this throws, the transaction is rolled back
             if (context.values.price < 0) {
               throw new Error('Price cannot be negative');
@@ -876,9 +823,7 @@ describe('Documentation Examples: patch.md', () => {
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
       // Attempting to set negative price should fail
-      const res = await request(app)
-        .patch(`/items/${item.id}`)
-        .send({ price: -50 });
+      const res = await request(app).patch(`/items/${item.id}`).send({ price: -50 });
 
       expect(res.status).toBe(500);
 
@@ -904,7 +849,7 @@ describe('Documentation Examples: patch.md', () => {
           name: { type: DataTypes.STRING },
           external_id: { type: DataTypes.STRING, unique: true },
         },
-        { tableName: 'doc_patch_categories', timestamps: false }
+        { tableName: 'doc_patch_categories', timestamps: false },
       );
 
       const Product = sequelizeInstance.define(
@@ -919,7 +864,7 @@ describe('Documentation Examples: patch.md', () => {
           price: { type: DataTypes.DECIMAL(10, 2) },
           category_id: { type: DataTypes.INTEGER },
         },
-        { tableName: 'doc_patch_products', timestamps: false }
+        { tableName: 'doc_patch_products', timestamps: false },
       );
 
       Product.belongsTo(Category, { foreignKey: 'category_id' });
@@ -949,7 +894,7 @@ describe('Documentation Examples: patch.md', () => {
         '/products',
         patch(Product, {
           relation_id_mapping: [{ model: Category, id_field: 'external_id' }],
-        })
+        }),
       );
 
       // Update category using external ID

@@ -1,7 +1,4 @@
-const {
-  createOperationHandler,
-  OPERATION_TYPES,
-} = require('./operationHandler');
+const { createOperationHandler, OPERATION_TYPES } = require('./operationHandler');
 
 function disableQueryFilters(req, res, next) {
   req._apializeDisableQueryFilters = true;
@@ -23,18 +20,16 @@ function search(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     OPERATION_TYPES.SEARCH,
     options,
     modelOptions,
-    instanceConfig
+    instanceConfig,
   );
 
   const mountPath = options.path || '/search';
   router.post(mountPath, disableQueryFilters, ...handlers);
 
   if (router.apialize && router.apialize._descriptor) {
-    router.apialize._descriptor.config = Object.assign(
-      {},
-      router.apialize._descriptor.config,
-      { path: mountPath }
-    );
+    router.apialize._descriptor.config = Object.assign({}, router.apialize._descriptor.config, {
+      path: mountPath,
+    });
   }
   return router;
 }

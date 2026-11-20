@@ -3,16 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  single,
-  create,
-  list,
-  _update,
-  _patch,
-  _destroy,
-  _search,
-  crud,
-} = require('../../src');
+const { single, create, list, _update, _patch, _destroy, _search, crud } = require('../../src');
 
 describe('Documentation - Model Configuration Examples', () => {
   let sequelize;
@@ -45,7 +36,7 @@ describe('Documentation - Model Configuration Examples', () => {
           apialize: {
             // Configuration goes here
           },
-        }
+        },
       );
 
       await Product.sync({ force: true });
@@ -95,7 +86,7 @@ describe('Documentation - Model Configuration Examples', () => {
               },
             },
           },
-        }
+        },
       );
 
       await Product.sync({ force: true });
@@ -146,15 +137,15 @@ describe('Documentation - Model Configuration Examples', () => {
           apialize: {
             default: {
               id_mapping: 'sku',
-              pre: async (_context) => {
+              pre: async _context => {
                 hooksRan.push('pre');
               },
-              post: async (_context) => {
+              post: async _context => {
                 hooksRan.push('post');
               },
             },
           },
-        }
+        },
       );
 
       await Product.sync({ force: true });
@@ -230,7 +221,7 @@ describe('Documentation - Model Configuration Examples', () => {
               },
             },
           },
-        }
+        },
       );
 
       await Product.sync({ force: true });
@@ -302,7 +293,7 @@ describe('Documentation - Model Configuration Examples', () => {
               },
             },
           },
-        }
+        },
       );
 
       await Product.sync({ force: true });
@@ -321,19 +312,10 @@ describe('Documentation - Model Configuration Examples', () => {
 
       // Mount different contexts on different routes
       app.use('/api/products', list(Product));
-      app.use(
-        '/api/admin/products',
-        list(Product, { apialize_context: 'admin' })
-      );
-      app.use(
-        '/api/public/products',
-        list(Product, { apialize_context: 'public' })
-      );
+      app.use('/api/admin/products', list(Product, { apialize_context: 'admin' }));
+      app.use('/api/public/products', list(Product, { apialize_context: 'public' }));
       app.use('/api/products', single(Product));
-      app.use(
-        '/internal/products',
-        single(Product, { apialize_context: 'internal' })
-      );
+      app.use('/internal/products', single(Product, { apialize_context: 'internal' }));
 
       // Test default context (20 per page)
       const defaultRes = await request(app).get('/api/products');
@@ -380,7 +362,7 @@ describe('Documentation - Model Configuration Examples', () => {
         {
           tableName: 'products_scopes',
           timestamps: false,
-        }
+        },
       );
 
       // Define scopes on the model
@@ -455,19 +437,10 @@ describe('Documentation - Model Configuration Examples', () => {
 
       // Different endpoints with different scopes
       app.use('/products', list(Product));
-      app.use(
-        '/products/active',
-        list(Product, { apialize_context: 'active' })
-      );
-      app.use(
-        '/products/featured',
-        list(Product, { apialize_context: 'featured' })
-      );
+      app.use('/products/active', list(Product, { apialize_context: 'active' }));
+      app.use('/products/featured', list(Product, { apialize_context: 'featured' }));
       app.use('/products', single(Product));
-      app.use(
-        '/products/active',
-        single(Product, { apialize_context: 'activeOnly' })
-      );
+      app.use('/products/active', single(Product, { apialize_context: 'activeOnly' }));
 
       // Test all products (no scope)
       const allRes = await request(app).get('/products');
@@ -478,9 +451,7 @@ describe('Documentation - Model Configuration Examples', () => {
       const activeRes = await request(app).get('/products/active');
       expect(activeRes.status).toBe(200);
       expect(activeRes.body.data.length).toBe(2);
-      expect(activeRes.body.data.every((p) => p.status === 'active')).toBe(
-        true
-      );
+      expect(activeRes.body.data.every(p => p.status === 'active')).toBe(true);
 
       // Test featured and active products
       const featuredRes = await request(app).get('/products/featured');
@@ -507,7 +478,7 @@ describe('Documentation - Model Configuration Examples', () => {
         {
           tableName: 'products_global_model_options',
           timestamps: false,
-        }
+        },
       );
 
       Product.addScope('defaultScope', {
@@ -571,7 +542,7 @@ describe('Documentation - Model Configuration Examples', () => {
           apialize: {
             default: {
               id_mapping: 'order_number',
-              pre: async (context) => {
+              pre: async context => {
                 // Add tenant filtering to all operations
                 const tenantId = context.req.user.tenant_id;
                 context.apply_where({ tenant_id: tenantId });
@@ -593,7 +564,7 @@ describe('Documentation - Model Configuration Examples', () => {
             create: {
               default: {
                 allowed_fields: ['order_number', 'total'],
-                pre: async (context) => {
+                pre: async context => {
                   context.set_multiple_values({
                     tenant_id: context.req.user.tenant_id,
                     status: 'pending',
@@ -602,7 +573,7 @@ describe('Documentation - Model Configuration Examples', () => {
               },
             },
           },
-        }
+        },
       );
 
       await Order.sync({ force: true });
@@ -643,7 +614,7 @@ describe('Documentation - Model Configuration Examples', () => {
       const listRes = await request(app).get('/orders');
       expect(listRes.status).toBe(200);
       expect(listRes.body.data.length).toBe(2);
-      expect(listRes.body.data.every((o) => o.tenant_id === 1)).toBe(true);
+      expect(listRes.body.data.every(o => o.tenant_id === 1)).toBe(true);
 
       // Create should auto-set tenant_id and status
       const createRes = await request(app)
@@ -653,7 +624,7 @@ describe('Documentation - Model Configuration Examples', () => {
 
       // Verify the created order has correct tenant_id and status
       const verifyRes = await request(app).get('/orders');
-      const createdOrder = verifyRes.body.data.find((o) => o.id === 'ORD-004');
+      const createdOrder = verifyRes.body.data.find(o => o.id === 'ORD-004');
       expect(createdOrder.tenant_id).toBe(1);
       expect(createdOrder.status).toBe('pending');
     });
@@ -679,7 +650,7 @@ describe('Documentation - Model Configuration Examples', () => {
         {
           tableName: 'articles_public_admin',
           timestamps: false,
-        }
+        },
       );
 
       Article.addScope('published', {
@@ -720,12 +691,12 @@ describe('Documentation - Model Configuration Examples', () => {
         create: {
           admin: {
             allowed_fields: ['title', 'slug', 'content', 'status'],
-            post: async (context) => {
+            post: async context => {
               // Auto-publish if status is 'published'
               if (context.payload.status === 'published') {
                 await context.model.update(
                   { published_at: new Date() },
-                  { where: { id: context.payload.id } }
+                  { where: { id: context.payload.id } },
                 );
               }
             },
@@ -756,14 +727,8 @@ describe('Documentation - Model Configuration Examples', () => {
 
       // Admin API
       app.use('/admin/articles', list(Article, { apialize_context: 'admin' }));
-      app.use(
-        '/admin/articles',
-        single(Article, { apialize_context: 'admin' })
-      );
-      app.use(
-        '/admin/articles',
-        create(Article, { apialize_context: 'admin' })
-      );
+      app.use('/admin/articles', single(Article, { apialize_context: 'admin' }));
+      app.use('/admin/articles', create(Article, { apialize_context: 'admin' }));
 
       // Public list should only show published
       const publicListRes = await request(app).get('/api/articles');
@@ -777,20 +742,14 @@ describe('Documentation - Model Configuration Examples', () => {
       expect(adminListRes.body.data.length).toBe(2);
 
       // Public single should only show published
-      const publicSingleRes = await request(app).get(
-        '/api/articles/published-article'
-      );
+      const publicSingleRes = await request(app).get('/api/articles/published-article');
       expect(publicSingleRes.status).toBe(200);
 
-      const publicDraftRes = await request(app).get(
-        '/api/articles/draft-article'
-      );
+      const publicDraftRes = await request(app).get('/api/articles/draft-article');
       expect(publicDraftRes.status).toBe(404);
 
       // Admin single should show all
-      const adminDraftRes = await request(app).get(
-        '/admin/articles/draft-article'
-      );
+      const adminDraftRes = await request(app).get('/admin/articles/draft-article');
       expect(adminDraftRes.status).toBe(200);
     });
   });
@@ -833,7 +792,7 @@ describe('Documentation - Model Configuration Examples', () => {
               },
             },
           },
-        }
+        },
       );
 
       await User.sync({ force: true });
@@ -898,7 +857,7 @@ describe('Documentation - Model Configuration Examples', () => {
               },
             },
           },
-        }
+        },
       );
 
       await Product.sync({ force: true });
@@ -920,7 +879,7 @@ describe('Documentation - Model Configuration Examples', () => {
         '/products/large',
         list(Product, {
           default_page_size: 200, // Overrides model config
-        })
+        }),
       );
 
       // Use model defaults

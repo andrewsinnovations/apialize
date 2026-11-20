@@ -30,12 +30,12 @@ All helpers use snake_case naming and are available on the `context` object:
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Helpers available directly on context
       context.apply_where({ tenant_id: 1 });
       context.apply_scope('activeOnly');
     },
-  })
+  }),
 );
 ```
 
@@ -61,7 +61,7 @@ Adds WHERE conditions to the query. Multiple calls merge conditions; duplicate k
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Simple equality
       context.apply_where({ status: 'active' });
 
@@ -72,14 +72,14 @@ app.use(
       const { Op } = require('sequelize');
       context.apply_where({ price: { [Op.gte]: 100 } });
     },
-  })
+  }),
 );
 ```
 
 **Merging Behavior:**
 
 ```javascript
-pre: async (context) => {
+pre: async context => {
   context.apply_where({ tenant_id: 1 });
   context.apply_where({ status: 'active' });
   // Result: WHERE tenant_id = 1 AND status = 'active'
@@ -109,7 +109,7 @@ Applies multiple WHERE conditions from an array in a single call.
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       const { Op } = require('sequelize');
 
       context.apply_multiple_where([
@@ -119,7 +119,7 @@ app.use(
       ]);
       // Result: WHERE tenant_id = 1 AND status = 'active' AND price >= 50
     },
-  })
+  }),
 );
 ```
 
@@ -143,7 +143,7 @@ Adds WHERE conditions only if they don't already exist. Useful for setting defau
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // This will be applied
       context.apply_where({ tenant_id: 1 });
 
@@ -155,7 +155,7 @@ app.use(
 
       // Result: WHERE tenant_id = 1 AND status = 'active'
     },
-  })
+  }),
 );
 ```
 
@@ -172,11 +172,11 @@ app.use(
   '/items',
   list(Item, {
     middleware: [defaultStatusMiddleware],
-    pre: async (context) => {
+    pre: async context => {
       // Can override the default if needed
       context.apply_where({ status: 'pending' });
     },
-  })
+  }),
 );
 ```
 
@@ -200,7 +200,7 @@ Removes one or more conditions from the WHERE clause.
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       context.apply_where({
         tenant_id: 1,
         status: 'active',
@@ -215,7 +215,7 @@ app.use(
       context.remove_where(['tenant_id', 'status']);
       // Result: WHERE (empty)
     },
-  })
+  }),
 );
 ```
 
@@ -239,7 +239,7 @@ Completely replaces the WHERE clause with new conditions.
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       context.apply_where({ tenant_id: 1, status: 'active' });
 
       // Completely replace the WHERE clause
@@ -250,7 +250,7 @@ app.use(
       context.replace_where({});
       // Result: no WHERE clause
     },
-  })
+  }),
 );
 ```
 
@@ -274,7 +274,7 @@ Appends an include (or array of includes) to the query, merging with any include
 app.use(
   '/songs',
   list(Song, {
-    pre: async (context) => {
+    pre: async context => {
       // Append a single include
       context.apply_include({ model: Artist, as: 'artist' });
 
@@ -287,7 +287,7 @@ app.use(
         { model: Album, as: 'album' },
       ]);
     },
-  })
+  }),
 );
 ```
 
@@ -311,7 +311,7 @@ Applies arbitrary Sequelize query options in a single call. `where` and `include
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Instead of:
       //   context.apialize.options.where.tenant_id = 1;
       //   context.apialize.options.include = [...];
@@ -322,7 +322,7 @@ app.use(
         attributes: ['id', 'name', 'tenant_id'], // overwrites
       });
     },
-  })
+  }),
 );
 ```
 
@@ -357,7 +357,7 @@ Applies a single Sequelize scope to the query.
 
 ```javascript
 // Define scopes on your model
-Item.addScope('byTenant', (tenantId) => ({
+Item.addScope('byTenant', tenantId => ({
   where: { tenant_id: tenantId },
 }));
 
@@ -373,14 +373,14 @@ Item.addScope('expensive', {
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Simple scope (no arguments)
       context.apply_scope('activeOnly');
 
       // Parameterized scope
       context.apply_scope('byTenant', context.req.user.tenantId);
     },
-  })
+  }),
 );
 ```
 
@@ -407,7 +407,7 @@ Applies multiple scopes at once.
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       context.apply_scopes([
         // String scope
         'activeOnly',
@@ -419,7 +419,7 @@ app.use(
         'expensive',
       ]);
     },
-  })
+  }),
 );
 ```
 
@@ -448,13 +448,13 @@ Sets a single value in the request body.
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Auto-populate fields
       context.set_value('created_by', context.req.user.id);
       context.set_value('status', 'pending');
       context.set_value('tenant_id', context.req.user.tenantId);
     },
-  })
+  }),
 );
 ```
 
@@ -464,12 +464,12 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Force specific values regardless of what user sent
       context.set_value('status', 'pending'); // Always starts as pending
       context.set_value('approved', false); // Cannot create as approved
     },
-  })
+  }),
 );
 ```
 
@@ -495,7 +495,7 @@ Sets multiple values at once using either an object or array of key-value pairs.
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       context.set_multiple_values({
         tenant_id: context.req.user.tenantId,
         created_by: context.req.user.id,
@@ -503,7 +503,7 @@ app.use(
         priority: 1,
       });
     },
-  })
+  }),
 );
 ```
 
@@ -513,7 +513,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       const defaults = [
         ['tenant_id', context.req.user.tenantId],
         ['created_by', context.req.user.id],
@@ -521,7 +521,7 @@ app.use(
       ];
       context.set_multiple_values(defaults);
     },
-  })
+  }),
 );
 ```
 
@@ -545,14 +545,14 @@ Removes one or more values from the request body.
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Remove sensitive fields that shouldn't be set by users
       context.remove_value('admin_only_field');
 
       // Remove multiple fields
       context.remove_value(['internal_id', 'system_status', 'created_at']);
     },
-  })
+  }),
 );
 ```
 
@@ -562,11 +562,11 @@ app.use(
 app.use(
   '/users',
   create(User, {
-    pre: async (context) => {
+    pre: async context => {
       // Prevent users from setting privileged fields
       context.remove_value(['role', 'permissions', 'is_admin']);
     },
-  })
+  }),
 );
 ```
 
@@ -590,7 +590,7 @@ Completely replaces the request body with new values.
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Ignore user input entirely and construct body from scratch
       context.replace_body({
         name: context.req.body.name, // Only keep name from user
@@ -599,7 +599,7 @@ app.use(
         status: 'pending',
       });
     },
-  })
+  }),
 );
 ```
 
@@ -609,7 +609,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       const userInput = context.req.body;
 
       // Only allow specific fields
@@ -622,7 +622,7 @@ app.use(
       // Then add system fields
       context.set_value('tenant_id', context.req.user.tenantId);
     },
-  })
+  }),
 );
 ```
 
@@ -649,7 +649,7 @@ Cancels the current operation and returns a custom response. This stops all furt
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Validate input
       if (context.req.body.price < 0) {
         context.cancel_operation(400, {
@@ -671,7 +671,7 @@ app.use(
         return;
       }
     },
-  })
+  }),
 );
 ```
 
@@ -681,7 +681,7 @@ app.use(
 app.use(
   '/orders',
   create(Order, {
-    post: async (context) => {
+    post: async context => {
       // Even in post hooks, cancel_operation rolls back the transaction
       try {
         await processPayment(context.created);
@@ -694,7 +694,7 @@ app.use(
         return; // Order will be rolled back
       }
     },
-  })
+  }),
 );
 ```
 
@@ -714,14 +714,14 @@ Provides access to all Sequelize models registered with the sequelize instance.
 app.use(
   '/users',
   create(User, {
-    post: async (context) => {
+    post: async context => {
       // Access other models via context.models
       await context.models.UserProfile.create(
         {
           user_id: context.created.id,
           theme: 'default',
         },
-        { transaction: context.transaction }
+        { transaction: context.transaction },
       );
 
       await context.models.AuditLog.create(
@@ -729,10 +729,10 @@ app.use(
           action: 'user_created',
           record_id: context.created.id,
         },
-        { transaction: context.transaction }
+        { transaction: context.transaction },
       );
     },
-  })
+  }),
 );
 ```
 
@@ -768,11 +768,11 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Enforce tenant isolation
       context.apply_where({ tenant_id: context.req.user.tenantId });
     },
-  })
+  }),
 );
 ```
 
@@ -782,25 +782,25 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       context.set_multiple_values({
         created_by: context.req.user.id,
         created_at: new Date(),
       });
     },
-  })
+  }),
 );
 
 app.use(
   '/items',
   patch(Item, {
-    pre: async (context) => {
+    pre: async context => {
       context.set_multiple_values({
         updated_by: context.req.user.id,
         updated_at: new Date(),
       });
     },
-  })
+  }),
 );
 ```
 
@@ -810,11 +810,11 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Default to showing only non-deleted items
       context.apply_where_if_not_exists({ deleted_at: null });
     },
-  })
+  }),
 );
 ```
 
@@ -824,14 +824,14 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Remove fields users shouldn't set
       context.remove_value(['id', 'created_at', 'internal_status']);
 
       // Force certain values
       context.set_value('status', 'pending');
     },
-  })
+  }),
 );
 ```
 
@@ -841,7 +841,7 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       if (context.req.user.role === 'admin') {
         // Admins see everything
         return;
@@ -850,7 +850,7 @@ app.use(
       // Regular users only see their own items
       context.apply_where({ owner_id: context.req.user.id });
     },
-  })
+  }),
 );
 ```
 

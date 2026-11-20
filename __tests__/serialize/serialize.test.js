@@ -22,7 +22,7 @@ function buildModel() {
       id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'items', timestamps: false }
+    { tableName: 'items', timestamps: false },
   );
   return { sequelize, Item };
 }
@@ -76,7 +76,7 @@ describe('serialize option', () => {
             items: context.payload.data,
             count: context.payload.data.length,
           }),
-        })
+        }),
       );
 
       const res = await request(app).get('/items');
@@ -104,7 +104,7 @@ describe('serialize option', () => {
             received = { method: req.method, payload: context.payload };
             return { item: context.payload.record };
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/items/1');
@@ -121,7 +121,7 @@ describe('serialize option', () => {
         '/items',
         create(Item, {
           serialize: (req, context) => ({ created: context.payload }),
-        })
+        }),
       );
 
       const res = await request(app).post('/items').send({ name: 'New' });
@@ -138,7 +138,7 @@ describe('serialize option', () => {
         '/items',
         search(Item, {
           serialize: (req, context) => ({ rows: context.payload.data }),
-        })
+        }),
       );
 
       const res = await request(app).post('/items/search').send({});
@@ -157,7 +157,7 @@ describe('serialize option', () => {
             await Promise.resolve();
             return { async: true, n: context.payload.data.length };
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/items');
@@ -171,11 +171,11 @@ describe('serialize option', () => {
       app.use(
         '/items',
         single(Item, {
-          post: (context) => {
+          post: context => {
             context.payload.record.injected = 'by-post';
           },
           serialize: (req, context) => ({ record: context.payload.record }),
-        })
+        }),
       );
 
       const res = await request(app).get('/items/1');
@@ -183,9 +183,7 @@ describe('serialize option', () => {
     });
 
     test('throws when serialize is not a function', () => {
-      expect(() => list(Item, { serialize: 'nope' })).toThrow(
-        /serialize must be a function/
-      );
+      expect(() => list(Item, { serialize: 'nope' })).toThrow(/serialize must be a function/);
     });
   });
 
@@ -198,7 +196,7 @@ describe('serialize option', () => {
         '/items',
         update(Item, {
           serialize: (req, context) => ({ updated: context.payload }),
-        })
+        }),
       );
 
       const res = await request(app).put('/items/1').send({ name: 'Renamed' });
@@ -214,7 +212,7 @@ describe('serialize option', () => {
         '/items',
         patch(Item, {
           serialize: (req, context) => ({ patched: context.payload }),
-        })
+        }),
       );
 
       const res = await request(app).patch('/items/1').send({ name: 'P' });
@@ -230,7 +228,7 @@ describe('serialize option', () => {
         '/items',
         destroy(Item, {
           serialize: (req, context) => ({ removed: context.payload }),
-        })
+        }),
       );
 
       const res = await request(app).delete('/items/1');
@@ -241,7 +239,7 @@ describe('serialize option', () => {
 
   describe('serialize_record (per-record serializer)', () => {
     // A reusable record serializer — the kind that would be `serializeCycle`.
-    const chip = (record) => ({ id: record.id, label: record.name });
+    const chip = record => ({ id: record.id, label: record.name });
 
     test('list: applied per-row, envelope shape preserved', async () => {
       await seed(3);
@@ -313,7 +311,7 @@ describe('serialize option', () => {
             op: context.operationType,
             method: context.req.method,
           }),
-        })
+        }),
       );
 
       const res = await request(app).get('/items');
@@ -327,11 +325,11 @@ describe('serialize option', () => {
       app.use(
         '/items',
         list(Item, {
-          serialize_record: async (record) => {
+          serialize_record: async record => {
             await Promise.resolve();
             return { id: record.id };
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/items');
@@ -350,7 +348,7 @@ describe('serialize option', () => {
             results: context.payload.data,
             total: context.payload.data.length,
           }),
-        })
+        }),
       );
 
       const res = await request(app).get('/items');
@@ -365,7 +363,7 @@ describe('serialize option', () => {
 
     test('throws when serialize_record is not a function', () => {
       expect(() => list(Item, { serialize_record: 'nope' })).toThrow(
-        /serialize_record must be a function/
+        /serialize_record must be a function/,
       );
     });
 
@@ -443,10 +441,7 @@ describe('serialize option', () => {
 
       const app = express();
       app.use(express.json());
-      app.use(
-        '/items',
-        apialize.list(Item, { serialize: () => ({ from: 'call-site' }) })
-      );
+      app.use('/items', apialize.list(Item, { serialize: () => ({ from: 'call-site' }) }));
 
       expect((await request(app).get('/items')).body).toEqual({
         from: 'call-site',
@@ -464,7 +459,7 @@ describe('serialize option', () => {
             op: context.operationType,
             body: context.payload,
           }),
-        })
+        }),
       );
 
       const listed = await request(app).get('/items');

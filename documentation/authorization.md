@@ -26,7 +26,7 @@ model `apialize` config < call-site options.
 ```javascript
 const { list } = require('apialize');
 
-app.use('/items', list(Item, { authorize: (req) => req.user != null }));
+app.use('/items', list(Item, { authorize: req => req.user != null }));
 
 // Unauthorized request -> 403 { success: false, error: 'Forbidden' }
 // Authorized request   -> 200 with the normal list envelope
@@ -42,7 +42,7 @@ const { create_apialize } = require('apialize');
 
 const apialize = create_apialize({
   default: {
-    authorize: (req) => req.headers['x-role'] === 'admin',
+    authorize: req => req.headers['x-role'] === 'admin',
   },
 });
 
@@ -60,8 +60,8 @@ example, allow reads for everyone but restrict writes:
 ```javascript
 const apialize = create_apialize({
   default: { authorize: () => true },
-  create: { authorize: (req) => req.headers['x-role'] === 'admin' },
-  destroy: { authorize: (req) => req.headers['x-role'] === 'admin' },
+  create: { authorize: req => req.headers['x-role'] === 'admin' },
+  destroy: { authorize: req => req.headers['x-role'] === 'admin' },
 });
 
 app.use('/items', apialize.crud(Item));
@@ -79,11 +79,11 @@ app.use('/items', apialize.crud(Item));
 app.use(
   '/items',
   list(Item, {
-    authorize: async (req) => {
+    authorize: async req => {
       const session = await loadSession(req);
       return session?.canListItems === true;
     },
-  })
+  }),
 );
 ```
 
@@ -106,7 +106,7 @@ app.use(
       const account = await context.models.Account.findByPk(accountId);
       return account != null && account.role === 'admin';
     },
-  })
+  }),
 );
 ```
 

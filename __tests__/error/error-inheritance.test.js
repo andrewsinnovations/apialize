@@ -24,7 +24,7 @@ function buildModels() {
       id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'ei_users', timestamps: false }
+    { tableName: 'ei_users', timestamps: false },
   );
 
   const Post = sequelize.define(
@@ -34,7 +34,7 @@ function buildModels() {
       title: { type: DataTypes.STRING(200), allowNull: false },
       user_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'ei_posts', timestamps: false }
+    { tableName: 'ei_posts', timestamps: false },
   );
 
   User.hasMany(Post, { foreignKey: 'user_id' });
@@ -76,7 +76,7 @@ describe('error handler inheritance', () => {
               options: { pre: boom },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -105,7 +105,7 @@ describe('error handler inheritance', () => {
               options: { pre: boom, error: relatedError },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -133,7 +133,7 @@ describe('error handler inheritance', () => {
               perOperation: { list: { error: opError } },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -154,10 +154,8 @@ describe('error handler inheritance', () => {
         '/users',
         single(User, {
           error: parentError,
-          member_routes: [
-            { path: 'boom', method: 'get', handler: boomHandler },
-          ],
-        })
+          member_routes: [{ path: 'boom', method: 'get', handler: boomHandler }],
+        }),
       );
 
       const res = await request(app).get('/users/1/boom');
@@ -188,7 +186,7 @@ describe('error handler inheritance', () => {
               handler: boomHandler,
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/boom');
@@ -208,10 +206,8 @@ describe('error handler inheritance', () => {
       app.use(
         '/users',
         apialize.single(User, {
-          related: [
-            { model: Post, operations: ['list'], options: { pre: boom } },
-          ],
-        })
+          related: [{ model: Post, operations: ['list'], options: { pre: boom } }],
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -230,10 +226,8 @@ describe('error handler inheritance', () => {
         '/users',
         apialize.single(User, {
           error: singleError,
-          related: [
-            { model: Post, operations: ['list'], options: { pre: boom } },
-          ],
-        })
+          related: [{ model: Post, operations: ['list'], options: { pre: boom } }],
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -259,7 +253,7 @@ describe('error handler inheritance', () => {
               options: { pre: boom, error: relatedError },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -277,10 +271,8 @@ describe('error handler inheritance', () => {
       app.use(
         '/users',
         apialize.single(User, {
-          member_routes: [
-            { path: 'boom', method: 'get', handler: boomHandler },
-          ],
-        })
+          member_routes: [{ path: 'boom', method: 'get', handler: boomHandler }],
+        }),
       );
 
       const res = await request(app).get('/users/1/boom');

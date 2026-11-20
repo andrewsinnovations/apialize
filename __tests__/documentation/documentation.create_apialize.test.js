@@ -11,15 +11,7 @@ const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  create_apialize,
-  list,
-  single,
-  create,
-  patch,
-  destroy,
-  search,
-} = require('../../src');
+const { create_apialize, list, single, create, patch, destroy, search } = require('../../src');
 
 describe('Documentation: create_apialize', () => {
   let sequelize;
@@ -39,7 +31,7 @@ describe('Documentation: create_apialize', () => {
         name: { type: DataTypes.STRING(100), allowNull: false },
         price: { type: DataTypes.DECIMAL(10, 2) },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
   }
 
@@ -80,9 +72,7 @@ describe('Documentation: create_apialize', () => {
       app.use('/items', apialize.crud(Item));
 
       // POST /items
-      const created = await request(app)
-        .post('/items')
-        .send({ name: 'Widget', price: 9.99 });
+      const created = await request(app).post('/items').send({ name: 'Widget', price: 9.99 });
       expect(created.status).toBe(201);
       expect(created.body.success).toBe(true);
       expect(created.body.id).toBeDefined();
@@ -91,7 +81,7 @@ describe('Documentation: create_apialize', () => {
       // GET /items
       const listed = await request(app).get('/items');
       expect(listed.status).toBe(200);
-      expect(listed.body.data.map((r) => r.name)).toContain('Widget');
+      expect(listed.body.data.map(r => r.name)).toContain('Widget');
 
       // GET /items/:id
       const got = await request(app).get(`/items/${id}`);
@@ -99,16 +89,12 @@ describe('Documentation: create_apialize', () => {
       expect(got.body.record.name).toBe('Widget');
 
       // PUT /items/:id
-      const updated = await request(app)
-        .put(`/items/${id}`)
-        .send({ name: 'Widget v2', price: 10 });
+      const updated = await request(app).put(`/items/${id}`).send({ name: 'Widget v2', price: 10 });
       expect(updated.status).toBe(200);
       expect(updated.body.success).toBe(true);
 
       // PATCH /items/:id
-      const patched = await request(app)
-        .patch(`/items/${id}`)
-        .send({ name: 'Widget v3' });
+      const patched = await request(app).patch(`/items/${id}`).send({ name: 'Widget v3' });
       expect(patched.status).toBe(200);
       expect(patched.body.success).toBe(true);
 
@@ -180,7 +166,7 @@ describe('Documentation: create_apialize', () => {
 
       const listed = await request(app).get('/items');
       expect(listed.status).toBe(200);
-      expect(listed.body.data.map((r) => r.name)).toEqual(['Solo']);
+      expect(listed.body.data.map(r => r.name)).toEqual(['Solo']);
     });
 
     test('operations can still be imported directly from the package', async () => {
@@ -197,14 +183,12 @@ describe('Documentation: create_apialize', () => {
       app.use('/items', destroy(Item));
       app.use('/items', search(Item));
 
-      const created = await request(app)
-        .post('/items')
-        .send({ name: 'Direct' });
+      const created = await request(app).post('/items').send({ name: 'Direct' });
       expect(created.status).toBe(201);
 
       const listed = await request(app).get('/items');
       expect(listed.status).toBe(200);
-      expect(listed.body.data.map((r) => r.name)).toEqual(['Direct']);
+      expect(listed.body.data.map(r => r.name)).toEqual(['Direct']);
     });
   });
 
@@ -226,7 +210,7 @@ describe('Documentation: create_apialize', () => {
           uuid: { type: DataTypes.STRING(50), unique: true, allowNull: false },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'items', timestamps: false }
+        { tableName: 'items', timestamps: false },
       );
       await sequelize.sync({ force: true });
       for (let i = 1; i <= 30; i++) {
@@ -273,7 +257,7 @@ describe('Documentation: create_apialize', () => {
           tableName: 'items',
           timestamps: false,
           ...(modelApialize ? { apialize: modelApialize } : {}),
-        }
+        },
       );
       await sequelize.sync({ force: true });
       await seedItems(Item, 12);
@@ -352,7 +336,7 @@ describe('Documentation: create_apialize', () => {
           scopes: {
             active: { where: { status: 'active' } },
           },
-        }
+        },
       );
       await sequelize.sync({ force: true });
       await Item.bulkCreate([
@@ -371,7 +355,7 @@ describe('Documentation: create_apialize', () => {
 
       const res = await request(app).get('/items');
       expect(res.status).toBe(200);
-      expect(res.body.data.map((r) => r.name).sort()).toEqual(['A', 'C']);
+      expect(res.body.data.map(r => r.name).sort()).toEqual(['A', 'C']);
     });
   });
 
@@ -388,7 +372,7 @@ describe('Documentation: create_apialize', () => {
           },
           email: { type: DataTypes.STRING(120), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
 
@@ -605,10 +589,7 @@ describe('Documentation: create_apialize', () => {
 
       const app = express();
       app.use(express.json());
-      app.use(
-        '/items',
-        apialize.list(Item, { serialize: () => ({ from: 'call-site' }) })
-      );
+      app.use('/items', apialize.list(Item, { serialize: () => ({ from: 'call-site' }) }));
 
       const res = await request(app).get('/items');
       expect(res.body).toEqual({ from: 'call-site' });
@@ -631,7 +612,7 @@ describe('Documentation: create_apialize', () => {
             op: context.operationType,
             body: context.payload,
           }),
-        })
+        }),
       );
 
       const listed = await request(app).get('/items');
@@ -656,14 +637,14 @@ describe('Documentation: create_apialize', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'cycles', timestamps: false }
+        { tableName: 'cycles', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await Cycle.bulkCreate([{ name: 'Q1' }, { name: 'Q2' }]);
 
       // const serializeCycle = (cycle) => ({ id: cycle.id, name: cycle.name });
       // const apialize = create_apialize({ default: { serialize_record: serializeCycle } });
-      const serializeCycle = (cycle) => ({ id: cycle.id, label: cycle.name });
+      const serializeCycle = cycle => ({ id: cycle.id, label: cycle.name });
       const apialize = create_apialize({
         default: { serialize_record: serializeCycle },
       });

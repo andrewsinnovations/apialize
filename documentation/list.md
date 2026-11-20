@@ -134,13 +134,13 @@ then flow through the rest of the pipeline as though Sequelize had queried them:
 ```javascript
 app.use(
   '/items',
-  list(async (context) => {
+  list(async context => {
     return await someUpstreamApi.fetchItems({
       limit: context.paging.limit,
       offset: context.paging.offset,
       filters: context.filtering,
     });
-  }, listOptions)
+  }, listOptions),
 );
 ```
 
@@ -197,7 +197,7 @@ app.use(
   '/items',
   list(Item, {
     allow_filtering_on: ['category', 'status'],
-  })
+  }),
 );
 
 // Allowed: GET /items?category=electronics
@@ -215,7 +215,7 @@ app.use(
   '/items',
   list(Item, {
     block_filtering_on: ['password', 'secret_key'],
-  })
+  }),
 );
 ```
 
@@ -230,7 +230,7 @@ app.use(
   '/items',
   list(Item, {
     allow_filtering: false,
-  })
+  }),
 );
 ```
 
@@ -247,7 +247,7 @@ app.use(
   '/items',
   list(Item, {
     allow_ordering_on: ['name', 'created_at', 'score'],
-  })
+  }),
 );
 
 // Allowed: GET /items?api:order_by=name
@@ -265,7 +265,7 @@ app.use(
   '/items',
   list(Item, {
     block_ordering_on: ['password_hash', 'internal_score'],
-  })
+  }),
 );
 ```
 
@@ -280,7 +280,7 @@ app.use(
   '/items',
   list(Item, {
     allow_ordering: false,
-  })
+  }),
 );
 ```
 
@@ -295,7 +295,7 @@ app.use(
   '/items',
   list(Item, {
     default_order_by: 'created_at',
-  })
+  }),
 );
 ```
 
@@ -311,7 +311,7 @@ app.use(
   list(Item, {
     default_order_by: 'created_at',
     default_order_dir: 'DESC',
-  })
+  }),
 );
 ```
 
@@ -328,7 +328,7 @@ app.use(
   '/items',
   list(Item, {
     default_page_size: 25,
-  })
+  }),
 );
 ```
 
@@ -343,7 +343,7 @@ app.use(
   '/items',
   list(Item, {
     max_page_size: 200,
-  })
+  }),
 );
 
 // GET /items?api:page_size=500 → page size capped to 200
@@ -362,7 +362,7 @@ app.use(
   '/items',
   list(Item, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 // Records ordered by external_id by default
@@ -382,7 +382,7 @@ app.use(
   '/items',
   list(Item, {
     meta_show_filters: true,
-  })
+  }),
 );
 
 // Response includes:
@@ -405,7 +405,7 @@ app.use(
   '/items',
   list(Item, {
     meta_show_ordering: true,
-  })
+  }),
 );
 
 // Response includes:
@@ -437,7 +437,7 @@ app.use(
   '/items',
   list(Item, {
     middleware: [authMiddleware],
-  })
+  }),
 );
 ```
 
@@ -453,11 +453,11 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('Pre-list hook');
       return { timestamp: Date.now() };
     },
-  })
+  }),
 );
 ```
 
@@ -471,13 +471,13 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    post: async (context) => {
+    post: async context => {
       // Access pre hook result
       console.log('Pre result:', context.preResult);
       // Modify payload
       context.payload.meta.custom = 'value';
     },
-  })
+  }),
 );
 ```
 
@@ -497,7 +497,7 @@ app.use(
       name: 'item_name',
       category: 'item_category',
     },
-  })
+  }),
 );
 
 // Client uses: GET /items?name=Product
@@ -519,7 +519,7 @@ app.use(
     relation_id_mapping: {
       category: 'external_id',
     },
-  })
+  }),
 );
 ```
 
@@ -565,8 +565,8 @@ app.use(
       where: {
         archived: false, // Additional filter applied to all queries
       },
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -715,7 +715,7 @@ app.use(
     allow_filtering_on: ['category', 'status'],
     allow_ordering_on: ['name', 'created_at'],
     default_page_size: 20,
-  })
+  }),
 );
 ```
 
@@ -733,7 +733,7 @@ app.use(
     middleware: [scopeToUser],
     default_order_by: 'created_at',
     default_order_dir: 'DESC',
-  })
+  }),
 );
 ```
 
@@ -750,8 +750,8 @@ app.use(
     },
     {
       attributes: [['external_id', 'id'], 'name', 'category'],
-    }
-  )
+    },
+  ),
 );
 
 // Response uses external_id as id:
@@ -764,15 +764,15 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('Query starting');
       return { startTime: Date.now() };
     },
-    post: async (context) => {
+    post: async context => {
       const duration = Date.now() - context.preResult.startTime;
       context.payload.meta.queryTime = duration;
     },
-  })
+  }),
 );
 ```
 

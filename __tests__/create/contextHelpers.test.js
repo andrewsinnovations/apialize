@@ -36,11 +36,11 @@ describe('req.apialize Helper Functions', () => {
       {
         tableName: 'context_helper_items',
         timestamps: false,
-      }
+      },
     );
 
     // Add a scope for testing
-    Item.addScope('byTenant', (tenantId) => ({
+    Item.addScope('byTenant', tenantId => ({
       where: { tenant_id: tenantId },
     }));
 
@@ -102,7 +102,7 @@ describe('req.apialize Helper Functions', () => {
     app.use(
       '/items',
       create(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Auto-inject tenant ID for creates using helper
           if (!context.req.apialize.values) {
             context.req.apialize.values = {};
@@ -112,7 +112,7 @@ describe('req.apialize Helper Functions', () => {
 
           return { autoFieldsInjected: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).post('/items').send({

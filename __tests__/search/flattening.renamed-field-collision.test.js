@@ -28,7 +28,7 @@ describe('Flattening Renamed Field Collision', () => {
       {
         timestamps: false,
         tableName: 'main_models',
-      }
+      },
     );
 
     const RelatedModel = sequelize.define(
@@ -42,7 +42,7 @@ describe('Flattening Renamed Field Collision', () => {
       {
         timestamps: false,
         tableName: 'related_models',
-      }
+      },
     );
 
     // Associations - using hasMany to match the pattern in other tests
@@ -120,8 +120,8 @@ describe('Flattening Renamed Field Collision', () => {
           },
           {
             include: [{ model: RelatedModel, as: 'Related', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       // Test 1: Filter by renamed field using exact match
@@ -194,8 +194,8 @@ describe('Flattening Renamed Field Collision', () => {
           },
           {
             include: [{ model: RelatedModel, as: 'Related', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       // Filter by both fields - each should reference the correct model
@@ -233,8 +233,8 @@ describe('Flattening Renamed Field Collision', () => {
           },
           {
             include: [{ model: RelatedModel, as: 'Related', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       // OR filter: match either by main model's name OR related model's name
@@ -252,7 +252,7 @@ describe('Flattening Renamed Field Collision', () => {
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
 
-      const names = res.body.data.map((d) => d.name).sort();
+      const names = res.body.data.map(d => d.name).sort();
       expect(names).toEqual(['Main One', 'Main Two']);
     });
 
@@ -275,8 +275,8 @@ describe('Flattening Renamed Field Collision', () => {
           },
           {
             include: [{ model: RelatedModel, as: 'Related', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       // Complex filter: (main.name contains "Two" OR related.name contains "One")
@@ -294,7 +294,7 @@ describe('Flattening Renamed Field Collision', () => {
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
 
-      const names = res.body.data.map((d) => d.name).sort();
+      const names = res.body.data.map(d => d.name).sort();
       expect(names).toEqual(['Main One', 'Main Two']);
     });
 
@@ -317,8 +317,8 @@ describe('Flattening Renamed Field Collision', () => {
           },
           {
             include: [{ model: RelatedModel, as: 'Related', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       // Order by the renamed flattened field

@@ -1,15 +1,6 @@
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  list,
-  single,
-  create,
-  update,
-  patch,
-  destroy,
-  search,
-  openapi,
-} = require('../../src');
+const { list, single, create, update, patch, destroy, search, openapi } = require('../../src');
 
 function buildModel({ paranoid = false } = {}) {
   const sequelize = createTestDb();
@@ -32,7 +23,7 @@ function buildModel({ paranoid = false } = {}) {
       tableName: 'widgets',
       timestamps: true,
       paranoid,
-    }
+    },
   );
   return { sequelize, Widget };
 }
@@ -100,9 +91,7 @@ describe('openapi generation', () => {
     expect(input.properties.createdAt).toBeUndefined();
     expect(input.properties.updatedAt).toBeUndefined();
     // external_id and name are NOT NULL with no default → required
-    expect(input.required).toEqual(
-      expect.arrayContaining(['external_id', 'name', 'kind'])
-    );
+    expect(input.required).toEqual(expect.arrayContaining(['external_id', 'name', 'kind']));
     // qty has a default and active has a default → not required
     expect(input.required).not.toEqual(expect.arrayContaining(['qty']));
     expect(input.required).not.toEqual(expect.arrayContaining(['active']));
@@ -127,17 +116,13 @@ describe('openapi generation', () => {
       ],
     });
 
-    const listParams = spec.paths['/widgets'].get.parameters.map((p) => p.name);
+    const listParams = spec.paths['/widgets'].get.parameters.map(p => p.name);
     expect(listParams).toContain('api:include_deleted');
 
-    const singleParams = spec.paths['/widgets/{id}'].get.parameters.map(
-      (p) => p.name
-    );
+    const singleParams = spec.paths['/widgets/{id}'].get.parameters.map(p => p.name);
     expect(singleParams).toContain('api:include_deleted');
 
-    const deleteParams = spec.paths['/widgets/{id}'].delete.parameters.map(
-      (p) => p.name
-    );
+    const deleteParams = spec.paths['/widgets/{id}'].delete.parameters.map(p => p.name);
     expect(deleteParams).toContain('api:force');
   });
 
@@ -151,17 +136,13 @@ describe('openapi generation', () => {
       ],
     });
 
-    const listParams = spec.paths['/widgets'].get.parameters.map((p) => p.name);
+    const listParams = spec.paths['/widgets'].get.parameters.map(p => p.name);
     expect(listParams).not.toContain('api:include_deleted');
 
-    const singleParams = spec.paths['/widgets/{id}'].get.parameters.map(
-      (p) => p.name
-    );
+    const singleParams = spec.paths['/widgets/{id}'].get.parameters.map(p => p.name);
     expect(singleParams).not.toContain('api:include_deleted');
 
-    const deleteParams = spec.paths['/widgets/{id}'].delete.parameters.map(
-      (p) => p.name
-    );
+    const deleteParams = spec.paths['/widgets/{id}'].delete.parameters.map(p => p.name);
     expect(deleteParams).not.toContain('api:force');
   });
 
@@ -180,19 +161,17 @@ describe('openapi generation', () => {
       ],
     });
 
-    const listParams = spec.paths['/widgets'].get.parameters.map((p) => p.name);
+    const listParams = spec.paths['/widgets'].get.parameters.map(p => p.name);
     expect(listParams).not.toContain('api:include_deleted');
 
     const deleteParams = spec.paths['/widgets/{id}'].delete.parameters || [];
-    expect(deleteParams.map((p) => p.name)).not.toContain('api:force');
+    expect(deleteParams.map(p => p.name)).not.toContain('api:force');
   });
 
   test('honors a custom search mount path', () => {
     const { Widget } = buildModel();
     const spec = openapi({
-      routes: [
-        { path: '/widgets', router: search(Widget, { path: '/query' }) },
-      ],
+      routes: [{ path: '/widgets', router: search(Widget, { path: '/query' }) }],
     });
     expect(spec.paths['/widgets/query']).toBeDefined();
     expect(spec.paths['/widgets/query'].post).toBeDefined();

@@ -28,7 +28,7 @@ describe('Response Flattening - Through Table Support', () => {
       {
         timestamps: false,
         tableName: 'students',
-      }
+      },
     );
 
     const Course = sequelize.define(
@@ -42,7 +42,7 @@ describe('Response Flattening - Through Table Support', () => {
       {
         timestamps: false,
         tableName: 'courses',
-      }
+      },
     );
 
     const Enrollment = sequelize.define(
@@ -58,7 +58,7 @@ describe('Response Flattening - Through Table Support', () => {
       {
         timestamps: false,
         tableName: 'enrollments',
-      }
+      },
     );
 
     // Many-to-many with through table
@@ -177,7 +177,7 @@ describe('Response Flattening - Through Table Support', () => {
             attributes: ['course_code', 'title', 'credits'],
             // No separate: true for belongsToMany
           },
-        })
+        }),
       );
 
       const res = await request(app)
@@ -211,7 +211,7 @@ describe('Response Flattening - Through Table Support', () => {
               where: { status: 'active' },
             },
           },
-        })
+        }),
       );
 
       const res = await request(app).post('/students/search').send({

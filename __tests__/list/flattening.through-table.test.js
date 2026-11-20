@@ -28,7 +28,7 @@ describe('Response Flattening - Through Table Support', () => {
       {
         timestamps: false,
         tableName: 'students',
-      }
+      },
     );
 
     const Course = sequelize.define(
@@ -42,7 +42,7 @@ describe('Response Flattening - Through Table Support', () => {
       {
         timestamps: false,
         tableName: 'courses',
-      }
+      },
     );
 
     const Enrollment = sequelize.define(
@@ -58,7 +58,7 @@ describe('Response Flattening - Through Table Support', () => {
       {
         timestamps: false,
         tableName: 'enrollments',
-      }
+      },
     );
 
     // Many-to-many with through table
@@ -175,7 +175,7 @@ describe('Response Flattening - Through Table Support', () => {
             as: 'Courses',
             attributes: ['course_code', ['title', 'course_title']],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students');
@@ -207,7 +207,7 @@ describe('Response Flattening - Through Table Support', () => {
             attributes: ['course_code', 'title'],
             // Note: separate: true is NOT supported for belongsToMany in Sequelize
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students');
@@ -239,7 +239,7 @@ describe('Response Flattening - Through Table Support', () => {
               where: { status: 'completed' }, // Only completed enrollments
             },
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students');
@@ -265,7 +265,7 @@ describe('Response Flattening - Through Table Support', () => {
               attributes: ['grade', 'semester', 'status'],
             },
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students');
@@ -293,7 +293,7 @@ describe('Response Flattening - Through Table Support', () => {
             as: 'Courses',
             attributes: ['course_code', 'title', 'credits'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students?course_code=CS101');
@@ -301,7 +301,7 @@ describe('Response Flattening - Through Table Support', () => {
       expect(res.status).toBe(200);
       // Should return students enrolled in CS101
       expect(res.body.data.length).toBeGreaterThan(0);
-      res.body.data.forEach((student) => {
+      res.body.data.forEach(student => {
         expect(student.course_code).toBe('CS101');
       });
     });
@@ -319,7 +319,7 @@ describe('Response Flattening - Through Table Support', () => {
             as: 'Courses',
             attributes: ['course_code', 'title'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students?api:order_by=course_code');
@@ -329,9 +329,7 @@ describe('Response Flattening - Through Table Support', () => {
 
       // Verify ordering
       for (let i = 1; i < res.body.data.length; i++) {
-        expect(
-          res.body.data[i].course_code >= res.body.data[i - 1].course_code
-        ).toBe(true);
+        expect(res.body.data[i].course_code >= res.body.data[i - 1].course_code).toBe(true);
       }
     });
 
@@ -348,16 +346,14 @@ describe('Response Flattening - Through Table Support', () => {
             as: 'Courses',
             attributes: ['course_code', 'title', 'credits'],
           },
-        })
+        }),
       );
 
-      const res = await request(app).get(
-        '/students?name:icontains=alice&credits:gte=3'
-      );
+      const res = await request(app).get('/students?name:icontains=alice&credits:gte=3');
 
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBeGreaterThan(0);
-      res.body.data.forEach((student) => {
+      res.body.data.forEach(student => {
         expect(student.name.toLowerCase()).toContain('alice');
         expect(student.credits).toBeGreaterThanOrEqual(3);
       });
@@ -378,7 +374,7 @@ describe('Response Flattening - Through Table Support', () => {
             as: 'Courses',
             attributes: ['course_code', 'title'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students?course_code=CS101');
@@ -404,7 +400,7 @@ describe('Response Flattening - Through Table Support', () => {
               paranoid: false, // Include soft-deleted if model supports it
             },
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students');
@@ -430,7 +426,7 @@ describe('Response Flattening - Through Table Support', () => {
               attributes: ['grade', 'semester'],
             },
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students');
@@ -456,7 +452,7 @@ describe('Response Flattening - Through Table Support', () => {
               where: { status: 'completed' },
             },
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students');

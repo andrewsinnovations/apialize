@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _single,
-  create,
-  _list,
-  _update,
-  _patch,
-  _destroy,
-  search,
-} = require('../../src');
+const { _single, create, _list, _update, _patch, _destroy, search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
   let sequelize;
@@ -68,7 +60,7 @@ describe('Model-based apialize configuration', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -112,9 +104,7 @@ describe('Model-based apialize configuration', () => {
       expect(searchRes.body.data.length).toBe(2);
       expect(searchRes.body.data[0]).toHaveProperty('id');
       expect(searchRes.body.data[0]).not.toHaveProperty('external_id');
-      expect(['ext-search-1', 'ext-search-2']).toContain(
-        searchRes.body.data[0].id
-      );
+      expect(['ext-search-1', 'ext-search-2']).toContain(searchRes.body.data[0].id);
     });
   });
 

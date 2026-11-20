@@ -12,7 +12,7 @@ function buildModel() {
       id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'items', timestamps: false }
+    { tableName: 'items', timestamps: false },
   );
   return { sequelize, Item };
 }
@@ -79,9 +79,7 @@ describe('error handler option', () => {
     });
 
     test('throws when error is not a function', () => {
-      expect(() => list(Item, { error: 'nope' })).toThrow(
-        /error must be a function/
-      );
+      expect(() => list(Item, { error: 'nope' })).toThrow(/error must be a function/);
     });
   });
 
@@ -149,10 +147,7 @@ describe('error handler option', () => {
 
       const app = express();
       app.use(express.json());
-      app.use(
-        '/items',
-        apialize.list(Item, { pre: boom, error: callSiteError })
-      );
+      app.use('/items', apialize.list(Item, { pre: boom, error: callSiteError }));
 
       await request(app).get('/items');
       expect(callSiteError).toHaveBeenCalledTimes(1);
@@ -160,9 +155,7 @@ describe('error handler option', () => {
     });
 
     test('throws when top-level error is not a function', () => {
-      expect(() => create_apialize({ error: 42 })).toThrow(
-        /error must be a function/
-      );
+      expect(() => create_apialize({ error: 42 })).toThrow(/error must be a function/);
     });
 
     test('two instances use independent logging setups', async () => {
@@ -208,7 +201,7 @@ describe('error handler option', () => {
           tableName: 'items',
           timestamps: false,
           apialize: { default: { pre: boom } },
-        }
+        },
       );
       await sequelize.sync({ force: true });
     });

@@ -3,14 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  list,
-  _search,
-  _single,
-  _create,
-  _update,
-  _patch,
-} = require('../../src');
+const { list, _search, _single, _create, _update, _patch } = require('../../src');
 
 describe('Field Aliases', () => {
   let sequelize;
@@ -37,7 +30,7 @@ describe('Field Aliases', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -131,7 +124,7 @@ describe('Field Aliases', () => {
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveLength(2);
-      expect(response.body.data.every((p) => p.age >= 30)).toBe(true);
+      expect(response.body.data.every(p => p.age >= 30)).toBe(true);
     });
 
     it('should order by aliased field name', async () => {
@@ -144,9 +137,7 @@ describe('Field Aliases', () => {
 
       app.use('/persons', list(Person, { aliases }));
 
-      const response = await request(app).get(
-        '/persons?api:order_by=age&api:order_dir=DESC'
-      );
+      const response = await request(app).get('/persons?api:order_by=age&api:order_dir=DESC');
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -170,7 +161,7 @@ describe('Field Aliases', () => {
         list(Person, {
           aliases,
           allow_filtering_on: ['name'], // Use external alias name
-        })
+        }),
       );
 
       const response1 = await request(app).get('/persons?name=John Doe');
@@ -194,12 +185,10 @@ describe('Field Aliases', () => {
         list(Person, {
           aliases,
           block_filtering_on: ['email'], // Use external alias name
-        })
+        }),
       );
 
-      const response = await request(app).get(
-        '/persons?email=john@example.com'
-      );
+      const response = await request(app).get('/persons?email=john@example.com');
       expect(response.status).toBe(400);
     });
 
@@ -217,7 +206,7 @@ describe('Field Aliases', () => {
         list(Person, {
           aliases,
           allow_ordering_on: ['name'], // Use external alias name
-        })
+        }),
       );
 
       const response1 = await request(app).get('/persons?api:order_by=name');
@@ -240,7 +229,7 @@ describe('Field Aliases', () => {
         list(Person, {
           aliases,
           block_ordering_on: ['email'], // Use external alias name
-        })
+        }),
       );
 
       const response = await request(app).get('/persons?api:order_by=email');
@@ -282,7 +271,7 @@ describe('Field Aliases', () => {
           aliases,
           id_mapping: 'id',
           default_order_by: 'personId',
-        })
+        }),
       );
 
       const response = await request(app).get('/persons');
@@ -314,7 +303,7 @@ describe('Field Aliases', () => {
         {
           timestamps: false,
           tableName: 'persons',
-        }
+        },
       );
 
       const Address = sequelize.define(
@@ -331,7 +320,7 @@ describe('Field Aliases', () => {
         {
           timestamps: false,
           tableName: 'addresses',
-        }
+        },
       );
 
       Person.hasOne(Address, { foreignKey: 'person_id', as: 'Address' });
@@ -360,7 +349,7 @@ describe('Field Aliases', () => {
         list(Person, {
           aliases,
           flattening,
-        })
+        }),
       );
 
       const response = await request(app).get('/persons');

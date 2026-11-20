@@ -55,7 +55,7 @@ describe('Ordering Field Controls', () => {
       {
         tableName: 'items',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -114,9 +114,7 @@ describe('Ordering Field Controls', () => {
       expect(res1.body.data[2].name).toBe('Product C');
 
       // Order by score (allowed)
-      const res2 = await request(app).get(
-        '/items?api:order_by=score&api:order_dir=DESC'
-      );
+      const res2 = await request(app).get('/items?api:order_by=score&api:order_dir=DESC');
       expect(res2.status).toBe(200);
       expect(res2.body.data.length).toBe(3);
       expect(res2.body.data[0].score).toBe(92);

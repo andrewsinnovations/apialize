@@ -1,7 +1,4 @@
-const {
-  mapFieldsToInternal,
-  mapFieldsToExternal,
-} = require('../../src/fieldAliasUtils');
+const { mapFieldsToInternal, mapFieldsToExternal } = require('../../src/fieldAliasUtils');
 
 describe('Field Alias Utils', () => {
   it('should map external names to internal names', () => {

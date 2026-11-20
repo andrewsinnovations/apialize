@@ -46,7 +46,7 @@ async function buildAppAndModel(listOptions = {}, searchOptions = {}) {
     {
       tableName: 'doc_filtering_items',
       timestamps: false,
-    }
+    },
   );
 
   await sequelize.sync({ force: true });
@@ -67,7 +67,7 @@ async function seed(Model, records) {
 }
 
 // Extract names helper
-const names = (res) => res.body.data.map((d) => d.name);
+const names = res => res.body.data.map(d => d.name);
 
 describe('Documentation Examples: filtering.md', () => {
   let sequelize;
@@ -96,9 +96,7 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?category=electronics');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.category === 'electronics')).toBe(
-        true
-      );
+      expect(res.body.data.every(d => d.category === 'electronics')).toBe(true);
     });
 
     // Documentation: GET /items?status=active&type=product
@@ -185,16 +183,12 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Chair', category: 'furniture', price: 150 },
       ]);
 
-      const res = await request(app).get(
-        '/items?category:in=electronics,books,toys'
-      );
+      const res = await request(app).get('/items?category:in=electronics,books,toys');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
-      expect(
-        res.body.data.every((d) =>
-          ['electronics', 'books', 'toys'].includes(d.category)
-        )
-      ).toBe(true);
+      expect(res.body.data.every(d => ['electronics', 'books', 'toys'].includes(d.category))).toBe(
+        true,
+      );
     });
 
     // Documentation: GET /items?status:neq=deleted
@@ -212,7 +206,7 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?status:neq=deleted');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.status !== 'deleted')).toBe(true);
+      expect(res.body.data.every(d => d.status !== 'deleted')).toBe(true);
     });
 
     // Documentation: Combining Filters
@@ -230,9 +224,7 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Chair', category: 'furniture', price: 200 },
       ]);
 
-      const res = await request(app).get(
-        '/items?category=electronics&price:gte=100&price:lte=500'
-      );
+      const res = await request(app).get('/items?category=electronics&price:gte=100&price:lte=500');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
       expect(names(res).sort()).toEqual(['Budget Phone', 'Mid Phone']);
@@ -506,7 +498,7 @@ describe('Documentation Examples: filtering.md', () => {
       ]);
 
       const res = await request(app).get(
-        '/items?name:icontains=laptop&description:icontains=gaming'
+        '/items?name:icontains=laptop&description:icontains=gaming',
       );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
@@ -567,15 +559,11 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Desk', category: 'furniture', price: 300 },
       ]);
 
-      const res = await request(app).get(
-        '/items?category:in=electronics,computers,accessories'
-      );
+      const res = await request(app).get('/items?category:in=electronics,computers,accessories');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
       expect(
-        res.body.data.every((d) =>
-          ['electronics', 'computers', 'accessories'].includes(d.category)
-        )
+        res.body.data.every(d => ['electronics', 'computers', 'accessories'].includes(d.category)),
       ).toBe(true);
     });
 
@@ -603,9 +591,7 @@ describe('Documentation Examples: filtering.md', () => {
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
       expect(
-        res.body.data.every((d) =>
-          ['electronics', 'computers', 'accessories'].includes(d.category)
-        )
+        res.body.data.every(d => ['electronics', 'computers', 'accessories'].includes(d.category)),
       ).toBe(true);
     });
   });
@@ -624,7 +610,7 @@ describe('Documentation Examples: filtering.md', () => {
       ]);
 
       const res = await request(app).get(
-        '/items?created_at:gte=2025-01-01&created_at:lt=2025-02-01'
+        '/items?created_at:gte=2025-01-01&created_at:lt=2025-02-01',
       );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
@@ -676,7 +662,7 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?status:neq=deleted');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
-      expect(res.body.data.every((d) => d.status !== 'deleted')).toBe(true);
+      expect(res.body.data.every(d => d.status !== 'deleted')).toBe(true);
     });
 
     // Documentation: Search exclude deleted
@@ -701,7 +687,7 @@ describe('Documentation Examples: filtering.md', () => {
         });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
-      expect(res.body.data.every((d) => d.status !== 'deleted')).toBe(true);
+      expect(res.body.data.every(d => d.status !== 'deleted')).toBe(true);
     });
   });
 
@@ -808,9 +794,7 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Chair', category: 'furniture' },
       ]);
 
-      const res = await request(app).get(
-        '/items?category:not_in=electronics,books'
-      );
+      const res = await request(app).get('/items?category:not_in=electronics,books');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].category).toBe('furniture');
@@ -909,9 +893,7 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?name:ieq=laptop');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(
-        res.body.data.every((d) => d.name.toLowerCase() === 'laptop')
-      ).toBe(true);
+      expect(res.body.data.every(d => d.name.toLowerCase() === 'laptop')).toBe(true);
     });
 
     test('search: ieq operator for case-insensitive equality', async () => {
@@ -930,9 +912,7 @@ describe('Documentation Examples: filtering.md', () => {
         .send({ filtering: { name: { ieq: 'laptop' } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(
-        res.body.data.every((d) => d.name.toLowerCase() === 'laptop')
-      ).toBe(true);
+      expect(res.body.data.every(d => d.name.toLowerCase() === 'laptop')).toBe(true);
     });
 
     // Documentation: contains (case-sensitive)
@@ -989,7 +969,7 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?name:not_contains=Gaming');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => !d.name.includes('Gaming'))).toBe(true);
+      expect(res.body.data.every(d => !d.name.includes('Gaming'))).toBe(true);
     });
 
     test('search: not_contains operator', async () => {
@@ -1062,7 +1042,7 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?name:not_ends_with=Alpha');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => !d.name.endsWith('Alpha'))).toBe(true);
+      expect(res.body.data.every(d => !d.name.endsWith('Alpha'))).toBe(true);
     });
 
     test('search: not_ends_with operator', async () => {
@@ -1098,7 +1078,7 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app).get('/items?is_active:is_true');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.is_active === true)).toBe(true);
+      expect(res.body.data.every(d => d.is_active === true)).toBe(true);
     });
 
     test('search: is_true operator for boolean fields', async () => {
@@ -1117,7 +1097,7 @@ describe('Documentation Examples: filtering.md', () => {
         .send({ filtering: { is_active: { is_true: true } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.is_active === true)).toBe(true);
+      expect(res.body.data.every(d => d.is_active === true)).toBe(true);
     });
 
     // Documentation: is_false
@@ -1320,7 +1300,7 @@ describe('Documentation Examples: filtering.md', () => {
           },
           name: { type: DataTypes.STRING },
         },
-        { tableName: 'doc_filt_categories', timestamps: false }
+        { tableName: 'doc_filt_categories', timestamps: false },
       );
 
       const Item = sequelizeInstance.define(
@@ -1334,7 +1314,7 @@ describe('Documentation Examples: filtering.md', () => {
           name: { type: DataTypes.STRING },
           category_id: { type: DataTypes.INTEGER },
         },
-        { tableName: 'doc_filt_items', timestamps: false }
+        { tableName: 'doc_filt_items', timestamps: false },
       );
 
       Item.belongsTo(Category, { foreignKey: 'category_id' });
@@ -1356,16 +1336,14 @@ describe('Documentation Examples: filtering.md', () => {
         list(
           Item,
           { allow_filtering_on: ['Category.name'] },
-          { include: [{ model: Category, as: 'Category' }] }
-        )
+          { include: [{ model: Category, as: 'Category' }] },
+        ),
       );
 
       const res = await request(app).get('/items?Category.name=Electronics');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(
-        res.body.data.every((d) => d.Category.name === 'Electronics')
-      ).toBe(true);
+      expect(res.body.data.every(d => d.Category.name === 'Electronics')).toBe(true);
     });
 
     // Documentation: GET /items?Owner.email:icontains=@company.com
@@ -1383,7 +1361,7 @@ describe('Documentation Examples: filtering.md', () => {
           name: { type: DataTypes.STRING },
           email: { type: DataTypes.STRING },
         },
-        { tableName: 'doc_filt_owners', timestamps: false }
+        { tableName: 'doc_filt_owners', timestamps: false },
       );
 
       const Item = sequelizeInstance.define(
@@ -1397,7 +1375,7 @@ describe('Documentation Examples: filtering.md', () => {
           name: { type: DataTypes.STRING },
           owner_id: { type: DataTypes.INTEGER },
         },
-        { tableName: 'doc_filt_owner_items', timestamps: false }
+        { tableName: 'doc_filt_owner_items', timestamps: false },
       );
 
       Item.belongsTo(Owner, { foreignKey: 'owner_id' });
@@ -1428,18 +1406,14 @@ describe('Documentation Examples: filtering.md', () => {
         list(
           Item,
           { allow_filtering_on: ['Owner.email'] },
-          { include: [{ model: Owner, as: 'Owner' }] }
-        )
+          { include: [{ model: Owner, as: 'Owner' }] },
+        ),
       );
 
-      const res = await request(app).get(
-        '/items?Owner.email:icontains=@company.com'
-      );
+      const res = await request(app).get('/items?Owner.email:icontains=@company.com');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(
-        res.body.data.every((d) => d.Owner.email.includes('@company.com'))
-      ).toBe(true);
+      expect(res.body.data.every(d => d.Owner.email.includes('@company.com'))).toBe(true);
     });
   });
 });

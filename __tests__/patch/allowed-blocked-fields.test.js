@@ -15,11 +15,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
     }
   });
 
-  async function buildAppAndModel(
-    createOptions = {},
-    updateOptions = {},
-    patchOptions = {}
-  ) {
+  async function buildAppAndModel(createOptions = {}, updateOptions = {}, patchOptions = {}) {
     sequelize = createTestDb();
 
     const Item = sequelize.define(
@@ -58,7 +54,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       {
         tableName: 'items',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -79,7 +75,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       const { Item, app } = await buildAppAndModel(
         {},
         {},
-        { allowed_fields: ['description', 'status'] }
+        { allowed_fields: ['description', 'status'] },
       );
 
       const item = await Item.create({
@@ -101,11 +97,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
     });
 
     test('returns 400 when patching with field not in allowed_fields list', async () => {
-      const { Item, app } = await buildAppAndModel(
-        {},
-        {},
-        { allowed_fields: ['description'] }
-      );
+      const { Item, app } = await buildAppAndModel({}, {}, { allowed_fields: ['description'] });
 
       const item = await Item.create({
         name: 'Original',
@@ -127,7 +119,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       const { Item, app } = await buildAppAndModel(
         {},
         {},
-        { blocked_fields: ['internal_notes', 'cost'] }
+        { blocked_fields: ['internal_notes', 'cost'] },
       );
 
       const item = await Item.create({
@@ -145,11 +137,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
     });
 
     test('allows patching fields not in blocked_fields list', async () => {
-      const { Item, app } = await buildAppAndModel(
-        {},
-        {},
-        { blocked_fields: ['cost'] }
-      );
+      const { Item, app } = await buildAppAndModel({}, {}, { blocked_fields: ['cost'] });
 
       const item = await Item.create({
         name: 'Original',
@@ -173,7 +161,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       const { _Item, app } = await buildAppAndModel(
         { allowed_fields: ['name', 'description', 'price'] }, // CREATE
         { allowed_fields: ['description', 'price'] }, // UPDATE
-        { allowed_fields: ['status'] } // PATCH
+        { allowed_fields: ['status'] }, // PATCH
       );
 
       // CREATE allows name, description, price
@@ -219,7 +207,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
             // Pre-hook can set blocked fields
             req.apialize.set_value('cost', 35.0);
           },
-        }
+        },
       );
 
       const item = await Item.create({

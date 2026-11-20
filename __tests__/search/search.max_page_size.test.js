@@ -23,7 +23,7 @@ describe('search operation: max_page_size', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });

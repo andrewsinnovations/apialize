@@ -14,10 +14,7 @@ const {
   isFlattenedField,
   mapFlattenedFieldToIncludePath,
 } = require('../listUtils');
-const {
-  resolveAliasToInternal,
-  checkFieldAllowed,
-} = require('../fieldAliasUtils');
+const { resolveAliasToInternal, checkFieldAllowed } = require('../fieldAliasUtils');
 const { runRecordProvider } = require('./recordProvider');
 
 class ValidationError extends Error {
@@ -59,11 +56,7 @@ function getSequelizeOp(model) {
  * @returns {string|null} The dialect string (e.g., 'postgres', 'mysql') or null
  */
 function getDatabaseDialect(model) {
-  if (
-    model &&
-    model.sequelize &&
-    typeof model.sequelize.getDialect === 'function'
-  ) {
+  if (model && model.sequelize && typeof model.sequelize.getDialect === 'function') {
     return model.sequelize.getDialect();
   }
   return null;
@@ -80,9 +73,7 @@ function getDatabaseDialect(model) {
 function getCaseInsensitiveOperators(dialect, Op) {
   const isPostgres = dialect === 'postgres';
   const caseInsensitiveLike = isPostgres ? Op.iLike || Op.like : Op.like;
-  const caseInsensitiveNotLike = isPostgres
-    ? Op.notILike || Op.notLike
-    : Op.notLike;
+  const caseInsensitiveNotLike = isPostgres ? Op.notILike || Op.notLike : Op.notLike;
 
   return {
     like: caseInsensitiveLike,
@@ -103,7 +94,7 @@ function findRelationMapping(relationIdMapping, foundModel) {
     return null;
   }
 
-  return relationIdMapping.find((mapping) => {
+  return relationIdMapping.find(mapping => {
     if (mapping.model === foundModel) {
       return true;
     }
@@ -161,10 +152,7 @@ function resolveIncludedModelColumn(model, includes, key, relationIdMapping) {
   let attribute = resolved.attribute;
 
   if (actualColumn === 'id') {
-    const relationMapping = findRelationMapping(
-      relationIdMapping,
-      resolved.foundModel
-    );
+    const relationMapping = findRelationMapping(relationIdMapping, resolved.foundModel);
 
     if (relationMapping && relationMapping.id_field) {
       actualColumn = relationMapping.id_field;
@@ -198,13 +186,7 @@ function resolveIncludedModelColumn(model, includes, key, relationIdMapping) {
  * @param {Array} relationIdMapping - Relation ID mapping configurations
  * @returns {Object} Flattened field processing result
  */
-function processFieldForFlattening(
-  key,
-  flattening,
-  model,
-  includes,
-  relationIdMapping
-) {
+function processFieldForFlattening(key, flattening, model, includes, relationIdMapping) {
   if (!flattening || typeof key !== 'string') {
     return { isFlattened: false };
   }
@@ -218,12 +200,7 @@ function processFieldForFlattening(
     return { isFlattened: false };
   }
 
-  const resolved = resolveIncludedModelColumn(
-    model,
-    includes,
-    includePath,
-    relationIdMapping
-  );
+  const resolved = resolveIncludedModelColumn(model, includes, includePath, relationIdMapping);
   if (resolved.error) {
     return { isFlattened: true, error: resolved.error };
   }
@@ -251,12 +228,7 @@ function processFieldForIncludes(key, model, includes, relationIdMapping) {
     return { hasIncludes: false };
   }
 
-  const resolved = resolveIncludedModelColumn(
-    model,
-    includes,
-    key,
-    relationIdMapping
-  );
+  const resolved = resolveIncludedModelColumn(model, includes, key, relationIdMapping);
   if (resolved.error) {
     return { hasIncludes: true, error: resolved.error };
   }
@@ -288,10 +260,7 @@ function findForeignKeyRelationMapping(fieldName, model, relationIdMapping) {
   for (let i = 0; i < associationNames.length; i++) {
     const association = model.associations[associationNames[i]];
 
-    if (
-      association.associationType === 'BelongsTo' &&
-      association.foreignKey === fieldName
-    ) {
+    if (association.associationType === 'BelongsTo' && association.foreignKey === fieldName) {
       const targetModel = association.target;
       const mapping = findRelationMapping(relationIdMapping, targetModel);
 
@@ -318,19 +287,13 @@ function findForeignKeyRelationMapping(fieldName, model, relationIdMapping) {
  * @param {Object} flattening - Flattening configuration
  * @returns {Object} Resolved field context
  */
-function resolveFieldContext(
-  key,
-  model,
-  includes,
-  relationIdMapping,
-  flattening
-) {
+function resolveFieldContext(key, model, includes, relationIdMapping, flattening) {
   const flattenedResult = processFieldForFlattening(
     key,
     flattening,
     model,
     includes,
-    relationIdMapping
+    relationIdMapping,
   );
   if (flattenedResult.error) {
     return flattenedResult;
@@ -339,12 +302,7 @@ function resolveFieldContext(
     return flattenedResult;
   }
 
-  const includesResult = processFieldForIncludes(
-    key,
-    model,
-    includes,
-    relationIdMapping
-  );
+  const includesResult = processFieldForIncludes(key, model, includes, relationIdMapping);
   if (includesResult.error) {
     return includesResult;
   }
@@ -387,31 +345,21 @@ function buildFieldPredicate(
   flattening,
   allowFilteringOn,
   blockFilteringOn,
-  aliases
+  aliases,
 ) {
   const dialect = getDatabaseDialect(model);
   const operators = getCaseInsensitiveOperators(dialect, Op);
 
-  const fieldCheck = checkFieldAllowed(
-    key,
-    allowFilteringOn,
-    blockFilteringOn,
-    aliases
-  );
+  const fieldCheck = checkFieldAllowed(key, allowFilteringOn, blockFilteringOn, aliases);
   if (!fieldCheck.allowed) {
     return { error: fieldCheck.error };
   }
 
   const internalKey = resolveAliasToInternal(key, aliases);
 
-  const fkMapping = findForeignKeyRelationMapping(
-    internalKey,
-    model,
-    relationIdMapping
-  );
+  const fkMapping = findForeignKeyRelationMapping(internalKey, model, relationIdMapping);
   if (fkMapping) {
-    const alias =
-      fkMapping.association.as || fkMapping.association.associationAccessor;
+    const alias = fkMapping.association.as || fkMapping.association.associationAccessor;
 
     let externalIdWhere;
     if (rawVal && typeof rawVal === 'object' && !Array.isArray(rawVal)) {
@@ -479,7 +427,7 @@ function buildFieldPredicate(
     model,
     includes,
     relationIdMapping,
-    flattening
+    flattening,
   );
   if (fieldContext.error) {
     return fieldContext;
@@ -496,7 +444,7 @@ function buildFieldPredicate(
       validateColumn,
       Op,
       operators,
-      attribute
+      attribute,
     );
   }
 
@@ -507,7 +455,7 @@ function buildFieldPredicate(
     validateModel,
     validateColumn,
     attribute,
-    operators
+    operators,
   );
 }
 
@@ -615,7 +563,7 @@ function buildObjectPredicate(
   validateColumn,
   Op,
   operators,
-  attribute
+  attribute,
 ) {
   if (!validateColumnExists(validateModel, validateColumn)) {
     return { error: `Invalid column '${sanitizeForError(key)}'` };
@@ -702,7 +650,7 @@ function buildEqualityPredicate(
   validateModel,
   validateColumn,
   attribute,
-  operators
+  operators,
 ) {
   if (!validateColumnExists(validateModel, validateColumn)) {
     return { error: `Invalid column '${sanitizeForError(key)}'` };
@@ -731,11 +679,7 @@ function mergeObjectProperties(target, source) {
   const allKeys = [...stringKeys, ...symbolKeys];
 
   for (const key of allKeys) {
-    if (
-      target[key] &&
-      typeof target[key] === 'object' &&
-      typeof source[key] === 'object'
-    ) {
+    if (target[key] && typeof target[key] === 'object' && typeof source[key] === 'object') {
       target[key] = Object.assign({}, target[key], source[key]);
     } else {
       target[key] = source[key];
@@ -767,7 +711,7 @@ function processAndFilters(
   flattening,
   allowFilteringOn,
   blockFilteringOn,
-  aliases
+  aliases,
 ) {
   const parts = [];
 
@@ -781,7 +725,7 @@ function processAndFilters(
       flattening,
       allowFilteringOn,
       blockFilteringOn,
-      aliases
+      aliases,
     );
 
     if (subWhere && subWhere.__error) {
@@ -828,7 +772,7 @@ function processOrFilters(
   flattening,
   allowFilteringOn,
   blockFilteringOn,
-  aliases
+  aliases,
 ) {
   const parts = [];
 
@@ -842,7 +786,7 @@ function processOrFilters(
       flattening,
       allowFilteringOn,
       blockFilteringOn,
-      aliases
+      aliases,
     );
 
     if (subWhere && subWhere.__error) {
@@ -885,7 +829,7 @@ function processImplicitAndFilters(
   flattening,
   allowFilteringOn,
   blockFilteringOn,
-  aliases
+  aliases,
 ) {
   const keys = Object.keys(filters);
   const andParts = [];
@@ -915,7 +859,7 @@ function processImplicitAndFilters(
       flattening,
       allowFilteringOn,
       blockFilteringOn,
-      aliases
+      aliases,
     );
 
     if (predicate && predicate.error) {
@@ -983,7 +927,7 @@ function buildWhere(
   flattening,
   allowFilteringOn,
   blockFilteringOn,
-  aliases
+  aliases,
 ) {
   if (!filters || typeof filters !== 'object') {
     return {};
@@ -999,7 +943,7 @@ function buildWhere(
       flattening,
       allowFilteringOn,
       blockFilteringOn,
-      aliases
+      aliases,
     );
   }
 
@@ -1013,7 +957,7 @@ function buildWhere(
       flattening,
       allowFilteringOn,
       blockFilteringOn,
-      aliases
+      aliases,
     );
   }
 
@@ -1026,7 +970,7 @@ function buildWhere(
     flattening,
     allowFilteringOn,
     blockFilteringOn,
-    aliases
+    aliases,
   );
 }
 
@@ -1093,7 +1037,7 @@ function resolveOrderColumnName(column, idMapping) {
  */
 function buildIncludeChain(resolved, parts) {
   if (Array.isArray(resolved.includeChain)) {
-    return resolved.includeChain.map((c) => ({ model: c.model, as: c.as }));
+    return resolved.includeChain.map(c => ({ model: c.model, as: c.as }));
   }
 
   return [
@@ -1114,12 +1058,7 @@ function buildIncludeChain(resolved, parts) {
  * @param {Array} relationIdMapping - Relation ID mapping configurations
  * @returns {Object} Processing result with includeChain and attribute
  */
-function processIncludedOrderColumn(
-  model,
-  columnName,
-  includes,
-  relationIdMapping
-) {
+function processIncludedOrderColumn(model, columnName, includes, relationIdMapping) {
   const resolved = resolveIncludedAttribute(model, includes || [], columnName);
   if (!resolved) {
     return { error: `Invalid order column '${sanitizeForError(columnName)}'` };
@@ -1129,10 +1068,7 @@ function processIncludedOrderColumn(
   let attribute = parts[parts.length - 1];
 
   if (attribute === 'id') {
-    const relationMapping = findRelationMapping(
-      relationIdMapping,
-      resolved.foundModel
-    );
+    const relationMapping = findRelationMapping(relationIdMapping, resolved.foundModel);
     if (relationMapping && relationMapping.id_field) {
       attribute = relationMapping.id_field;
     }
@@ -1159,7 +1095,7 @@ function processOrderItemForFlattening(
   model,
   includes,
   relationIdMapping,
-  direction
+  direction,
 ) {
   if (!flattening || typeof columnName !== 'string') {
     return { processed: false };
@@ -1174,12 +1110,7 @@ function processOrderItemForFlattening(
     return { processed: false };
   }
 
-  const result = processIncludedOrderColumn(
-    model,
-    includePath,
-    includes,
-    relationIdMapping
-  );
+  const result = processIncludedOrderColumn(model, includePath, includes, relationIdMapping);
   if (result.error) {
     return { processed: true, error: result.error };
   }
@@ -1200,23 +1131,12 @@ function processOrderItemForFlattening(
  * @param {string} direction - The sort direction
  * @returns {Object} Processing result
  */
-function processOrderItemForIncludes(
-  columnName,
-  model,
-  includes,
-  relationIdMapping,
-  direction
-) {
+function processOrderItemForIncludes(columnName, model, includes, relationIdMapping, direction) {
   if (typeof columnName !== 'string' || !columnName.includes('.')) {
     return { processed: false };
   }
 
-  const result = processIncludedOrderColumn(
-    model,
-    columnName,
-    includes,
-    relationIdMapping
-  );
+  const result = processIncludedOrderColumn(model, columnName, includes, relationIdMapping);
   if (result.error) {
     return { processed: true, error: result.error };
   }
@@ -1255,7 +1175,7 @@ function buildOrdering(
   flattening,
   allowOrderingOn,
   blockOrderingOn,
-  aliases
+  aliases,
 ) {
   const items = normalizeOrderingItems(ordering);
   const orderClauses = [];
@@ -1270,12 +1190,7 @@ function buildOrdering(
       continue;
     }
 
-    const fieldCheck = checkFieldAllowed(
-      column,
-      allowOrderingOn,
-      blockOrderingOn,
-      aliases
-    );
+    const fieldCheck = checkFieldAllowed(column, allowOrderingOn, blockOrderingOn, aliases);
     if (!fieldCheck.allowed) {
       return { error: fieldCheck.error };
     }
@@ -1291,7 +1206,7 @@ function buildOrdering(
       model,
       includes,
       relationIdMapping,
-      direction
+      direction,
     );
     if (flattenedResult.error) {
       return flattenedResult;
@@ -1306,7 +1221,7 @@ function buildOrdering(
       model,
       includes,
       relationIdMapping,
-      direction
+      direction,
     );
     if (includesResult.error) {
       return includesResult;
@@ -1409,7 +1324,7 @@ function logBadRequest(message, error, body, req) {
     console.warn(
       `[Apialize] ${message}: ${error}. Body:`,
       JSON.stringify(body, null, 2),
-      `URL: ${req.originalUrl}`
+      `URL: ${req.originalUrl}`,
     );
   }
 }
@@ -1426,11 +1341,11 @@ function hasIncludedFieldsInFilters(filters) {
   }
 
   if (Array.isArray(filters.and)) {
-    return filters.and.some((item) => hasIncludedFieldsInFilters(item));
+    return filters.and.some(item => hasIncludedFieldsInFilters(item));
   }
 
   if (Array.isArray(filters.or)) {
-    return filters.or.some((item) => hasIncludedFieldsInFilters(item));
+    return filters.or.some(item => hasIncludedFieldsInFilters(item));
   }
 
   const keys = Object.keys(filters);
@@ -1517,20 +1432,10 @@ async function processSearchRequest(context, config, req, _res) {
   const body = (req && req.body) || {};
   const { filters, ordering, paging } = extractSearchParameters(body);
 
-  const mergedReqOptions = mergeReqOptionsIntoModelOptions(
-    req,
-    context.modelOptions
-  );
+  const mergedReqOptions = mergeReqOptionsIntoModelOptions(req, context.modelOptions);
   req.apialize.options = mergedReqOptions;
 
-  const { page, pageSize } = processPaging(
-    paging,
-    config.defaultPageSize,
-    config.maxPageSize
-  );
-
-
-
+  const { page, pageSize } = processPaging(paging, config.defaultPageSize, config.maxPageSize);
 
   if (req.apialize.options.limit === undefined) {
     req.apialize.options.limit = pageSize;
@@ -1539,16 +1444,10 @@ async function processSearchRequest(context, config, req, _res) {
     req.apialize.options.offset = (page - 1) * pageSize;
   }
 
-
-
   const effectivePageSize = req.apialize.options.limit;
   const effectiveOffset = req.apialize.options.offset || 0;
   const effectivePage =
-    effectivePageSize > 0
-      ? Math.floor(effectiveOffset / effectivePageSize) + 1
-      : page;
-
-
+    effectivePageSize > 0 ? Math.floor(effectiveOffset / effectivePageSize) + 1 : page;
 
   if (context.provider) {
     return await runRecordProvider(context, config, req, {
@@ -1564,19 +1463,10 @@ async function processSearchRequest(context, config, req, _res) {
 
   if (config.flattening) {
     const { validateFlatteningConfig } = require('../listUtils');
-    const validation = validateFlatteningConfig(
-      config.flattening,
-      context.model,
-      includes
-    );
+    const validation = validateFlatteningConfig(config.flattening, context.model, includes);
 
     if (!validation.isValid) {
-      logBadRequest(
-        'Flattening validation failed',
-        validation.error,
-        body,
-        req
-      );
+      logBadRequest('Flattening validation failed', validation.error, body, req);
       throw new ValidationError('Bad request');
     }
 
@@ -1604,7 +1494,7 @@ async function processSearchRequest(context, config, req, _res) {
     config.flattening,
     config.allowFilteringOn,
     config.blockFilteringOn,
-    config.aliases
+    config.aliases,
   );
 
   let whereTree = whereResult;
@@ -1624,14 +1514,14 @@ async function processSearchRequest(context, config, req, _res) {
     const currentIncludes = req.apialize.options.include || [];
     const includeMap = new Map();
 
-    currentIncludes.forEach((inc) => {
+    currentIncludes.forEach(inc => {
       const key = inc.as || (inc.association && inc.association.as);
       if (key) {
         includeMap.set(key, inc);
       }
     });
 
-    requiredIncludes.forEach((reqInc) => {
+    requiredIncludes.forEach(reqInc => {
       const key = reqInc.as || (reqInc.association && reqInc.association.as);
       if (key) {
         const existing = includeMap.get(key);
@@ -1692,7 +1582,6 @@ async function processSearchRequest(context, config, req, _res) {
     }
   }
 
-
   if (body.count_only) {
     const countOptions = {};
     if (req.apialize.options.where) {
@@ -1714,9 +1603,6 @@ async function processSearchRequest(context, config, req, _res) {
     };
   }
 
-
-
-
   if (req.apialize.options.order === undefined) {
     const orderArray = buildOrdering(
       context.model,
@@ -1729,7 +1615,7 @@ async function processSearchRequest(context, config, req, _res) {
       config.flattening,
       config.allowOrderingOn,
       config.blockOrderingOn,
-      config.aliases
+      config.aliases,
     );
 
     if (orderArray && orderArray.error) {
@@ -1748,7 +1634,7 @@ async function processSearchRequest(context, config, req, _res) {
       idMappingParam,
       config.relation_id_mapping,
       context.model,
-      req.apialize.options.include
+      req.apialize.options.include,
     );
   };
 
@@ -1764,7 +1650,7 @@ async function processSearchRequest(context, config, req, _res) {
     config.id_mapping,
     normalizeRowsFn,
     config.flattening,
-    config.aliases
+    config.aliases,
   );
 
   return response;

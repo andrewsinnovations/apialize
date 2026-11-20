@@ -32,7 +32,7 @@ describe('single() with id_mapping option', () => {
           allowNull: false,
         },
       },
-      { tableName: 'test_models', timestamps: false }
+      { tableName: 'test_models', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -115,9 +115,7 @@ describe('single() with id_mapping option', () => {
         success: true,
         record: { name: 'Test Item', id: 'ext-789' },
       });
-      expect(
-        Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')
-      ).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')).toBe(false);
     });
 
     test('should return 404 when record not found with custom mapping', async () => {
@@ -139,7 +137,7 @@ describe('single() with id_mapping option', () => {
         single(TestModel, {
           id_mapping: 'external_id',
           middleware: [testMiddleware],
-        })
+        }),
       );
 
       // Create a test record
@@ -156,9 +154,7 @@ describe('single() with id_mapping option', () => {
         success: true,
         record: { name: 'Test Item', id: 'ext-middleware-test' },
       });
-      expect(
-        Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')
-      ).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')).toBe(false);
     });
   });
 
@@ -181,9 +177,7 @@ describe('single() with id_mapping option', () => {
         success: true,
         record: { name: 'Numeric External ID', id: '12345' },
       });
-      expect(
-        Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')
-      ).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')).toBe(false);
     });
 
     test('should handle special characters in external_id', async () => {
@@ -206,9 +200,7 @@ describe('single() with id_mapping option', () => {
         success: true,
         record: { name: 'Special ID', id: specialId },
       });
-      expect(
-        Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')
-      ).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')).toBe(false);
     });
   });
 
@@ -226,7 +218,7 @@ describe('single() with id_mapping option', () => {
         single(TestModel, {
           id_mapping: 'external_id',
           middleware: [contextCheckMiddleware],
-        })
+        }),
       );
 
       // Create a test record
@@ -253,7 +245,7 @@ describe('single() with id_mapping option', () => {
         single(TestModel, {
           id_mapping: 'external_id',
           middleware: [addWhereMiddleware],
-        })
+        }),
       );
 
       // Create two records with same external_id but different names
@@ -261,9 +253,7 @@ describe('single() with id_mapping option', () => {
         .post('/items')
         .send({ name: 'Context Test', external_id: 'shared-ext-id' });
 
-      await request(app)
-        .post('/items')
-        .send({ name: 'Other Name', external_id: 'other-ext-id' });
+      await request(app).post('/items').send({ name: 'Other Name', external_id: 'other-ext-id' });
 
       // This should find the record because name matches the middleware condition
       const getRes1 = await request(app).get(`/items/shared-ext-id`);

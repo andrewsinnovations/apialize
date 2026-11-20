@@ -31,7 +31,7 @@ describe('Auto Relation ID Mapping - Included Models in Response', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     const Album = sequelize.define(
@@ -48,7 +48,7 @@ describe('Auto Relation ID Mapping - Included Models in Response', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     const Song = sequelize.define(
@@ -62,7 +62,7 @@ describe('Auto Relation ID Mapping - Included Models in Response', () => {
       {
         timestamps: false,
         tableName: 'songs',
-      }
+      },
     );
 
     // Associations
@@ -137,8 +137,8 @@ describe('Auto Relation ID Mapping - Included Models in Response', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)

@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _list,
-  _create,
-  _single,
-  _update,
-  patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { _list, _create, _single, _update, patch, _destroy, _search } = require('../../src');
 
 /**
  * Tests for modelOptions.scopes functionality - patch operations
@@ -49,11 +41,11 @@ describe('modelOptions scopes support', () => {
       {
         tableName: 'modeloptions_scopes_items',
         timestamps: false,
-      }
+      },
     );
 
     // Add various scopes for testing
-    Item.addScope('byTenant', (tenantId) => ({
+    Item.addScope('byTenant', tenantId => ({
       where: { tenant_id: tenantId },
     }));
 
@@ -145,8 +137,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: ['featured'],
-          }
-        )
+          },
+        ),
       );
 
       // Try to patch a non-featured item - should return 404

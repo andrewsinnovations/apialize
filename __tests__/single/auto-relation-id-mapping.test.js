@@ -3,14 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _create,
-  _update,
-  _patch,
-  _list,
-  _search,
-  single,
-} = require('../../src');
+const { _create, _update, _patch, _list, _search, single } = require('../../src');
 
 describe('auto_relation_id_mapping feature', () => {
   let sequelize;
@@ -43,7 +36,7 @@ describe('auto_relation_id_mapping feature', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     // Album model with apialize_id configured
@@ -65,7 +58,7 @@ describe('auto_relation_id_mapping feature', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     // Song model without apialize_id configured
@@ -82,7 +75,7 @@ describe('auto_relation_id_mapping feature', () => {
         album_id: { type: DataTypes.INTEGER, allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'songs', timestamps: false }
+      { tableName: 'songs', timestamps: false },
     );
 
     // Set up associations
@@ -109,7 +102,7 @@ describe('auto_relation_id_mapping feature', () => {
         { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
         { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     const [album1, album2, album3] = await Album.bulkCreate(
@@ -130,7 +123,7 @@ describe('auto_relation_id_mapping feature', () => {
           artist_id: artist2.id,
         },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     await Song.bulkCreate([
@@ -176,8 +169,8 @@ describe('auto_relation_id_mapping feature', () => {
           {}, // auto_relation_id_mapping defaults to true
           {
             include: [{ model: Artist, as: 'artist' }],
-          }
-        )
+          },
+        ),
       );
 
       // Get album - should map artist_id in response

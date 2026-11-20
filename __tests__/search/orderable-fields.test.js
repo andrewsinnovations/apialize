@@ -55,7 +55,7 @@ describe('Ordering Field Controls', () => {
       {
         tableName: 'items',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -104,7 +104,7 @@ describe('Ordering Field Controls', () => {
         {},
         {
           allow_ordering_on: ['name', 'price'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -126,7 +126,7 @@ describe('Ordering Field Controls', () => {
         {},
         {
           allow_ordering_on: ['name', 'price'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -146,7 +146,7 @@ describe('Ordering Field Controls', () => {
         {},
         {
           allow_ordering_on: ['category', 'score'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -168,7 +168,7 @@ describe('Ordering Field Controls', () => {
         {},
         {
           allow_ordering_on: ['category'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -190,7 +190,7 @@ describe('Ordering Field Controls', () => {
         {},
         {
           allow_ordering_on: null,
-        }
+        },
       );
       await seedData(Item);
 
@@ -209,7 +209,7 @@ describe('Ordering Field Controls', () => {
         {},
         {
           allow_ordering_on: [],
-        }
+        },
       );
       await seedData(Item);
 
@@ -229,7 +229,7 @@ describe('Ordering Field Controls', () => {
         {
           allow_ordering_on: ['price'],
           allow_filtering_on: ['category'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -256,7 +256,7 @@ describe('Ordering Field Controls', () => {
           {},
           {
             block_ordering_on: ['name', 'status'],
-          }
+          },
         );
         await seedData(Item);
 
@@ -284,7 +284,7 @@ describe('Ordering Field Controls', () => {
           {},
           {
             block_ordering_on: ['name', 'status'],
-          }
+          },
         );
         await seedData(Item);
 
@@ -306,7 +306,7 @@ describe('Ordering Field Controls', () => {
           {},
           {
             block_ordering_on: ['score'],
-          }
+          },
         );
         await seedData(Item);
 
@@ -331,7 +331,7 @@ describe('Ordering Field Controls', () => {
           {
             allow_ordering_on: ['name', 'category', 'price'],
             block_ordering_on: ['price'], // price is in both - block wins
-          }
+          },
         );
         await seedData(Item);
 
@@ -359,7 +359,7 @@ describe('Ordering Field Controls', () => {
           {
             allow_ordering_on: ['name', 'category', 'price'],
             block_ordering_on: ['price'],
-          }
+          },
         );
         await seedData(Item);
 
@@ -393,7 +393,7 @@ describe('Ordering Field Controls', () => {
         {
           allow_filtering_on: ['category'],
           allow_ordering_on: ['price'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -418,7 +418,7 @@ describe('Ordering Field Controls', () => {
         {
           allow_filtering_on: ['category'],
           allow_ordering_on: ['price'],
-        }
+        },
       );
       await seedData(Item);
 

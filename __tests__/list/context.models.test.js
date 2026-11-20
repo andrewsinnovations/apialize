@@ -24,7 +24,7 @@ describe('context.models - availability across operations', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING },
       },
-      { timestamps: false, tableName: 'users' }
+      { timestamps: false, tableName: 'users' },
     );
 
     const Post = sequelize.define(
@@ -34,7 +34,7 @@ describe('context.models - availability across operations', () => {
         title: { type: DataTypes.STRING },
         user_id: { type: DataTypes.INTEGER },
       },
-      { timestamps: false, tableName: 'posts' }
+      { timestamps: false, tableName: 'posts' },
     );
 
     User.hasMany(Post, { foreignKey: 'user_id', as: 'posts' });
@@ -56,11 +56,11 @@ describe('context.models - availability across operations', () => {
     app.use(
       '/users',
       list(User, {
-        pre: async (context) => {
+        pre: async context => {
           capturedModels = context.models;
           return context;
         },
-      })
+      }),
     );
 
     await User.create({ name: 'Charlie' });

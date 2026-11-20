@@ -33,7 +33,7 @@ async function build({
       user_id: { type: DataTypes.INTEGER, allowNull: true },
       parent_id: { type: DataTypes.INTEGER, allowNull: true },
     },
-    { tableName: 'update_items', timestamps: false }
+    { tableName: 'update_items', timestamps: false },
   );
   await sequelize.sync({ force: true });
 
@@ -41,10 +41,7 @@ async function build({
   app.use(bodyParser.json());
   if (mountCreate) app.use('/items', create(Item));
   if (mountSingle)
-    app.use(
-      '/items',
-      single(Item, { id_mapping: updateOptions.id_mapping || 'id' })
-    );
+    app.use('/items', single(Item, { id_mapping: updateOptions.id_mapping || 'id' }));
   app.use('/items', update(Item, updateOptions, modelOptions));
 
   return { sequelize, Item, app };
@@ -88,9 +85,7 @@ describe('update operation: comprehensive options coverage', () => {
     const id = created.body.id;
 
     // PUT with only name provided would null external_id (NOT NULL). Include external_id to preserve it.
-    const put = await request(app)
-      .put(`/items/${id}`)
-      .send({ name: 'Beta', external_id: 'ex-1' });
+    const put = await request(app).put(`/items/${id}`).send({ name: 'Beta', external_id: 'ex-1' });
     expect(put.status).toBe(200);
     expect(put.body).toMatchObject({ success: true });
 
@@ -107,9 +102,7 @@ describe('update operation: comprehensive options coverage', () => {
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
 
-    const created = await request(app)
-      .post('/items')
-      .send({ external_id: 'ex-2', name: 'A' });
+    const created = await request(app).post('/items').send({ external_id: 'ex-2', name: 'A' });
     expect(created.status).toBe(201);
     const id = created.body.id;
 
@@ -135,9 +128,7 @@ describe('update operation: comprehensive options coverage', () => {
       .send({ external_id: 'ext-A', name: 'A', desc: 'x', category: 'c' });
     expect(created.status).toBe(201);
 
-    const put = await request(app)
-      .put(`/items/ext-A`)
-      .send({ name: 'B', external_id: 'ext-B' }); // attempt to change mapping should be ignored
+    const put = await request(app).put(`/items/ext-A`).send({ name: 'B', external_id: 'ext-B' }); // attempt to change mapping should be ignored
     expect(put.status).toBe(200);
 
     const rec = await getRecord(Item, { external_id: 'ext-A' });
@@ -256,21 +247,19 @@ describe('update operation: comprehensive options coverage', () => {
     sequelize = ctx.sequelize;
     const { app } = ctx;
 
-    const put = await request(app)
-      .put(`/items/missing-exid`)
-      .send({ name: 'Nope' });
+    const put = await request(app).put(`/items/missing-exid`).send({ name: 'Nope' });
     expect(put.status).toBe(404);
   });
 
   test('pre/post hooks: transaction present and payload mutated', async () => {
     const ctx = await build({
       updateOptions: {
-        pre: async (context) => {
+        pre: async context => {
           expect(context.transaction).toBeTruthy();
           expect(typeof context.transaction.commit).toBe('function');
           return { ok: true };
         },
-        post: async (context) => {
+        post: async context => {
           expect(context.preResult).toEqual({ ok: true });
           context.payload.hook = 'post';
         },
@@ -279,15 +268,11 @@ describe('update operation: comprehensive options coverage', () => {
     sequelize = ctx.sequelize;
     const { _Item, app } = ctx;
 
-    const created = await request(app)
-      .post('/items')
-      .send({ external_id: 'hook-1', name: 'A' });
+    const created = await request(app).post('/items').send({ external_id: 'hook-1', name: 'A' });
     expect(created.status).toBe(201);
     const id = created.body.id;
 
-    const put = await request(app)
-      .put(`/items/${id}`)
-      .send({ name: 'B', external_id: 'hook-1' });
+    const put = await request(app).put(`/items/${id}`).send({ name: 'B', external_id: 'hook-1' });
     expect(put.status).toBe(200);
     expect(put.body.success).toBe(true);
     expect(put.body.hook).toBe('post');
@@ -298,29 +283,29 @@ describe('update operation: comprehensive options coverage', () => {
     const ctx = await build({
       updateOptions: {
         pre: [
-          async (context) => {
+          async context => {
             executionOrder.push('pre1');
             expect(context.transaction).toBeTruthy();
             return { step: 1 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre2');
             expect(context.transaction).toBeTruthy();
             return { step: 2 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre3');
             expect(context.transaction).toBeTruthy();
             return { step: 3, finalPre: true };
           },
         ],
         post: [
-          async (context) => {
+          async context => {
             executionOrder.push('post1');
             expect(context.preResult).toEqual({ step: 3, finalPre: true });
             context.payload.hook1 = 'executed';
           },
-          async (context) => {
+          async context => {
             executionOrder.push('post2');
             expect(context.payload.hook1).toBe('executed');
             context.payload.hook2 = 'also-executed';

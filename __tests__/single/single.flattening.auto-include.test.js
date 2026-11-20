@@ -29,7 +29,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     const PersonNames = sequelize.define(
@@ -45,7 +45,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
       {
         timestamps: false,
         tableName: 'person_names',
-      }
+      },
     );
 
     const Address = sequelize.define(
@@ -60,7 +60,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
       {
         timestamps: false,
         tableName: 'addresses',
-      }
+      },
     );
 
     // Associations
@@ -142,8 +142,8 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
               attributes: ['first_name', 'last_name'],
             },
           },
-          {} // Empty modelOptions - no include specified
-        )
+          {}, // Empty modelOptions - no include specified
+        ),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -173,7 +173,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
             as: 'Name',
             attributes: ['first_name', 'last_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons/person-123');
@@ -196,13 +196,9 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
           flattening: {
             model: PersonNames,
             as: 'Name',
-            attributes: [
-              'first_name',
-              ['last_name', 'surname'],
-              ['age', 'person_age'],
-            ],
+            attributes: ['first_name', ['last_name', 'surname'], ['age', 'person_age']],
           },
-        })
+        }),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -242,8 +238,8 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
                 where: { is_preferred: true }, // Additional filter
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // person1 has preferred name, should work
@@ -279,7 +275,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
             attributes: ['first_name'],
             required: false, // Should include persons without names
           },
-        })
+        }),
       );
 
       const res = await request(app).get(`/persons/${person3.id}`);
@@ -311,7 +307,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
               attributes: ['street', 'city'],
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -356,8 +352,8 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
                 required: true,
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -387,8 +383,8 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Name', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -409,7 +405,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
             as: 'Name',
             attributes: ['first_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons/99999');
@@ -442,7 +438,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
             as: 'Name',
             attributes: ['first_name', 'last_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -472,7 +468,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
             as: 'Name',
             attributes: ['first_name'],
           },
-        })
+        }),
       );
 
       // Should find active person
@@ -496,7 +492,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
             as: 'Name',
             attributes: ['first_name', 'last_name', 'age', 'is_preferred'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -522,7 +518,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
             model: PersonNames,
             attributes: ['first_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -557,8 +553,8 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
           {},
           {
             include: [{ model: PersonNames, as: 'Name' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -584,7 +580,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
           first_name: { type: DataTypes.STRING, allowNull: true },
           last_name: { type: DataTypes.STRING, allowNull: true },
         },
-        { timestamps: false, tableName: 'person_names' }
+        { timestamps: false, tableName: 'person_names' },
       );
 
       const Person = sequelize.define(
@@ -599,7 +595,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
           primary_name_id: { type: DataTypes.INTEGER, allowNull: true },
           backup_name_id: { type: DataTypes.INTEGER, allowNull: true },
         },
-        { timestamps: false, tableName: 'persons' }
+        { timestamps: false, tableName: 'persons' },
       );
 
       Person.belongsTo(PersonNames, {
@@ -657,7 +653,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
               ],
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get(`/persons/${person.id}`);

@@ -29,7 +29,7 @@ describe('Response Flattening - Full Include Options Support', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     const PersonNames = sequelize.define(
@@ -46,7 +46,7 @@ describe('Response Flattening - Full Include Options Support', () => {
       {
         timestamps: false,
         tableName: 'person_names',
-      }
+      },
     );
 
     const Address = sequelize.define(
@@ -60,7 +60,7 @@ describe('Response Flattening - Full Include Options Support', () => {
       {
         timestamps: false,
         tableName: 'addresses',
-      }
+      },
     );
 
     // Associations
@@ -160,7 +160,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             attributes: ['first_name', 'last_name', 'age'], // Use simple names first
             required: true,
           },
-        })
+        }),
       );
 
       const res = await request(app)

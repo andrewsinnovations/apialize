@@ -44,7 +44,7 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
         user_id: { type: DataTypes.STRING, allowNull: false },
         data: { type: DataTypes.STRING },
       },
-      { tableName: 'records', timestamps: false }
+      { tableName: 'records', timestamps: false },
     );
     Session = sequelize.define(
       'Session',
@@ -52,12 +52,12 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
         token: { type: DataTypes.STRING, primaryKey: true },
         user_id: { type: DataTypes.STRING, allowNull: false },
       },
-      { tableName: 'sessions', timestamps: false }
+      { tableName: 'sessions', timestamps: false },
     );
     await sequelize.sync({ force: true });
 
     // Hook to always generate external_id if not provided
-    Record.beforeCreate((instance) => {
+    Record.beforeCreate(instance => {
       if (!instance.external_id) instance.external_id = randId();
     });
   });
@@ -106,9 +106,7 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
     const opts = { middleware: [authOwnership] };
     app.use('/records', crud(Record, opts)); // crud adapts to new operation signatures
 
-    app.use((err, _req, res, _next) =>
-      res.status(500).json({ error: err.message })
-    );
+    app.use((err, _req, res, _next) => res.status(500).json({ error: err.message }));
   });
 
   test('users can only CRUD their own records via bearer token', async () => {
@@ -116,14 +114,8 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
     const authB = { Authorization: `Bearer ${tokens.userB}` };
 
     // User A creates two records (no external_id supplied)
-    const createA1 = await request(app)
-      .post('/records')
-      .set(authA)
-      .send({ data: 'A1' });
-    const createA2 = await request(app)
-      .post('/records')
-      .set(authA)
-      .send({ data: 'A2' });
+    const createA1 = await request(app).post('/records').set(authA).send({ data: 'A1' });
+    const createA2 = await request(app).post('/records').set(authA).send({ data: 'A2' });
     if (createA1.status !== 201) {
       console.log('createA1 error body', createA1.body);
     }
@@ -134,10 +126,7 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
     const a2 = createA2.body.id;
 
     // User B creates one record
-    const createB1 = await request(app)
-      .post('/records')
-      .set(authB)
-      .send({ data: 'B1' });
+    const createB1 = await request(app).post('/records').set(authB).send({ data: 'B1' });
     expect(createB1.status).toBe(201);
     const b1 = createB1.body.id;
 
@@ -145,7 +134,7 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
     const listA = await request(app).get('/records').set(authA);
     expect(listA.status).toBe(200);
     expect(listA.body.meta.paging.count).toBe(2);
-    expect(listA.body.data.map((r) => r.data).sort()).toEqual(['A1', 'A2']);
+    expect(listA.body.data.map(r => r.data).sort()).toEqual(['A1', 'A2']);
 
     const listB = await request(app).get('/records').set(authB);
     expect(listB.status).toBe(200);
@@ -171,25 +160,16 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
     expect(verifyA1.body.record.data).toBe('A1-updated');
 
     // Patch other user's record (User B tries to patch A1) -> 404
-    const patchA1ByB = await request(app)
-      .patch(`/records/${a1}`)
-      .set(authB)
-      .send({ data: 'hack' });
+    const patchA1ByB = await request(app).patch(`/records/${a1}`).set(authB).send({ data: 'hack' });
     expect(patchA1ByB.status).toBe(404);
 
     // PUT replace own record (User B)
-    const putB1 = await request(app)
-      .put(`/records/${b1}`)
-      .set(authB)
-      .send({ data: 'B1-replaced' });
+    const putB1 = await request(app).put(`/records/${b1}`).set(authB).send({ data: 'B1-replaced' });
     expect(putB1.status).toBe(200);
     expect(putB1.body).toMatchObject({ success: true });
 
     // PUT other user's record -> 404
-    const putA2ByB = await request(app)
-      .put(`/records/${a2}`)
-      .set(authB)
-      .send({ data: 'takeover' });
+    const putA2ByB = await request(app).put(`/records/${a2}`).set(authB).send({ data: 'takeover' });
     expect(putA2ByB.status).toBe(404);
 
     // Delete own record

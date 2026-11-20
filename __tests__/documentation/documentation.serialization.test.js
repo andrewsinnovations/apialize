@@ -25,7 +25,7 @@ describe('Documentation: serialization.md', () => {
         name: { type: DataTypes.STRING(100), allowNull: false },
         price: { type: DataTypes.INTEGER },
       },
-      { tableName: 'products', timestamps: false }
+      { tableName: 'products', timestamps: false },
     );
     await sequelize.sync({ force: true });
     await Product.bulkCreate([
@@ -57,7 +57,7 @@ describe('Documentation: serialization.md', () => {
 
   describe('Per-record serialization (serialize_record)', () => {
     test('one reused record-shaping function across list and single', async () => {
-      const serializeProduct = (product) => ({
+      const serializeProduct = product => ({
         id: product.id,
         title: product.name,
       });
@@ -93,7 +93,7 @@ describe('Documentation: serialization.md', () => {
             id: record.id,
             via: context.operationType,
           }),
-        })
+        }),
       );
 
       const res = await request(app).get('/products');
@@ -116,7 +116,7 @@ describe('Documentation: serialization.md', () => {
             ok: true,
             products: context.payload.data,
           }),
-        })
+        }),
       );
 
       const res = await request(app).get('/products');
@@ -139,16 +139,14 @@ describe('Documentation: serialization.md', () => {
             operation: context.operationType,
             payload: context.payload,
           }),
-        })
+        }),
       );
 
       const listed = await request(app).get('/products');
       expect(listed.body.operation).toBe('list');
       expect(listed.body.payload.data).toBeDefined();
 
-      const created = await request(app)
-        .post('/products')
-        .send({ name: 'Gamma' });
+      const created = await request(app).post('/products').send({ name: 'Gamma' });
       expect(created.status).toBe(201);
       expect(created.body.operation).toBe('create');
       expect(created.body.payload.id).toBeDefined();
@@ -162,7 +160,7 @@ describe('Documentation: serialization.md', () => {
       app.use(
         '/products',
         list(Product, {
-          serialize_record: (product) => ({
+          serialize_record: product => ({
             id: product.id,
             title: product.name,
           }),
@@ -170,7 +168,7 @@ describe('Documentation: serialization.md', () => {
             items: context.payload.data,
             total: context.payload.data.length,
           }),
-        })
+        }),
       );
 
       const res = await request(app).get('/products');
@@ -187,7 +185,7 @@ describe('Documentation: serialization.md', () => {
   describe('Where to configure', () => {
     test('instance default vs per-endpoint override', async () => {
       const apialize = create_apialize({
-        default: { serialize_record: (p) => ({ id: p.id, title: p.name }) },
+        default: { serialize_record: p => ({ id: p.id, title: p.name }) },
       });
 
       const app = express();
@@ -196,8 +194,8 @@ describe('Documentation: serialization.md', () => {
       app.use(
         '/catalog',
         apialize.list(Product, {
-          serialize_record: (p) => ({ id: p.id, name: p.name, price: p.price }),
-        })
+          serialize_record: p => ({ id: p.id, name: p.name, price: p.price }),
+        }),
       );
 
       const products = await request(app).get('/products');
@@ -214,7 +212,7 @@ describe('Documentation: serialization.md', () => {
 
   describe('Async serializers', () => {
     test('async serialize_record is awaited per row', async () => {
-      const getStock = async (id) => {
+      const getStock = async id => {
         await Promise.resolve();
         return id * 100;
       };
@@ -224,11 +222,11 @@ describe('Documentation: serialization.md', () => {
       app.use(
         '/products',
         list(Product, {
-          serialize_record: async (product) => {
+          serialize_record: async product => {
             const stock = await getStock(product.id);
             return { id: product.id, title: product.name, stock };
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/products');

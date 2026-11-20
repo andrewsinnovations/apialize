@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _list,
-  _create,
-  _single,
-  update,
-  _patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { _list, _create, _single, update, _patch, _destroy, _search } = require('../../src');
 
 /**
  * Tests for modelOptions.scopes functionality - update operations
@@ -49,11 +41,11 @@ describe('modelOptions scopes support', () => {
       {
         tableName: 'modeloptions_scopes_items',
         timestamps: false,
-      }
+      },
     );
 
     // Add various scopes for testing
-    Item.addScope('byTenant', (tenantId) => ({
+    Item.addScope('byTenant', tenantId => ({
       where: { tenant_id: tenantId },
     }));
 
@@ -145,8 +137,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: ['activeOnly'],
-          }
-        )
+          },
+        ),
       );
 
       // Try to update an inactive item - should return 404
@@ -181,8 +173,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: [{ name: 'byTenant', args: [1] }, 'activeOnly'],
-          }
-        )
+          },
+        ),
       );
 
       // Try to update an active item from tenant 2 - should return 404
@@ -198,17 +190,15 @@ describe('modelOptions scopes support', () => {
       const tenant1Item = await Item.findOne({
         where: { tenant_id: 1, status: 'active' },
       });
-      const response2 = await request(app)
-        .put(`/items/${tenant1Item.id}`)
-        .send({
-          external_id: tenant1Item.external_id,
-          name: 'Updated Tenant 1 Item',
-          category: tenant1Item.category,
-          status: tenant1Item.status,
-          tenant_id: tenant1Item.tenant_id,
-          price: tenant1Item.price,
-          is_featured: tenant1Item.is_featured,
-        });
+      const response2 = await request(app).put(`/items/${tenant1Item.id}`).send({
+        external_id: tenant1Item.external_id,
+        name: 'Updated Tenant 1 Item',
+        category: tenant1Item.category,
+        status: tenant1Item.status,
+        tenant_id: tenant1Item.tenant_id,
+        price: tenant1Item.price,
+        is_featured: tenant1Item.is_featured,
+      });
       expect(response2.status).toBe(200);
       expect(response2.body.success).toBe(true);
     });

@@ -8,10 +8,7 @@ const {
 } = require('../utils');
 const { validateData } = require('../validationMiddleware');
 const { optionsWithTransaction } = require('../operationUtils');
-const {
-  respondWithError,
-  prepareWriteRequest,
-} = require('./validateAndMapFields');
+const { respondWithError, prepareWriteRequest } = require('./validateAndMapFields');
 
 /**
  * Validates that bulk create is allowed when an array is provided.
@@ -81,7 +78,7 @@ function handleBulkCreate(model, rawBody, createOptions, context, idMapping) {
 
   const bulkOptions = createBulkOptions(createOptions);
 
-  return model.bulkCreate(rawBody, bulkOptions).then((createdArray) => {
+  return model.bulkCreate(rawBody, bulkOptions).then(createdArray => {
     context.created = createdArray;
     const ids = extractIdsFromInstances(createdArray, idMapping);
     context.payload = { success: true, ids: ids };
@@ -101,7 +98,7 @@ function handleBulkCreate(model, rawBody, createOptions, context, idMapping) {
 function handleSingleCreate(model, req, createOptions, context, idMapping) {
   const values = getProvidedValues(req);
 
-  return model.create(values, createOptions).then((created) => {
+  return model.create(values, createOptions).then(created => {
     context.created = created;
     const idValue = getIdFromInstance(created, idMapping);
     context.payload = { success: true, id: idValue };
@@ -162,33 +159,14 @@ async function performCreateValidation(model, rawBody, req, context) {
  * @param {string} idMapping - ID field mapping
  * @returns {Promise<Object>} Operation result payload
  */
-async function executeCreateOperation(
-  model,
-  req,
-  rawBody,
-  createOptions,
-  context,
-  idMapping
-) {
+async function executeCreateOperation(model, req, rawBody, createOptions, context, idMapping) {
   const isBulkOperation = Array.isArray(rawBody);
 
   if (isBulkOperation) {
-    return await handleBulkCreate(
-      model,
-      rawBody,
-      createOptions,
-      context,
-      idMapping
-    );
+    return await handleBulkCreate(model, rawBody, createOptions, context, idMapping);
   }
 
-  return await handleSingleCreate(
-    model,
-    req,
-    createOptions,
-    context,
-    idMapping
-  );
+  return await handleSingleCreate(model, req, createOptions, context, idMapping);
 }
 
 /**
@@ -202,11 +180,7 @@ async function executeCreateOperation(
 async function processCreateRequest(context, config, req, _res) {
   const rawBody = extractRequestBody(req);
 
-  const isValidRequest = validateBulkCreateRequest(
-    rawBody,
-    config.allow_bulk_create,
-    context
-  );
+  const isValidRequest = validateBulkCreateRequest(rawBody, config.allow_bulk_create, context);
   if (!isValidRequest) {
     return;
   }
@@ -214,18 +188,11 @@ async function processCreateRequest(context, config, req, _res) {
   if (Array.isArray(rawBody)) {
     for (const item of rawBody) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
-        respondWithError(
-          context,
-          400,
-          'Each item in bulk create must be an object'
-        );
+        respondWithError(context, 400, 'Each item in bulk create must be an object');
         return;
       }
     }
-  } else if (
-    rawBody != null &&
-    (typeof rawBody !== 'object' || Array.isArray(rawBody))
-  ) {
+  } else if (rawBody != null && (typeof rawBody !== 'object' || Array.isArray(rawBody))) {
     respondWithError(context, 400, 'Request body must be an object');
     return;
   }
@@ -238,30 +205,19 @@ async function processCreateRequest(context, config, req, _res) {
   let mappedBody = req.body || rawBody;
 
   if (config.validate) {
-    const validationResult = await performCreateValidation(
-      context.model,
-      mappedBody,
-      req,
-      context
-    );
+    const validationResult = await performCreateValidation(context.model, mappedBody, req, context);
     if (!validationResult.isValid) {
       return;
     }
   }
 
-  const mergedCreateOptions = mergeReqOptionsIntoModelOptions(
-    req,
-    context.modelOptions
-  );
+  const mergedCreateOptions = mergeReqOptionsIntoModelOptions(req, context.modelOptions);
 
   if (typeof config.validate !== 'undefined') {
     mergedCreateOptions.validate = config.validate;
   }
 
-  const createOptions = optionsWithTransaction(
-    mergedCreateOptions,
-    context.transaction
-  );
+  const createOptions = optionsWithTransaction(mergedCreateOptions, context.transaction);
 
   return await executeCreateOperation(
     context.model,
@@ -269,7 +225,7 @@ async function processCreateRequest(context, config, req, _res) {
     mappedBody,
     createOptions,
     context,
-    config.id_mapping
+    config.id_mapping,
   );
 }
 

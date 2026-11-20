@@ -17,7 +17,7 @@ function buildModels() {
       id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'ai_users', timestamps: false }
+    { tableName: 'ai_users', timestamps: false },
   );
 
   const Post = sequelize.define(
@@ -27,7 +27,7 @@ function buildModels() {
       title: { type: DataTypes.STRING(200), allowNull: false },
       user_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'ai_posts', timestamps: false }
+    { tableName: 'ai_posts', timestamps: false },
   );
 
   User.hasMany(Post, { foreignKey: 'user_id' });
@@ -61,7 +61,7 @@ describe('authorize inheritance', () => {
         single(User, {
           authorize: deny,
           related: [{ model: Post, operations: ['list'] }],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -77,7 +77,7 @@ describe('authorize inheritance', () => {
         single(User, {
           authorize: allow,
           related: [{ model: Post, operations: ['list'] }],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -99,7 +99,7 @@ describe('authorize inheritance', () => {
               options: { authorize: allow }, // related re-opens it
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -122,7 +122,7 @@ describe('authorize inheritance', () => {
               perOperation: { list: { authorize: deny } },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -138,7 +138,7 @@ describe('authorize inheritance', () => {
         '/users',
         apialize.single(User, {
           related: [{ model: Post, operations: ['list'] }],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/posts');
@@ -157,7 +157,7 @@ describe('authorize inheritance', () => {
         single(User, {
           authorize: deny,
           member_routes: [{ path: 'action', method: 'get', handler }],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/action');
@@ -176,7 +176,7 @@ describe('authorize inheritance', () => {
         single(User, {
           authorize: allow,
           member_routes: [{ path: 'action', method: 'get', handler }],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/action');
@@ -194,10 +194,8 @@ describe('authorize inheritance', () => {
         '/users',
         single(User, {
           authorize: deny, // parent denies
-          member_routes: [
-            { path: 'action', method: 'get', authorize: allow, handler },
-          ],
-        })
+          member_routes: [{ path: 'action', method: 'get', authorize: allow, handler }],
+        }),
       );
 
       const res = await request(app).get('/users/1/action');
@@ -214,10 +212,8 @@ describe('authorize inheritance', () => {
         '/users',
         single(User, {
           authorize: allow,
-          member_routes: [
-            { path: 'action', method: 'get', authorize: deny, handler },
-          ],
-        })
+          member_routes: [{ path: 'action', method: 'get', authorize: deny, handler }],
+        }),
       );
 
       const res = await request(app).get('/users/1/action');
@@ -234,7 +230,7 @@ describe('authorize inheritance', () => {
         '/users',
         single(User, {
           member_routes: [{ path: 'action', method: 'get', handler }],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/action');
@@ -250,10 +246,8 @@ describe('authorize inheritance', () => {
       app.use(
         '/users',
         apialize.single(User, {
-          member_routes: [
-            { path: 'action', method: 'get', handler: () => ({ ok: 1 }) },
-          ],
-        })
+          member_routes: [{ path: 'action', method: 'get', handler: () => ({ ok: 1 }) }],
+        }),
       );
 
       const res = await request(app).get('/users/1/action');
@@ -284,7 +278,7 @@ describe('authorize inheritance', () => {
               handler: () => ({ ok: 1 }),
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/action');
@@ -297,10 +291,8 @@ describe('authorize inheritance', () => {
     test('throws when a per-route authorize is not a function', () => {
       expect(() =>
         single(User, {
-          member_routes: [
-            { path: 'action', method: 'get', authorize: 'nope', handler() {} },
-          ],
-        })
+          member_routes: [{ path: 'action', method: 'get', authorize: 'nope', handler() {} }],
+        }),
       ).toThrow(/authorize must be a function/);
     });
   });

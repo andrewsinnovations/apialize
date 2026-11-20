@@ -31,7 +31,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
       },
       {
         timestamps: false,
-      }
+      },
     );
 
     Team = sequelize.define(
@@ -55,7 +55,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
       },
       {
         timestamps: false,
-      }
+      },
     );
 
     Team.belongsTo(Category, { foreignKey: 'category_id', as: 'Category' });
@@ -79,19 +79,19 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
     router.use(
       list(Team, {
         relation_id_mapping: relationMapping,
-      })
+      }),
     );
 
     router.use(
       search(Team, {
         relation_id_mapping: relationMapping,
-      })
+      }),
     );
 
     router.use(
       single(Team, {
         relation_id_mapping: relationMapping,
-      })
+      }),
     );
 
     app.use('/teams', router);
@@ -115,9 +115,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
       expect(response.body.data).toBeDefined();
       expect(response.body.data.length).toBe(1);
       expect(response.body.data[0].name).toBe('Team 1');
-      expect(response.body.data[0].category_id).toBe(
-        createdCategory.external_id
-      );
+      expect(response.body.data[0].category_id).toBe(createdCategory.external_id);
     });
 
     // TODO: Complex operators like 'in' with reverse mapping need additional work
@@ -144,7 +142,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
       expect(response.body.data).toBeDefined();
       expect(response.body.data.length).toBe(2);
 
-      const teamNames = response.body.data.map((t) => t.name).sort();
+      const teamNames = response.body.data.map(t => t.name).sort();
       expect(teamNames).toEqual(['Team 1', 'Team 2']);
     });
 
@@ -172,21 +170,18 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
 
   describe('Response transformation', () => {
     it('should map category_id in response to external_id', async () => {
-      const response = await request(app)
-        .post('/teams/search')
-        .send({})
-        .expect(200);
+      const response = await request(app).post('/teams/search').send({}).expect(200);
 
       expect(response.body.data).toBeDefined();
 
-      const teamsWithCategory = response.body.data.filter((t) => t.category_id);
+      const teamsWithCategory = response.body.data.filter(t => t.category_id);
       expect(teamsWithCategory.length).toBeGreaterThan(0);
 
-      teamsWithCategory.forEach((team) => {
+      teamsWithCategory.forEach(team => {
         // category_id should be a UUID, not an integer
         expect(typeof team.category_id).toBe('string');
         expect(team.category_id).toMatch(
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
         );
       });
     });

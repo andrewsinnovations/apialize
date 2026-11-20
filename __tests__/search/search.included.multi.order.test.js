@@ -13,7 +13,7 @@ async function buildAppAndModels() {
       id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'labels_search_multi', timestamps: false }
+    { tableName: 'labels_search_multi', timestamps: false },
   );
 
   const Artist = sequelize.define(
@@ -23,7 +23,7 @@ async function buildAppAndModels() {
       name: { type: DataTypes.STRING(100), allowNull: false },
       label_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'artists_search_multi', timestamps: false }
+    { tableName: 'artists_search_multi', timestamps: false },
   );
 
   const Album = sequelize.define(
@@ -33,7 +33,7 @@ async function buildAppAndModels() {
       title: { type: DataTypes.STRING(100), allowNull: false },
       artist_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'albums_search_multi', timestamps: false }
+    { tableName: 'albums_search_multi', timestamps: false },
   );
 
   Artist.belongsTo(Label, { as: 'label', foreignKey: 'label_id' });
@@ -59,24 +59,23 @@ async function buildAppAndModels() {
             include: [{ model: Label, as: 'label' }],
           },
         ],
-      }
-    )
+      },
+    ),
   );
 
   return { sequelize, Label, Artist, Album, app };
 }
 
 async function seed(Label, Artist, Album) {
-  const [sony, warner] = await Label.bulkCreate(
-    [{ name: 'Sony' }, { name: 'Warner' }],
-    { returning: true }
-  );
+  const [sony, warner] = await Label.bulkCreate([{ name: 'Sony' }, { name: 'Warner' }], {
+    returning: true,
+  });
   const [beethoven, prince] = await Artist.bulkCreate(
     [
       { name: 'Ludwig van Beethoven', label_id: sony.id },
       { name: 'Prince', label_id: warner.id },
     ],
-    { returning: true }
+    { returning: true },
   );
   await Album.bulkCreate([
     { title: 'Symphony No. 5', artist_id: beethoven.id },
@@ -86,7 +85,7 @@ async function seed(Label, Artist, Album) {
 }
 
 function titles(res) {
-  return res.body.data.map((r) => r.title);
+  return res.body.data.map(r => r.title);
 }
 
 describe('search: multi-level include ordering (three levels)', () => {

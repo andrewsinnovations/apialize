@@ -40,7 +40,7 @@ describe('Context Helpers - Body Value Management', () => {
       {
         tableName: 'test_models',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -70,11 +70,11 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         update(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             // Remove category from update
             ctx.remove_value('category');
           },
-        })
+        }),
       );
 
       const res = await request(app)

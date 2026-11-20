@@ -20,7 +20,7 @@ async function build({ destroyOptions = {}, modelOptions = {} } = {}) {
       user_id: { type: DataTypes.INTEGER, allowNull: true },
       parent_id: { type: DataTypes.INTEGER, allowNull: true },
     },
-    { tableName: 'destroy_items', timestamps: false }
+    { tableName: 'destroy_items', timestamps: false },
   );
   await sequelize.sync({ force: true });
 
@@ -46,9 +46,7 @@ describe('destroy operation: comprehensive options coverage', () => {
     const { sequelize: s, app, _Item } = await build();
     sequelize = s;
 
-    const created = await request(app)
-      .post('/items')
-      .send({ external_id: 'd1', name: 'A' });
+    const created = await request(app).post('/items').send({ external_id: 'd1', name: 'A' });
     const id = created.body.id;
 
     const del = await request(app).delete(`/items/${id}`);
@@ -78,12 +76,8 @@ describe('destroy operation: comprehensive options coverage', () => {
     const { sequelize: s, app } = await build();
     sequelize = s;
 
-    const a = await request(app)
-      .post('/items')
-      .send({ external_id: 'a', name: 'A', user_id: 1 });
-    const b = await request(app)
-      .post('/items')
-      .send({ external_id: 'b', name: 'B', user_id: 2 });
+    const a = await request(app).post('/items').send({ external_id: 'a', name: 'A', user_id: 1 });
+    const b = await request(app).post('/items').send({ external_id: 'b', name: 'B', user_id: 2 });
 
     // Wrong scope -> 404
     const miss = await request(app).delete(`/items/${b.body.id}?user_id=1`);
@@ -108,9 +102,7 @@ describe('destroy operation: comprehensive options coverage', () => {
     const t1 = await request(app)
       .post('/items')
       .send({ external_id: 't1', name: 'T1', parent_id: 50 });
-    await request(app)
-      .post('/items')
-      .send({ external_id: 't2', name: 'T2', parent_id: 999 });
+    await request(app).post('/items').send({ external_id: 't2', name: 'T2', parent_id: 999 });
 
     const ok = await request(app).delete(`/items/${t1.body.id}`);
     expect(ok.status).toBe(200);
@@ -129,9 +121,7 @@ describe('destroy operation: comprehensive options coverage', () => {
     const { sequelize: s2, app: app2 } = await build({
       destroyOptions: { id_mapping: 'external_id' },
     });
-    await request(app2)
-      .post('/items')
-      .send({ external_id: 'exists', name: 'X' });
+    await request(app2).post('/items').send({ external_id: 'exists', name: 'X' });
     const del = await request(app2).delete(`/items/exists`);
     expect(del.status).toBe(200);
     const missCustom = await request(app2).delete(`/items/not-exists`);
@@ -142,12 +132,12 @@ describe('destroy operation: comprehensive options coverage', () => {
   test('pre/post hooks: transaction present and payload mutated (destroy)', async () => {
     const { sequelize: s, app } = await build({
       destroyOptions: {
-        pre: async (context) => {
+        pre: async context => {
           expect(context.transaction).toBeTruthy();
           expect(typeof context.transaction.commit).toBe('function');
           return { ran: true };
         },
-        post: async (context) => {
+        post: async context => {
           expect(context.preResult).toEqual({ ran: true });
           context.payload.extra = 'ok';
         },
@@ -155,9 +145,7 @@ describe('destroy operation: comprehensive options coverage', () => {
     });
     sequelize = s;
 
-    const created = await request(app)
-      .post('/items')
-      .send({ external_id: 'd-hook', name: 'X' });
+    const created = await request(app).post('/items').send({ external_id: 'd-hook', name: 'X' });
     const id = created.body.id;
 
     const del = await request(app).delete(`/items/${id}`);
@@ -171,29 +159,29 @@ describe('destroy operation: comprehensive options coverage', () => {
     const { sequelize: s, app } = await build({
       destroyOptions: {
         pre: [
-          async (context) => {
+          async context => {
             executionOrder.push('pre1');
             expect(context.transaction).toBeTruthy();
             return { step: 1 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre2');
             expect(context.transaction).toBeTruthy();
             return { step: 2 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre3');
             expect(context.transaction).toBeTruthy();
             return { step: 3, finalPre: true };
           },
         ],
         post: [
-          async (context) => {
+          async context => {
             executionOrder.push('post1');
             expect(context.preResult).toEqual({ step: 3, finalPre: true });
             context.payload.hook1 = 'executed';
           },
-          async (context) => {
+          async context => {
             executionOrder.push('post2');
             expect(context.payload.hook1).toBe('executed');
             context.payload.hook2 = 'also-executed';

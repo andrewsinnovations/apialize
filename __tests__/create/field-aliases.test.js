@@ -3,14 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _list,
-  _search,
-  _single,
-  create,
-  _update,
-  _patch,
-} = require('../../src');
+const { _list, _search, _single, create, _update, _patch } = require('../../src');
 
 describe('Field Aliases', () => {
   let sequelize;
@@ -37,7 +30,7 @@ describe('Field Aliases', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -138,7 +131,7 @@ describe('Field Aliases', () => {
         create(Person, {
           aliases,
           allowed_fields: ['name', 'age'], // Use external alias names
-        })
+        }),
       );
 
       const response1 = await request(app).post('/persons').send({
@@ -166,7 +159,7 @@ describe('Field Aliases', () => {
         create(Person, {
           aliases,
           blocked_fields: ['email'], // Use external alias name
-        })
+        }),
       );
 
       const response = await request(app).post('/persons').send({

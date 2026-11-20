@@ -95,27 +95,15 @@ function recordToPlain(record, idMapping) {
 function buildActionConfig(model, options, instanceConfig) {
   const instanceOptions = resolveInstanceConfig(instanceConfig, 'action');
   const context = resolveApializeContext(options, instanceOptions);
-  const merged = mergeModelAndUserOptions(
-    model,
-    options,
-    'action',
-    context,
-    instanceOptions
-  );
+  const merged = mergeModelAndUserOptions(model, options, 'action', context, instanceOptions);
 
   const config = Object.assign({}, ACTION_DEFAULTS, merged);
 
   config.method = String(config.method || 'post').toLowerCase();
-  config.path = config.path
-    ? ensureLeadingSlash(String(config.path))
-    : config.path;
+  config.path = config.path ? ensureLeadingSlash(String(config.path)) : config.path;
   config.param_name =
-    config.param_name ||
-    (config.path ? firstParamName(config.path) : null) ||
-    'id';
-  config.is_resource = config.path
-    ? firstParamName(config.path) !== null
-    : false;
+    config.param_name || (config.path ? firstParamName(config.path) : null) || 'id';
+  config.is_resource = config.path ? firstParamName(config.path) !== null : false;
   config.load = config.load || {};
 
   const isWriteMethod = WRITE_METHODS.indexOf(config.method) !== -1;
@@ -144,9 +132,7 @@ function validateActionConfig(config, model) {
   }
 
   if (ALLOWED_METHODS.indexOf(config.method) === -1) {
-    throw new Error(
-      `[action] method must be one of ${ALLOWED_METHODS.join(', ')}`
-    );
+    throw new Error(`[action] method must be one of ${ALLOWED_METHODS.join(', ')}`);
   }
 
   const hasGate = typeof config.authorize === 'function';
@@ -170,10 +156,7 @@ function validateActionConfig(config, model) {
     throw new Error('[action] serialize must be a function');
   }
 
-  if (
-    config.serialize_record &&
-    typeof config.serialize_record !== 'function'
-  ) {
+  if (config.serialize_record && typeof config.serialize_record !== 'function') {
     throw new Error('[action] serialize_record must be a function');
   }
 
@@ -183,35 +166,23 @@ function validateActionConfig(config, model) {
 
   const hasTransition = Array.isArray(config.from) || config.to !== undefined;
   if (hasTransition && !config.is_resource) {
-    throw new Error(
-      '[action] from/to require a resource action (a path with a route param)'
-    );
+    throw new Error('[action] from/to require a resource action (a path with a route param)');
   }
 
   if (hasTransition && typeof config.status_field !== 'string') {
-    throw new Error(
-      '[action] status_field must be a string when from/to are used'
-    );
+    throw new Error('[action] status_field must be a string when from/to are used');
   }
 
-  if (
-    config.load &&
-    config.load.lock === true &&
-    config.transaction === false
-  ) {
-    throw new Error(
-      '[action] load.lock requires a transaction (transaction: true)'
-    );
+  if (config.load && config.load.lock === true && config.transaction === false) {
+    throw new Error('[action] load.lock requires a transaction (transaction: true)');
   }
-
 
   if (config.id_mapping && config.id_mapping !== 'id' && model) {
-    const hasRawAttributes =
-      model.rawAttributes && typeof model.rawAttributes === 'object';
+    const hasRawAttributes = model.rawAttributes && typeof model.rawAttributes === 'object';
     if (hasRawAttributes && !(config.id_mapping in model.rawAttributes)) {
       const availableFields = Object.keys(model.rawAttributes).join(', ');
       throw new Error(
-        `[action] id_mapping field '${config.id_mapping}' does not exist on model. Available fields: ${availableFields}`
+        `[action] id_mapping field '${config.id_mapping}' does not exist on model. Available fields: ${availableFields}`,
       );
     }
   }
@@ -232,8 +203,7 @@ function buildLoadOptions(context, config, effectiveModelOptions) {
   const load = config.load || {};
 
   const paramValue = req.params[config.param_name];
-  const modelWhere =
-    (effectiveModelOptions && effectiveModelOptions.where) || {};
+  const modelWhere = (effectiveModelOptions && effectiveModelOptions.where) || {};
   const loadWhere = resolveLoadValue(load.where, context) || {};
   const reqOptionsWhere =
     (req.apialize && req.apialize.options && req.apialize.options.where) || {};
@@ -244,10 +214,7 @@ function buildLoadOptions(context, config, effectiveModelOptions) {
 
   const findOptions = { where };
 
-
-
-  const reqInclude =
-    req.apialize && req.apialize.options && req.apialize.options.include;
+  const reqInclude = req.apialize && req.apialize.options && req.apialize.options.include;
   const loadInclude = resolveLoadValue(load.include, context);
   const include = reqInclude || loadInclude;
   if (include) {
@@ -307,12 +274,8 @@ async function rejectAction(context, statusCode, payload) {
   if (transaction && typeof transaction.rollback === 'function') {
     try {
       await transaction.rollback();
-    } catch (_error) {
-
-    }
+    } catch (_error) {}
   }
-
-
 
   context._rolledBack = true;
   context._responseSent = true;
@@ -338,11 +301,7 @@ async function runAction(context, config, effectiveModelOptions) {
   const res = context.res;
 
   if (config.is_resource) {
-    const findOptions = buildLoadOptions(
-      context,
-      config,
-      effectiveModelOptions
-    );
+    const findOptions = buildLoadOptions(context, config, effectiveModelOptions);
     const record = await context.model.findOne(findOptions);
 
     if (!record) {
@@ -367,15 +326,12 @@ async function runAction(context, config, effectiveModelOptions) {
 
   const handlerResult = await config.handler(context);
 
-
   if (context._cancelled) {
     return context._cancelResponse;
   }
   if (res.headersSent || context._responseSent) {
     return undefined;
   }
-
-
 
   if (config.to !== undefined && context.record) {
     if (typeof context.record.set === 'function') {
@@ -447,39 +403,28 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const config = buildActionConfig(model, options, instanceConfig);
   validateActionConfig(config, model);
 
-  const context = resolveApializeContext(
-    options,
-    resolveInstanceConfig(instanceConfig, 'action')
-  );
-  const instanceModelOptions = resolveInstanceModelOptions(
-    instanceConfig,
-    'action'
-  );
+  const context = resolveApializeContext(options, resolveInstanceConfig(instanceConfig, 'action'));
+  const instanceModelOptions = resolveInstanceModelOptions(instanceConfig, 'action');
   const effectiveModelOptions = mergeModelAndUserModelOptions(
     model,
     modelOptions,
     'action',
     context,
-    instanceModelOptions
+    instanceModelOptions,
   );
 
   const router = express.Router({ mergeParams: true });
 
   const handlers = buildHandlers(config.middleware, async (req, res) => {
     try {
-      const effectiveModel = applyEndpointConfiguration(
-        model,
-        effectiveModelOptions
-      );
+      const effectiveModel = applyEndpointConfiguration(model, effectiveModelOptions);
 
       const effectiveOptions = Object.assign({}, options, {
         pre: config.pre,
         post: config.post,
       });
 
-      const executeWithContext = config.transaction
-        ? withTransactionAndHooks
-        : withHooksOnly;
+      const executeWithContext = config.transaction ? withTransactionAndHooks : withHooksOnly;
 
       const payload = await executeWithContext(
         {
@@ -494,7 +439,7 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
           serializeRecord: config.serialize_record,
           authorize: config.authorize,
         },
-        async (ctx) => runAction(ctx, config, effectiveModelOptions)
+        async ctx => runAction(ctx, config, effectiveModelOptions),
       );
 
       sendActionPayload(res, payload);
@@ -505,16 +450,12 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
           req,
           res,
         });
-      } catch (_loggingError) {
-
-      }
+      } catch (_loggingError) {}
 
       if (!res.headersSent) {
         const isDevelopment = process.env.NODE_ENV === 'development';
         let statusCode = 500;
-        let errorMessage = isDevelopment
-          ? error.message
-          : 'Internal Server Error';
+        let errorMessage = isDevelopment ? error.message : 'Internal Server Error';
 
         if (error.name === 'ValidationError' || error.statusCode === 400) {
           statusCode = 400;

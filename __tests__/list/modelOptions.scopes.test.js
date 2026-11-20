@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  list,
-  _create,
-  _single,
-  _update,
-  _patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { list, _create, _single, _update, _patch, _destroy, _search } = require('../../src');
 
 /**
  * Tests for modelOptions.scopes functionality - list operations
@@ -49,11 +41,11 @@ describe('modelOptions scopes support', () => {
       {
         tableName: 'modeloptions_scopes_items',
         timestamps: false,
-      }
+      },
     );
 
     // Add various scopes for testing
-    Item.addScope('byTenant', (tenantId) => ({
+    Item.addScope('byTenant', tenantId => ({
       where: { tenant_id: tenantId },
     }));
 
@@ -145,17 +137,15 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: ['activeOnly'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveLength(4); // Only active items
-      expect(response.body.data.every((item) => item.status === 'active')).toBe(
-        true
-      );
+      expect(response.body.data.every(item => item.status === 'active')).toBe(true);
     });
 
     test('should apply multiple scopes from modelOptions', async () => {
@@ -166,8 +156,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: ['activeOnly', 'electronics'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
@@ -176,8 +166,8 @@ describe('modelOptions scopes support', () => {
       expect(response.body.data).toHaveLength(2); // Active electronics items (laptop1, tablet1)
       expect(
         response.body.data.every(
-          (item) => item.status === 'active' && item.category === 'electronics'
-        )
+          item => item.status === 'active' && item.category === 'electronics',
+        ),
       ).toBe(true);
     });
 
@@ -189,8 +179,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: [{ name: 'byTenant', args: [1] }, 'activeOnly'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
@@ -198,9 +188,7 @@ describe('modelOptions scopes support', () => {
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveLength(3); // Active items in tenant 1
       expect(
-        response.body.data.every(
-          (item) => item.status === 'active' && item.tenant_id === 1
-        )
+        response.body.data.every(item => item.status === 'active' && item.tenant_id === 1),
       ).toBe(true);
     });
 
@@ -212,8 +200,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: [],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
@@ -231,20 +219,18 @@ describe('modelOptions scopes support', () => {
           {
             scopes: ['activeOnly'],
             attributes: ['id', 'name', 'status'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveLength(4); // Only active items
-      expect(response.body.data.every((item) => item.status === 'active')).toBe(
-        true
-      );
+      expect(response.body.data.every(item => item.status === 'active')).toBe(true);
       // Should only have the specified attributes
       expect(Object.keys(response.body.data[0])).toEqual(
-        expect.arrayContaining(['id', 'name', 'status'])
+        expect.arrayContaining(['id', 'name', 'status']),
       );
       expect(response.body.data[0]).not.toHaveProperty('category');
     });
@@ -259,8 +245,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: ['nonExistentScope'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
@@ -276,8 +262,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: 'activeOnly', // Should be an array
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
@@ -295,8 +281,8 @@ describe('modelOptions scopes support', () => {
           {
             // No scopes property
             attributes: ['id', 'name'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
@@ -315,19 +301,17 @@ describe('modelOptions scopes support', () => {
         list(
           Item,
           {
-            pre: async (context) => {
+            pre: async context => {
               // Count items available in pre hook - should already be scoped
-              const result = await context.model.findAndCountAll(
-                context.options
-              );
+              const result = await context.model.findAndCountAll(context.options);
               preHookItemCount = result.count;
               return { preHookRan: true };
             },
           },
           {
             scopes: ['activeOnly'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
@@ -335,9 +319,7 @@ describe('modelOptions scopes support', () => {
       expect(response.body.success).toBe(true);
       // Should be active items (at least 4, maybe more from previous tests)
       expect(response.body.data.length).toBeGreaterThanOrEqual(4);
-      expect(response.body.data.every((item) => item.status === 'active')).toBe(
-        true
-      );
+      expect(response.body.data.every(item => item.status === 'active')).toBe(true);
       expect(preHookItemCount).toBe(response.body.data.length); // Pre hook should see the same scoped count
     });
 
@@ -347,7 +329,7 @@ describe('modelOptions scopes support', () => {
         list(
           Item,
           {
-            pre: async (context) => {
+            pre: async context => {
               // Add additional filtering on top of scopes
               context.apply_where({ tenant_id: 1 });
               return { preHookFiltered: true };
@@ -355,8 +337,8 @@ describe('modelOptions scopes support', () => {
           },
           {
             scopes: ['activeOnly'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app).get('/items');
@@ -364,9 +346,7 @@ describe('modelOptions scopes support', () => {
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveLength(3); // Active items in tenant 1
       expect(
-        response.body.data.every(
-          (item) => item.status === 'active' && item.tenant_id === 1
-        )
+        response.body.data.every(item => item.status === 'active' && item.tenant_id === 1),
       ).toBe(true);
     });
   });

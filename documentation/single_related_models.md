@@ -28,7 +28,7 @@ app.use(
   '/users',
   single(User, {
     related: [{ model: Post, operations: ['list', 'get'] }],
-  })
+  }),
 );
 ```
 
@@ -84,7 +84,7 @@ app.use(
         operations: ['list', 'search', 'get', 'post', 'put', 'patch', 'delete'],
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -121,7 +121,7 @@ app.use(
         operations: ['list', 'get'],
       },
     ],
-  })
+  }),
 );
 
 // Creates: GET /users/:id/articles
@@ -141,7 +141,7 @@ app.use(
   '/users',
   single(User, {
     related: [{ model: Post }],
-  })
+  }),
 );
 // Posts will be filtered by: WHERE user_id = :parentId
 ```
@@ -161,7 +161,7 @@ app.use(
         operations: ['list', 'get'],
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -186,7 +186,7 @@ app.use(
         operations: ['list', 'get'],
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -212,7 +212,7 @@ app.use(
         operations: ['list', 'get', 'post'],
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -253,7 +253,7 @@ app.use(
         operations: ['list', 'get', 'post', 'patch', 'delete'],
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -294,7 +294,7 @@ app.use(
         operations: ['list', 'delete'],
       },
     ],
-  })
+  }),
 );
 
 // DELETE /users/1/posts
@@ -323,7 +323,7 @@ app.use(
         ],
       },
     ],
-  })
+  }),
 );
 
 // Creates:
@@ -358,7 +358,7 @@ app.use(
         ],
       },
     ],
-  })
+  }),
 );
 
 // GET /organizations/:orgId/teams/:teamId/users/:userId/tasks
@@ -379,7 +379,7 @@ app.use(
         operations: ['list', 'get', 'post'],
       },
     ],
-  })
+  }),
 );
 
 // GET /users/uuid-abc-123/posts
@@ -400,7 +400,7 @@ app.use(
         operations: ['post'], // Create posts under user
       },
     ],
-  })
+  }),
 );
 
 // POST /users/5/posts
@@ -425,7 +425,7 @@ app.use(
         operations: ['list', 'get'],
       },
     ],
-  })
+  }),
 );
 
 // GET /users/1/posts/post-uuid-123
@@ -445,7 +445,7 @@ app.use(
         operations: ['get'],
       },
     ],
-  })
+  }),
 );
 
 // Route becomes: GET /users/:id/posts/:article_id
@@ -487,7 +487,7 @@ app.use(
         ],
       },
     ],
-  })
+  }),
 );
 
 // Available endpoints:
@@ -534,7 +534,7 @@ app.use(
         ],
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -558,7 +558,7 @@ app.use(
         },
         perOperation: {
           post: {
-            pre: async (context) => {
+            pre: async context => {
               // Auto-set tenant_id on create
               context.req.apialize.values.tenant_id = context.req.tenant.id;
             },
@@ -567,7 +567,7 @@ app.use(
         operations: ['list', 'get', 'post', 'patch', 'delete'],
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -590,7 +590,7 @@ app.use(
         operations: ['list'], // Read-only, no modifications allowed
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -623,7 +623,7 @@ app.use(
         operations: ['get', 'patch'], // Single settings object
       },
     ],
-  })
+  }),
 );
 
 // GET /users/:id/posts

@@ -23,7 +23,7 @@ describe('context DB access + await in new hooks', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         role: { type: DataTypes.STRING(20), allowNull: false },
       },
-      { tableName: 'accounts', timestamps: false }
+      { tableName: 'accounts', timestamps: false },
     );
     Widget = sequelize.define(
       'Widget',
@@ -32,7 +32,7 @@ describe('context DB access + await in new hooks', () => {
         name: { type: DataTypes.STRING(100), allowNull: false },
         account_id: { type: DataTypes.INTEGER },
       },
-      { tableName: 'widgets', timestamps: false }
+      { tableName: 'widgets', timestamps: false },
     );
     AuditLog = sequelize.define(
       'AuditLog',
@@ -40,7 +40,7 @@ describe('context DB access + await in new hooks', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         message: { type: DataTypes.STRING(200) },
       },
-      { tableName: 'audit_logs', timestamps: false }
+      { tableName: 'audit_logs', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -69,13 +69,11 @@ describe('context DB access + await in new hooks', () => {
           keys = Object.keys(context.models);
           return true;
         },
-      })
+      }),
     );
 
     await request(app).get('/widgets');
-    expect(keys).toEqual(
-      expect.arrayContaining(['Account', 'Widget', 'AuditLog'])
-    );
+    expect(keys).toEqual(expect.arrayContaining(['Account', 'Widget', 'AuditLog']));
   });
 
   test('authorize can await a DB query to decide access', async () => {
@@ -90,15 +88,13 @@ describe('context DB access + await in new hooks', () => {
           const account = await context.models.Account.findByPk(id);
           return account != null && account.role === 'admin';
         },
-      })
+      }),
     );
 
     // No account -> denied
     expect((await request(app).get('/widgets')).status).toBe(403);
     // Non-admin -> denied
-    expect(
-      (await request(app).get('/widgets').set('x-account', '2')).status
-    ).toBe(403);
+    expect((await request(app).get('/widgets').set('x-account', '2')).status).toBe(403);
     // Admin -> allowed
     const ok = await request(app).get('/widgets').set('x-account', '1');
     expect(ok.status).toBe(200);
@@ -115,7 +111,7 @@ describe('context DB access + await in new hooks', () => {
           const accountCount = await context.models.Account.count();
           return { widgets: context.payload.data, accountCount };
         },
-      })
+      }),
     );
 
     const res = await request(app).get('/widgets');
@@ -131,16 +127,14 @@ describe('context DB access + await in new hooks', () => {
       '/widgets',
       list(Widget, {
         serialize_record: async (widget, context) => {
-          const account = await context.models.Account.findByPk(
-            widget.account_id
-          );
+          const account = await context.models.Account.findByPk(widget.account_id);
           return {
             id: widget.id,
             name: widget.name,
             ownerRole: account ? account.role : null,
           };
         },
-      })
+      }),
     );
 
     const res = await request(app).get('/widgets');
@@ -162,7 +156,7 @@ describe('context DB access + await in new hooks', () => {
           modelName = context.model.name;
           return context.payload;
         },
-      })
+      }),
     );
 
     await request(app).get('/widgets');
@@ -179,10 +173,10 @@ describe('context DB access + await in new hooks', () => {
           throw new Error('boom');
         },
         // Typical real usage: persist an audit record asynchronously.
-        error: async (err) => {
+        error: async err => {
           await AuditLog.create({ message: err.message });
         },
-      })
+      }),
     );
 
     const res = await request(app).get('/widgets');
@@ -191,7 +185,7 @@ describe('context DB access + await in new hooks', () => {
     // Because the error handler is awaited, the row is written by the time the
     // response returns.
     const logs = await AuditLog.findAll();
-    expect(logs.map((l) => l.message)).toEqual(['boom']);
+    expect(logs.map(l => l.message)).toEqual(['boom']);
   });
 
   test('a rejecting error handler does not mask the 500 response', async () => {
@@ -206,7 +200,7 @@ describe('context DB access + await in new hooks', () => {
         error: async () => {
           throw new Error('logger blew up');
         },
-      })
+      }),
     );
 
     const res = await request(app).get('/widgets');
@@ -218,9 +212,7 @@ describe('context DB access + await in new hooks', () => {
     const apialize = create_apialize({
       default: {
         serialize_record: async (widget, context) => {
-          const account = await context.models.Account.findByPk(
-            widget.account_id
-          );
+          const account = await context.models.Account.findByPk(widget.account_id);
           return { id: widget.id, role: account ? account.role : null };
         },
       },

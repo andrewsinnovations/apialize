@@ -35,7 +35,7 @@ describe('Context snake_case aliases', () => {
           allowNull: true,
         },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -61,13 +61,13 @@ describe('Context snake_case aliases', () => {
         '/items',
         create(Item, {
           id_mapping: 'external_id',
-          pre: async (context) => {
+          pre: async context => {
             capturedIdMapping = context.id_mapping;
             expect(context.id_mapping).toBe('external_id');
             expect(context.idMapping).toBe('external_id');
             expect(context.id_mapping).toBe(context.idMapping);
           },
-        })
+        }),
       );
 
       const res = await request(app)
@@ -85,13 +85,13 @@ describe('Context snake_case aliases', () => {
         '/items',
         create(Item, {
           id_mapping: 'external_id',
-          post: async (context) => {
+          post: async context => {
             capturedIdMapping = context.id_mapping;
             expect(context.id_mapping).toBe('external_id');
             expect(context.idMapping).toBe('external_id');
             expect(context.id_mapping).toBe(context.idMapping);
           },
-        })
+        }),
       );
 
       const res = await request(app)
@@ -108,12 +108,12 @@ describe('Context snake_case aliases', () => {
       app.use(
         '/items',
         create(Item, {
-          pre: async (context) => {
+          pre: async context => {
             capturedIdMapping = context.id_mapping;
             expect(context.id_mapping).toBe('id');
             expect(context.idMapping).toBe('id');
           },
-        })
+        }),
       );
 
       const res = await request(app)
@@ -138,33 +138,23 @@ describe('Context snake_case aliases', () => {
         create(
           Item,
           {
-            pre: async (context) => {
+            pre: async context => {
               capturedModelOptions = context.model_options;
               expect(context.model_options).toBeDefined();
               expect(context.modelOptions).toBeDefined();
               expect(context.model_options).toBe(context.modelOptions);
-              expect(context.model_options.attributes).toEqual([
-                'id',
-                'external_id',
-                'name',
-              ]);
+              expect(context.model_options.attributes).toEqual(['id', 'external_id', 'name']);
             },
           },
-          testModelOptions
-        )
+          testModelOptions,
+        ),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ external_id: 'ext-10', name: 'Test' });
+      const res = await request(app).post('/items').send({ external_id: 'ext-10', name: 'Test' });
 
       expect(res.status).toBe(201);
       expect(capturedModelOptions).toBeDefined();
-      expect(capturedModelOptions.attributes).toEqual([
-        'id',
-        'external_id',
-        'name',
-      ]);
+      expect(capturedModelOptions.attributes).toEqual(['id', 'external_id', 'name']);
     });
 
     test('should handle empty model_options', async () => {
@@ -173,7 +163,7 @@ describe('Context snake_case aliases', () => {
       app.use(
         '/items',
         create(Item, {
-          pre: async (context) => {
+          pre: async context => {
             capturedModelOptions = context.model_options;
             expect(context.model_options).toBeDefined();
             expect(context.modelOptions).toBeDefined();
@@ -181,7 +171,7 @@ describe('Context snake_case aliases', () => {
             // Empty object is valid
             expect(typeof context.model_options).toBe('object');
           },
-        })
+        }),
       );
 
       const res = await request(app)
@@ -208,7 +198,7 @@ describe('Context snake_case aliases', () => {
           Item,
           {
             id_mapping: 'external_id',
-            pre: async (context) => {
+            pre: async context => {
               preCaptures.id_mapping = context.id_mapping;
               preCaptures.idMapping = context.idMapping;
               preCaptures.model_options = context.model_options;
@@ -222,7 +212,7 @@ describe('Context snake_case aliases', () => {
               expect(context.modelOptions).toBeDefined();
               expect(context.model_options).toBe(context.modelOptions);
             },
-            post: async (context) => {
+            post: async context => {
               postCaptures.id_mapping = context.id_mapping;
               postCaptures.idMapping = context.idMapping;
               postCaptures.model_options = context.model_options;
@@ -233,8 +223,8 @@ describe('Context snake_case aliases', () => {
               expect(context.model_options).toBe(context.modelOptions);
             },
           },
-          testModelOptions
-        )
+          testModelOptions,
+        ),
       );
 
       const res = await request(app)
@@ -257,7 +247,7 @@ describe('Context snake_case aliases', () => {
         create(Item, {
           id_mapping: 'external_id',
           pre: [
-            async (context) => {
+            async context => {
               captures.push({
                 hook: 'pre1',
                 id_mapping: context.id_mapping,
@@ -266,7 +256,7 @@ describe('Context snake_case aliases', () => {
               expect(context.id_mapping).toBe('external_id');
               expect(context.model_options).toBeDefined();
             },
-            async (context) => {
+            async context => {
               captures.push({
                 hook: 'pre2',
                 id_mapping: context.id_mapping,
@@ -277,7 +267,7 @@ describe('Context snake_case aliases', () => {
             },
           ],
           post: [
-            async (context) => {
+            async context => {
               captures.push({
                 hook: 'post1',
                 id_mapping: context.id_mapping,
@@ -285,7 +275,7 @@ describe('Context snake_case aliases', () => {
               });
               expect(context.id_mapping).toBe('external_id');
             },
-            async (context) => {
+            async context => {
               captures.push({
                 hook: 'post2',
                 id_mapping: context.id_mapping,
@@ -294,7 +284,7 @@ describe('Context snake_case aliases', () => {
               expect(context.id_mapping).toBe('external_id');
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app)

@@ -51,7 +51,7 @@ describe('list: records function in place of a model', () => {
 
   test('receives the operation context with the resolved request intent', async () => {
     let seen = null;
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       seen = context;
       return [];
     });
@@ -72,7 +72,7 @@ describe('list: records function in place of a model', () => {
 
   test('exposes operator filters and requested ordering', async () => {
     let seen = null;
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       seen = { filtering: context.filtering, ordering: context.ordering };
       return [];
     });
@@ -87,7 +87,7 @@ describe('list: records function in place of a model', () => {
   });
 
   test('accepts the { rows, count } shape so the function can page itself', async () => {
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       const offset = context.paging.offset;
       const limit = context.paging.limit;
       return { rows: RECORDS.slice(offset, offset + limit), count: 57 };
@@ -111,7 +111,7 @@ describe('list: records function in place of a model', () => {
         { uuid: 'u-1', name: 'Alpha' },
         { uuid: 'u-2', name: 'Bravo' },
       ],
-      { id_mapping: 'uuid' }
+      { id_mapping: 'uuid' },
     );
 
     const res = await request(app).get('/items');
@@ -125,11 +125,11 @@ describe('list: records function in place of a model', () => {
   test('default ordering resolves id to the configured id_mapping', async () => {
     let ordering = null;
     const app = buildApp(
-      (context) => {
+      context => {
         ordering = context.ordering;
         return [];
       },
-      { id_mapping: 'uuid' }
+      { id_mapping: 'uuid' },
     );
 
     await request(app).get('/items');
@@ -140,11 +140,11 @@ describe('list: records function in place of a model', () => {
   test('applies field aliases in both directions', async () => {
     let filtering = null;
     const app = buildApp(
-      (context) => {
+      context => {
         filtering = context.filtering;
         return [{ id: 1, person_name: 'Alpha' }];
       },
-      { aliases: { name: 'person_name' } }
+      { aliases: { name: 'person_name' } },
     );
 
     const res = await request(app).get('/items?name=Alpha');
@@ -155,7 +155,7 @@ describe('list: records function in place of a model', () => {
 
   test('api:count_only returns just the count and flags the context', async () => {
     let countOnly = null;
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       countOnly = context.count_only;
       return RECORDS;
     });
@@ -190,11 +190,11 @@ describe('list: records function in place of a model', () => {
   test('allow_filtering: false keeps query filters out of the context', async () => {
     let filtering = null;
     const app = buildApp(
-      (context) => {
+      context => {
         filtering = context.filtering;
         return [];
       },
-      { allow_filtering: false }
+      { allow_filtering: false },
     );
 
     await request(app).get('/items?category=A');
@@ -205,7 +205,7 @@ describe('list: records function in place of a model', () => {
   test('runs pre and post hooks, authorize and serializers around the function', async () => {
     const calls = [];
     const app = buildApp(
-      (context) => {
+      context => {
         calls.push('records');
         expect(context.preResult).toBe('from-pre');
         return RECORDS.slice(0, 2);
@@ -215,17 +215,17 @@ describe('list: records function in place of a model', () => {
           calls.push('authorize');
           return true;
         },
-        pre: (context) => {
+        pre: context => {
           calls.push('pre');
           expect(context.filtering).toBeUndefined();
           return 'from-pre';
         },
-        post: (context) => {
+        post: context => {
           calls.push('post');
           context.payload.meta.extra = context.payload.data.length;
         },
-        serialize_record: (record) => ({ label: record.name }),
-      }
+        serialize_record: record => ({ label: record.name }),
+      },
     );
 
     const res = await request(app).get('/items');
@@ -248,15 +248,15 @@ describe('list: records function in place of a model', () => {
   test('a pre hook may override the paging handed to the function', async () => {
     let paging = null;
     const app = buildApp(
-      (context) => {
+      context => {
         paging = context.paging;
         return [];
       },
       {
-        pre: (context) => {
+        pre: context => {
           context.apply_options({ limit: 5, offset: 10 });
         },
-      }
+      },
     );
 
     await request(app).get('/items?api:page_size=2');
@@ -268,28 +268,26 @@ describe('list: records function in place of a model', () => {
   test('a pre hook may override the ordering handed to the function', async () => {
     let ordering = null;
     const app = buildApp(
-      (context) => {
+      context => {
         ordering = context.ordering;
         return [];
       },
       {
         meta_show_ordering: true,
-        pre: (context) => {
+        pre: context => {
           context.apply_options({ order: [['category', 'DESC']] });
         },
-      }
+      },
     );
 
     const res = await request(app).get('/items?api:order_by=name');
 
     expect(ordering).toEqual([{ order_by: 'category', direction: 'DESC' }]);
-    expect(res.body.meta.ordering).toEqual([
-      { order_by: 'category', direction: 'DESC' },
-    ]);
+    expect(res.body.meta.ordering).toEqual([{ order_by: 'category', direction: 'DESC' }]);
   });
 
   test('the function may cancel the operation', async () => {
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       return context.cancel_operation(422, { success: false, error: 'nope' });
     });
 
@@ -300,7 +298,7 @@ describe('list: records function in place of a model', () => {
   });
 
   test('a function that sends its own response is left alone', async () => {
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       context.res.status(204).end();
     });
 
@@ -334,7 +332,7 @@ describe('list: records function in place of a model', () => {
       () => {
         throw new Error('boom');
       },
-      { error: (error) => seen.push(error.message) }
+      { error: error => seen.push(error.message) },
     );
 
     const res = await request(app).get('/items');
@@ -351,9 +349,7 @@ describe('list: records function in place of a model', () => {
 
     const res = await request(app).get('/items?category=A&api:order_by=-name');
 
-    expect(res.body.meta.ordering).toEqual([
-      { order_by: 'name', direction: 'DESC' },
-    ]);
+    expect(res.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'DESC' }]);
     expect(res.body.meta.filtering).toEqual({ category: 'A' });
   });
 

@@ -198,7 +198,7 @@ app.use(
   '/items',
   list(Item, {
     allow_filtering_on: ['category', 'status', 'price'],
-  })
+  }),
 );
 
 // Allowed: GET /items?category=electronics
@@ -214,7 +214,7 @@ app.use(
   '/items',
   list(Item, {
     block_filtering_on: ['password', 'secret_key', 'internal_id'],
-  })
+  }),
 );
 ```
 
@@ -227,7 +227,7 @@ app.use(
   '/items',
   list(Item, {
     allow_filtering: false,
-  })
+  }),
 );
 
 // All filter parameters are ignored
@@ -243,7 +243,7 @@ app.use(
   '/items',
   list(Item, {
     meta_show_filters: true,
-  })
+  }),
 );
 ```
 

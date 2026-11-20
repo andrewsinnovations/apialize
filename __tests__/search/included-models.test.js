@@ -29,7 +29,7 @@ describe('included models filtering and ordering for list and search operations'
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'artists_included', timestamps: false }
+        { tableName: 'artists_included', timestamps: false },
       );
 
       const Album = sequelize.define(
@@ -43,7 +43,7 @@ describe('included models filtering and ordering for list and search operations'
           title: { type: DataTypes.STRING(100), allowNull: false },
           artist_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'albums_included', timestamps: false }
+        { tableName: 'albums_included', timestamps: false },
       );
 
       Album.belongsTo(Artist, { as: 'artist', foreignKey: 'artist_id' });
@@ -55,14 +55,8 @@ describe('included models filtering and ordering for list and search operations'
       app.use(bodyParser.json());
 
       // Mount both list and search with include so $artist.name$ can be used via dotted filters
-      app.use(
-        '/albums',
-        list(Album, {}, { include: [{ model: Artist, as: 'artist' }] })
-      );
-      app.use(
-        '/albums',
-        search(Album, {}, { include: [{ model: Artist, as: 'artist' }] })
-      );
+      app.use('/albums', list(Album, {}, { include: [{ model: Artist, as: 'artist' }] }));
+      app.use('/albums', search(Album, {}, { include: [{ model: Artist, as: 'artist' }] }));
 
       return { sequelize, Artist, Album, app };
     }
@@ -70,7 +64,7 @@ describe('included models filtering and ordering for list and search operations'
     async function seed(Artist, Album) {
       const [prince, beethoven] = await Artist.bulkCreate(
         [{ name: 'Prince' }, { name: 'Ludwig van Beethoven' }],
-        { returning: true }
+        { returning: true },
       );
       await Album.bulkCreate([
         { title: 'Purple Rain', artist_id: prince.id },
@@ -80,7 +74,7 @@ describe('included models filtering and ordering for list and search operations'
     }
 
     function titles(res) {
-      return res.body.data.map((r) => r.title);
+      return res.body.data.map(r => r.title);
     }
 
     test('search: filters by included association attribute using dotted path', async () => {
@@ -120,7 +114,7 @@ describe('included models filtering and ordering for list and search operations'
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'artists_order', timestamps: false }
+        { tableName: 'artists_order', timestamps: false },
       );
 
       const Album = sequelize.define(
@@ -134,7 +128,7 @@ describe('included models filtering and ordering for list and search operations'
           title: { type: DataTypes.STRING(100), allowNull: false },
           artist_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'albums_order', timestamps: false }
+        { tableName: 'albums_order', timestamps: false },
       );
 
       Album.belongsTo(Artist, { as: 'artist', foreignKey: 'artist_id' });
@@ -147,19 +141,11 @@ describe('included models filtering and ordering for list and search operations'
 
       app.use(
         '/albums',
-        list(
-          Album,
-          { meta_show_ordering: true },
-          { include: [{ model: Artist, as: 'artist' }] }
-        )
+        list(Album, { meta_show_ordering: true }, { include: [{ model: Artist, as: 'artist' }] }),
       );
       app.use(
         '/albums',
-        search(
-          Album,
-          { meta_show_ordering: true },
-          { include: [{ model: Artist, as: 'artist' }] }
-        )
+        search(Album, { meta_show_ordering: true }, { include: [{ model: Artist, as: 'artist' }] }),
       );
 
       return { sequelize, Artist, Album, app };
@@ -168,7 +154,7 @@ describe('included models filtering and ordering for list and search operations'
     async function seed(Artist, Album) {
       const [beethoven, prince] = await Artist.bulkCreate(
         [{ name: 'Beethoven' }, { name: 'Prince' }],
-        { returning: true }
+        { returning: true },
       );
       await Album.bulkCreate([
         { title: 'Symphony No. 5', artist_id: beethoven.id },
@@ -178,7 +164,7 @@ describe('included models filtering and ordering for list and search operations'
     }
 
     function titles(res) {
-      return res.body.data.map((r) => r.title);
+      return res.body.data.map(r => r.title);
     }
 
     test('search: order by artist.name DESC then title ASC via POST body', async () => {
@@ -224,7 +210,7 @@ describe('included models filtering and ordering for list and search operations'
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'labels_multi', timestamps: false }
+        { tableName: 'labels_multi', timestamps: false },
       );
 
       const Artist = sequelize.define(
@@ -238,7 +224,7 @@ describe('included models filtering and ordering for list and search operations'
           name: { type: DataTypes.STRING(100), allowNull: false },
           label_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'artists_multi', timestamps: false }
+        { tableName: 'artists_multi', timestamps: false },
       );
 
       const Album = sequelize.define(
@@ -252,7 +238,7 @@ describe('included models filtering and ordering for list and search operations'
           title: { type: DataTypes.STRING(100), allowNull: false },
           artist_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'albums_multi', timestamps: false }
+        { tableName: 'albums_multi', timestamps: false },
       );
 
       Artist.belongsTo(Label, { as: 'label', foreignKey: 'label_id' });
@@ -276,26 +262,22 @@ describe('included models filtering and ordering for list and search operations'
         ],
       };
 
-      app.use(
-        '/albums',
-        list(Album, { meta_show_ordering: true }, includeConfig)
-      );
+      app.use('/albums', list(Album, { meta_show_ordering: true }, includeConfig));
       app.use('/albums', search(Album, {}, includeConfig));
 
       return { sequelize, Label, Artist, Album, app };
     }
 
     async function seed(Label, Artist, Album) {
-      const [warner, sony] = await Label.bulkCreate(
-        [{ name: 'Warner' }, { name: 'Sony' }],
-        { returning: true }
-      );
+      const [warner, sony] = await Label.bulkCreate([{ name: 'Warner' }, { name: 'Sony' }], {
+        returning: true,
+      });
       const [prince, beethoven] = await Artist.bulkCreate(
         [
           { name: 'Prince', label_id: warner.id },
           { name: 'Ludwig van Beethoven', label_id: sony.id },
         ],
-        { returning: true }
+        { returning: true },
       );
       await Album.bulkCreate([
         { title: '1999', artist_id: prince.id },
@@ -305,7 +287,7 @@ describe('included models filtering and ordering for list and search operations'
     }
 
     function titles(res) {
-      return res.body.data.map((r) => r.title);
+      return res.body.data.map(r => r.title);
     }
 
     test('search: filters by artist.label.name dotted path (case-insensitive equality by default)', async () => {

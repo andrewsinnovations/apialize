@@ -151,14 +151,14 @@ had queried them:
 ```javascript
 app.use(
   '/items',
-  search(async (context) => {
+  search(async context => {
     return await someUpstreamApi.query({
       filters: context.filtering,
       ordering: context.ordering,
       limit: context.paging.limit,
       offset: context.paging.offset,
     });
-  }, searchOptions)
+  }, searchOptions),
 );
 ```
 
@@ -213,7 +213,7 @@ app.use(
   '/items',
   search(Item, {
     allow_filtering_on: ['category', 'status'],
-  })
+  }),
 );
 
 // Allowed filter: { "filtering": { "category": "electronics" } }
@@ -231,7 +231,7 @@ app.use(
   '/items',
   search(Item, {
     block_filtering_on: ['password', 'secret_key'],
-  })
+  }),
 );
 ```
 
@@ -248,7 +248,7 @@ app.use(
   '/items',
   search(Item, {
     allow_ordering_on: ['name', 'created_at', 'price'],
-  })
+  }),
 );
 
 // Allowed: { "ordering": { "order_by": "name" } }
@@ -266,7 +266,7 @@ app.use(
   '/items',
   search(Item, {
     block_ordering_on: ['password_hash', 'internal_score'],
-  })
+  }),
 );
 ```
 
@@ -281,7 +281,7 @@ app.use(
   '/items',
   search(Item, {
     default_order_by: 'created_at',
-  })
+  }),
 );
 ```
 
@@ -297,7 +297,7 @@ app.use(
   search(Item, {
     default_order_by: 'created_at',
     default_order_dir: 'DESC',
-  })
+  }),
 );
 ```
 
@@ -314,7 +314,7 @@ app.use(
   '/items',
   search(Item, {
     default_page_size: 25,
-  })
+  }),
 );
 ```
 
@@ -329,7 +329,7 @@ app.use(
   '/items',
   search(Item, {
     max_page_size: 200,
-  })
+  }),
 );
 ```
 
@@ -346,7 +346,7 @@ app.use(
   '/items',
   search(Item, {
     meta_show_ordering: true,
-  })
+  }),
 );
 
 // Response includes:
@@ -378,7 +378,7 @@ app.use(
   '/items',
   search(Item, {
     middleware: [authMiddleware],
-  })
+  }),
 );
 ```
 
@@ -394,11 +394,11 @@ app.use(
 app.use(
   '/items',
   search(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('Pre-search hook');
       return { timestamp: Date.now() };
     },
-  })
+  }),
 );
 ```
 
@@ -412,13 +412,13 @@ app.use(
 app.use(
   '/items',
   search(Item, {
-    post: async (context) => {
+    post: async context => {
       // Access pre hook result
       console.log('Pre result:', context.preResult);
       // Modify payload
       context.payload.meta.custom = 'value';
     },
-  })
+  }),
 );
 ```
 
@@ -435,7 +435,7 @@ app.use(
   '/items',
   search(Item, {
     path: '/find',
-  })
+  }),
 );
 
 // Creates POST /items/find instead of POST /items/search
@@ -458,7 +458,7 @@ app.use(
       category: 'item_category',
     },
     path: '/',
-  })
+  }),
 );
 
 // Client sends: { "filtering": { "name": "Product" } }
@@ -488,8 +488,8 @@ app.use(
       where: {
         archived: false, // Additional filter applied to all queries
       },
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -720,7 +720,7 @@ app.use(
     allow_filtering_on: ['category', 'status', 'price'],
     allow_ordering_on: ['name', 'created_at', 'price'],
     default_page_size: 20,
-  })
+  }),
 );
 ```
 
@@ -738,7 +738,7 @@ app.use(
     middleware: [scopeToUser],
     default_order_by: 'created_at',
     default_order_dir: 'DESC',
-  })
+  }),
 );
 ```
 
@@ -806,15 +806,15 @@ app.use('/albums', search(Album, {}, {
 app.use(
   '/items',
   search(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('Query starting');
       return { startTime: Date.now() };
     },
-    post: async (context) => {
+    post: async context => {
       const duration = Date.now() - context.preResult.startTime;
       context.payload.meta.queryTime = duration;
     },
-  })
+  }),
 );
 ```
 

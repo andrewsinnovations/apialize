@@ -34,7 +34,7 @@ describe('Documentation Examples: flattening.md', () => {
         login: { type: DataTypes.STRING, allowNull: false },
         active: { type: DataTypes.BOOLEAN, defaultValue: true },
       },
-      { timestamps: false, tableName: 'doc_flat_persons' }
+      { timestamps: false, tableName: 'doc_flat_persons' },
     );
 
     const PersonNames = sequelize.define(
@@ -48,7 +48,7 @@ describe('Documentation Examples: flattening.md', () => {
         is_preferred: { type: DataTypes.BOOLEAN, defaultValue: false },
         is_active: { type: DataTypes.BOOLEAN, defaultValue: true },
       },
-      { timestamps: false, tableName: 'doc_flat_person_names' }
+      { timestamps: false, tableName: 'doc_flat_person_names' },
     );
 
     Person.hasOne(PersonNames, { foreignKey: 'person_id', as: 'Names' });
@@ -72,7 +72,7 @@ describe('Documentation Examples: flattening.md', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         login: { type: DataTypes.STRING, allowNull: false },
       },
-      { timestamps: false, tableName: 'doc_flat_persons2' }
+      { timestamps: false, tableName: 'doc_flat_persons2' },
     );
 
     const PersonNames = sequelize.define(
@@ -83,7 +83,7 @@ describe('Documentation Examples: flattening.md', () => {
         first_name: { type: DataTypes.STRING, allowNull: true },
         last_name: { type: DataTypes.STRING, allowNull: true },
       },
-      { timestamps: false, tableName: 'doc_flat_person_names2' }
+      { timestamps: false, tableName: 'doc_flat_person_names2' },
     );
 
     const Address = sequelize.define(
@@ -94,7 +94,7 @@ describe('Documentation Examples: flattening.md', () => {
         city: { type: DataTypes.STRING, allowNull: true },
         country: { type: DataTypes.STRING, allowNull: true },
       },
-      { timestamps: false, tableName: 'doc_flat_addresses' }
+      { timestamps: false, tableName: 'doc_flat_addresses' },
     );
 
     const ContactInfo = sequelize.define(
@@ -105,7 +105,7 @@ describe('Documentation Examples: flattening.md', () => {
         email: { type: DataTypes.STRING, allowNull: true },
         phone: { type: DataTypes.STRING, allowNull: true },
       },
-      { timestamps: false, tableName: 'doc_flat_contacts' }
+      { timestamps: false, tableName: 'doc_flat_contacts' },
     );
 
     Person.hasOne(PersonNames, { foreignKey: 'person_id', as: 'Names' });
@@ -131,7 +131,7 @@ describe('Documentation Examples: flattening.md', () => {
         student_id: { type: DataTypes.STRING, allowNull: false, unique: true },
         name: { type: DataTypes.STRING, allowNull: false },
       },
-      { timestamps: false, tableName: 'doc_flat_students' }
+      { timestamps: false, tableName: 'doc_flat_students' },
     );
 
     const Course = sequelize.define(
@@ -142,7 +142,7 @@ describe('Documentation Examples: flattening.md', () => {
         title: { type: DataTypes.STRING, allowNull: false },
         credits: { type: DataTypes.INTEGER, defaultValue: 3 },
       },
-      { timestamps: false, tableName: 'doc_flat_courses' }
+      { timestamps: false, tableName: 'doc_flat_courses' },
     );
 
     const Enrollment = sequelize.define(
@@ -155,7 +155,7 @@ describe('Documentation Examples: flattening.md', () => {
         semester: { type: DataTypes.STRING, allowNull: false },
         status: { type: DataTypes.STRING, defaultValue: 'active' },
       },
-      { timestamps: false, tableName: 'doc_flat_enrollments' }
+      { timestamps: false, tableName: 'doc_flat_enrollments' },
     );
 
     Student.belongsToMany(Course, {
@@ -241,8 +241,8 @@ describe('Documentation Examples: flattening.md', () => {
           {},
           {
             include: [{ model: PersonNames, as: 'Names' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -263,7 +263,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'last_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -288,7 +288,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'last_name', 'age'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -308,13 +308,9 @@ describe('Documentation Examples: flattening.md', () => {
           flattening: {
             model: PersonNames,
             as: 'Names',
-            attributes: [
-              'first_name',
-              ['last_name', 'surname'],
-              ['age', 'person_age'],
-            ],
+            attributes: ['first_name', ['last_name', 'surname'], ['age', 'person_age']],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -343,14 +339,14 @@ describe('Documentation Examples: flattening.md', () => {
             attributes: ['first_name', 'last_name'],
             where: { is_active: true }, // Only active names
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
       expect(res.status).toBe(200);
       // Bob's name is_active: false, so excluded
       expect(res.body.data).toHaveLength(2);
-      const names = res.body.data.map((p) => p.first_name);
+      const names = res.body.data.map(p => p.first_name);
       expect(names).toContain('John');
       expect(names).toContain('Jane');
       expect(names).not.toContain('Bob');
@@ -376,7 +372,7 @@ describe('Documentation Examples: flattening.md', () => {
             attributes: ['first_name'],
             required: false, // Left join - include persons without names
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -402,14 +398,14 @@ describe('Documentation Examples: flattening.md', () => {
               is_active: true,
             },
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
       expect(res.status).toBe(200);
       // Only persons with is_active: true names should be returned
       expect(res.body.data).toHaveLength(2); // John and Jane (Bob's name is_active: false)
-      const names = res.body.data.map((p) => p.first_name);
+      const names = res.body.data.map(p => p.first_name);
       expect(names).toContain('John');
       expect(names).toContain('Jane');
       expect(names).not.toContain('Bob');
@@ -433,8 +429,8 @@ describe('Documentation Examples: flattening.md', () => {
               attributes: ['first_name', 'last_name'],
             },
           },
-          {} // Empty modelOptions
-        )
+          {}, // Empty modelOptions
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -446,8 +442,7 @@ describe('Documentation Examples: flattening.md', () => {
 
   describe('Multiple Flattenings', () => {
     test('flattens multiple associations with array configuration', async () => {
-      const { Person, PersonNames, Address, ContactInfo, app } =
-        await buildMultiRelationApp();
+      const { Person, PersonNames, Address, ContactInfo, app } = await buildMultiRelationApp();
 
       const person = await Person.create({ login: 'john@example.com' });
       await PersonNames.create({
@@ -486,7 +481,7 @@ describe('Documentation Examples: flattening.md', () => {
               attributes: [['email', 'email_address'], 'phone'],
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -518,7 +513,7 @@ describe('Documentation Examples: flattening.md', () => {
           first_name: { type: DataTypes.STRING, allowNull: true },
           last_name: { type: DataTypes.STRING, allowNull: true },
         },
-        { timestamps: false, tableName: 'doc_flat_dual_names' }
+        { timestamps: false, tableName: 'doc_flat_dual_names' },
       );
 
       const Person = sequelize.define(
@@ -533,7 +528,7 @@ describe('Documentation Examples: flattening.md', () => {
           primary_name_id: { type: DataTypes.INTEGER, allowNull: true },
           backup_name_id: { type: DataTypes.INTEGER, allowNull: true },
         },
-        { timestamps: false, tableName: 'doc_flat_dual_persons' }
+        { timestamps: false, tableName: 'doc_flat_dual_persons' },
       );
 
       Person.belongsTo(PersonNames, {
@@ -585,7 +580,7 @@ describe('Documentation Examples: flattening.md', () => {
               ],
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -615,7 +610,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'last_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons?first_name=John');
@@ -636,13 +631,11 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'age'],
           },
-        })
+        }),
       );
 
       // icontains operator
-      const containsRes = await request(app).get(
-        '/persons?first_name:icontains=jo'
-      );
+      const containsRes = await request(app).get('/persons?first_name:icontains=jo');
       expect(containsRes.status).toBe(200);
       expect(containsRes.body.data).toHaveLength(1);
       expect(containsRes.body.data[0].first_name).toBe('John');
@@ -665,7 +658,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: [['last_name', 'surname']],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons?surname=Smith');
@@ -686,12 +679,10 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name'],
           },
-        })
+        }),
       );
 
-      const res = await request(app).get(
-        '/persons?first_name=John&login=john.doe@example.com'
-      );
+      const res = await request(app).get('/persons?first_name=John&login=john.doe@example.com');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].first_name).toBe('John');
@@ -710,13 +701,13 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'age'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons?first_name:in=John,Jane');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      const names = res.body.data.map((p) => p.first_name);
+      const names = res.body.data.map(p => p.first_name);
       expect(names).toContain('John');
       expect(names).toContain('Jane');
     });
@@ -735,7 +726,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'last_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons?api:order_by=last_name');
@@ -757,7 +748,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: [['last_name', 'surname']],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons?api:order_by=-surname');
@@ -779,12 +770,10 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'age'],
           },
-        })
+        }),
       );
 
-      const res = await request(app).get(
-        '/persons?api:order_by=age,first_name'
-      );
+      const res = await request(app).get('/persons?api:order_by=age,first_name');
       expect(res.status).toBe(200);
       expect(res.body.data[0].age).toBe(25); // Jane
       expect(res.body.data[1].age).toBe(30); // John
@@ -805,7 +794,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', ['last_name', 'surname']],
           },
-        })
+        }),
       );
 
       const res = await request(app)
@@ -836,7 +825,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'last_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -861,7 +850,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', ['last_name', 'surname']],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -905,7 +894,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Courses',
             attributes: ['course_code', ['title', 'course_title']],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students');
@@ -914,9 +903,7 @@ describe('Documentation Examples: flattening.md', () => {
 
       const firstStudent = res.body.data[0];
       expect(firstStudent.course_code).toBe('CS101');
-      expect(firstStudent.course_title).toBe(
-        'Introduction to Computer Science'
-      );
+      expect(firstStudent.course_title).toBe('Introduction to Computer Science');
       expect(firstStudent.Courses).toBeUndefined();
     });
 
@@ -964,7 +951,7 @@ describe('Documentation Examples: flattening.md', () => {
               where: { status: 'completed' }, // Only completed enrollments
             },
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/students');
@@ -990,7 +977,7 @@ describe('Documentation Examples: flattening.md', () => {
               'first_name',
             ],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -1022,19 +1009,15 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'last_name'],
           },
-        })
+        }),
       );
 
-      const startsRes = await request(app).get(
-        '/persons?first_name:starts_with=Jo'
-      );
+      const startsRes = await request(app).get('/persons?first_name:starts_with=Jo');
       expect(startsRes.status).toBe(200);
       expect(startsRes.body.data).toHaveLength(1);
       expect(startsRes.body.data[0].first_name).toBe('John');
 
-      const endsRes = await request(app).get(
-        '/persons?last_name:ends_with=son'
-      );
+      const endsRes = await request(app).get('/persons?last_name:ends_with=son');
       expect(endsRes.status).toBe(200);
       expect(endsRes.body.data).toHaveLength(1);
       expect(endsRes.body.data[0].last_name).toBe('Johnson');
@@ -1052,19 +1035,17 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'is_preferred'],
           },
-        })
+        }),
       );
 
       const isTrueRes = await request(app).get('/persons?is_preferred:is_true');
       expect(isTrueRes.status).toBe(200);
       expect(isTrueRes.body.data).toHaveLength(2); // John and Bob
-      const preferredNames = isTrueRes.body.data.map((p) => p.first_name);
+      const preferredNames = isTrueRes.body.data.map(p => p.first_name);
       expect(preferredNames).toContain('John');
       expect(preferredNames).toContain('Bob');
 
-      const isFalseRes = await request(app).get(
-        '/persons?is_preferred:is_false'
-      );
+      const isFalseRes = await request(app).get('/persons?is_preferred:is_false');
       expect(isFalseRes.status).toBe(200);
       expect(isFalseRes.body.data).toHaveLength(1);
       expect(isFalseRes.body.data[0].first_name).toBe('Jane');
@@ -1082,7 +1063,7 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'age'],
           },
-        })
+        }),
       );
 
       const ltRes = await request(app).get('/persons?age:lt=30');
@@ -1093,7 +1074,7 @@ describe('Documentation Examples: flattening.md', () => {
       const neqRes = await request(app).get('/persons?age:neq=30');
       expect(neqRes.status).toBe(200);
       expect(neqRes.body.data).toHaveLength(2);
-      const ages = neqRes.body.data.map((p) => p.age);
+      const ages = neqRes.body.data.map(p => p.age);
       expect(ages).toContain(25);
       expect(ages).toContain(35);
       expect(ages).not.toContain(30);
@@ -1113,11 +1094,11 @@ describe('Documentation Examples: flattening.md', () => {
             as: 'Names',
             attributes: ['first_name', 'age', 'is_preferred'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get(
-        '/persons?age:gte=25&is_preferred:is_true&first_name:starts_with=J'
+        '/persons?age:gte=25&is_preferred:is_true&first_name:starts_with=J',
       );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1); // Only John matches all criteria

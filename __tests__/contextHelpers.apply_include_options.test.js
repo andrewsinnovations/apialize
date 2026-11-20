@@ -12,9 +12,7 @@ describe('apply_include helper', () => {
     const result = helpers.apply_include({ model: 'Album', as: 'albums' });
 
     expect(result).toEqual([{ model: 'Album', as: 'albums' }]);
-    expect(req.apialize.options.include).toEqual([
-      { model: 'Album', as: 'albums' },
-    ]);
+    expect(req.apialize.options.include).toEqual([{ model: 'Album', as: 'albums' }]);
   });
 
   test('appends to existing includes instead of replacing them', () => {
@@ -34,7 +32,10 @@ describe('apply_include helper', () => {
     const req = makeReq();
     const helpers = createHelpers(req);
 
-    helpers.apply_include([{ model: 'A', as: 'a' }, { model: 'B', as: 'b' }]);
+    helpers.apply_include([
+      { model: 'A', as: 'a' },
+      { model: 'B', as: 'b' },
+    ]);
 
     expect(req.apialize.options.include).toEqual([
       { model: 'A', as: 'a' },
@@ -48,9 +49,7 @@ describe('apply_include helper', () => {
 
     helpers.applyInclude({ model: 'Album', as: 'albums' });
 
-    expect(req.apialize.options.include).toEqual([
-      { model: 'Album', as: 'albums' },
-    ]);
+    expect(req.apialize.options.include).toEqual([{ model: 'Album', as: 'albums' }]);
   });
 
   test('a falsy include is a no-op', () => {
@@ -60,9 +59,7 @@ describe('apply_include helper', () => {
     helpers.apply_include({ model: 'Album', as: 'albums' });
     helpers.apply_include(null);
 
-    expect(req.apialize.options.include).toEqual([
-      { model: 'Album', as: 'albums' },
-    ]);
+    expect(req.apialize.options.include).toEqual([{ model: 'Album', as: 'albums' }]);
   });
 });
 

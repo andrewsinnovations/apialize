@@ -28,12 +28,11 @@ const VALID_CONFIG_KEYS = [
  * @throws {Error} When config is not an object or contains invalid keys
  */
 function validateInstanceConfig(config) {
-  const isObject =
-    config && typeof config === 'object' && !Array.isArray(config);
+  const isObject = config && typeof config === 'object' && !Array.isArray(config);
   if (!isObject) {
     throw new Error(
       'create_apialize(config): config must be an object, e.g. ' +
-        "create_apialize({ default: { id_mapping: 'uuid' } })"
+        "create_apialize({ default: { id_mapping: 'uuid' } })",
     );
   }
 
@@ -51,17 +50,14 @@ function validateInstanceConfig(config) {
     if (VALID_CONFIG_KEYS.indexOf(key) === -1) {
       throw new Error(
         `create_apialize(config): unknown key '${key}'. ` +
-          `Valid keys are: ${VALID_CONFIG_KEYS.join(', ')}, error`
+          `Valid keys are: ${VALID_CONFIG_KEYS.join(', ')}, error`,
       );
     }
 
     const block = config[key];
-    const isValidBlock =
-      block && typeof block === 'object' && !Array.isArray(block);
+    const isValidBlock = block && typeof block === 'object' && !Array.isArray(block);
     if (!isValidBlock) {
-      throw new Error(
-        `create_apialize(config): '${key}' must be an object of option defaults`
-      );
+      throw new Error(`create_apialize(config): '${key}' must be an object of option defaults`);
     }
   }
 }
@@ -110,24 +106,15 @@ function create_apialize(rawConfig = {}) {
   const config = normalizeInstanceConfig(rawConfig);
 
   return {
-    crud: (model, options, modelOptions) =>
-      crud(model, options, modelOptions, config),
-    list: (model, options, modelOptions) =>
-      list(model, options, modelOptions, config),
-    single: (model, options, modelOptions) =>
-      single(model, options, modelOptions, config),
-    create: (model, options, modelOptions) =>
-      create(model, options, modelOptions, config),
-    update: (model, options, modelOptions) =>
-      update(model, options, modelOptions, config),
-    patch: (model, options, modelOptions) =>
-      patch(model, options, modelOptions, config),
-    destroy: (model, options, modelOptions) =>
-      destroy(model, options, modelOptions, config),
-    search: (model, options, modelOptions) =>
-      search(model, options, modelOptions, config),
-    action: (model, options, modelOptions) =>
-      action(model, options, modelOptions, config),
+    crud: (model, options, modelOptions) => crud(model, options, modelOptions, config),
+    list: (model, options, modelOptions) => list(model, options, modelOptions, config),
+    single: (model, options, modelOptions) => single(model, options, modelOptions, config),
+    create: (model, options, modelOptions) => create(model, options, modelOptions, config),
+    update: (model, options, modelOptions) => update(model, options, modelOptions, config),
+    patch: (model, options, modelOptions) => patch(model, options, modelOptions, config),
+    destroy: (model, options, modelOptions) => destroy(model, options, modelOptions, config),
+    search: (model, options, modelOptions) => search(model, options, modelOptions, config),
+    action: (model, options, modelOptions) => action(model, options, modelOptions, config),
     openapi,
     mount: openapi.mount,
     apializeContext,

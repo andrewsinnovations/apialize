@@ -24,10 +24,7 @@ function getDefaultPinoLogger() {
   if (defaultPinoLogger === undefined) {
     try {
       const pino = require('pino');
-      defaultPinoLogger = pino(
-        { name: 'apialize', level: getLogLevel() },
-        pino.destination(2)
-      );
+      defaultPinoLogger = pino({ name: 'apialize', level: getLogLevel() }, pino.destination(2));
     } catch (_err) {
       defaultPinoLogger = null;
     }
@@ -58,9 +55,7 @@ function debugLog(details, message) {
  * @param {Object} [info] - Contextual details (operation, source, req, res)
  */
 function defaultErrorLogger(error, info = {}) {
-  const message =
-    (error && error.message) ||
-    (error != null ? String(error) : 'Unknown error');
+  const message = (error && error.message) || (error != null ? String(error) : 'Unknown error');
 
   const logger = getDefaultPinoLogger();
   if (logger) {

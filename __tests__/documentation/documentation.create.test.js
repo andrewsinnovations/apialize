@@ -52,7 +52,7 @@ async function buildAppAndModel({
           defaultValue: DataTypes.NOW,
         },
       },
-      { tableName: 'doc_create_items', timestamps: false }
+      { tableName: 'doc_create_items', timestamps: false },
     );
 
   await sequelize.sync({ force: true });
@@ -265,7 +265,7 @@ describe('Documentation Examples: create.md', () => {
               },
               category: { type: DataTypes.STRING(50), allowNull: true },
             },
-            { tableName: 'doc_create_items', timestamps: false }
+            { tableName: 'doc_create_items', timestamps: false },
           ),
       });
       sequelize = ctx.sequelize;
@@ -304,7 +304,7 @@ describe('Documentation Examples: create.md', () => {
               },
               category: { type: DataTypes.STRING(50), allowNull: true },
             },
-            { tableName: 'doc_create_items', timestamps: false }
+            { tableName: 'doc_create_items', timestamps: false },
           ),
       });
       sequelize = ctx.sequelize;
@@ -528,7 +528,7 @@ describe('Documentation Examples: create.md', () => {
 
       const ctx = await buildAppAndModel({
         createOptions: {
-          pre: async (context) => {
+          pre: async context => {
             preHookCalled = true;
             transactionAvailable = !!context.transaction;
             return { startTime: Date.now() };
@@ -552,7 +552,7 @@ describe('Documentation Examples: create.md', () => {
     test('post hook runs after record creation and can modify payload', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          post: async (context) => {
+          post: async context => {
             context.payload.extra = 'custom data';
             context.payload.createdName = context.created.name;
           },
@@ -576,10 +576,10 @@ describe('Documentation Examples: create.md', () => {
     test('post hook can access preResult from pre hook', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          pre: async (_context) => {
+          pre: async _context => {
             return { startTime: Date.now() };
           },
-          post: async (context) => {
+          post: async context => {
             const duration = Date.now() - context.preResult.startTime;
             context.payload.creationTime = duration;
           },
@@ -605,21 +605,21 @@ describe('Documentation Examples: create.md', () => {
       const ctx = await buildAppAndModel({
         createOptions: {
           pre: [
-            async (_ctx) => {
+            async _ctx => {
               executionOrder.push('pre1');
               return { step: 1 };
             },
-            async (_ctx) => {
+            async _ctx => {
               executionOrder.push('pre2');
               return { step: 2 };
             },
           ],
           post: [
-            async (ctx) => {
+            async ctx => {
               executionOrder.push('post1');
               ctx.payload.hook1 = true;
             },
-            async (ctx) => {
+            async ctx => {
               executionOrder.push('post2');
               ctx.payload.hook2 = true;
             },
@@ -735,11 +735,7 @@ describe('Documentation Examples: create.md', () => {
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({
         success: true,
-        ids: expect.arrayContaining([
-          expect.any(Number),
-          expect.any(Number),
-          expect.any(Number),
-        ]),
+        ids: expect.arrayContaining([expect.any(Number), expect.any(Number), expect.any(Number)]),
       });
       expect(res.body.ids).toHaveLength(3);
     });
@@ -769,7 +765,7 @@ describe('Documentation Examples: create.md', () => {
     test('post hook can add properties to response', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          post: async (context) => {
+          post: async context => {
             context.payload.extra = 'custom data';
           },
         },
@@ -855,7 +851,7 @@ describe('Documentation Examples: create.md', () => {
               },
               category: { type: DataTypes.STRING(50), allowNull: true },
             },
-            { tableName: 'doc_create_items', timestamps: false }
+            { tableName: 'doc_create_items', timestamps: false },
           ),
       });
       sequelize = ctx.sequelize;
@@ -1032,10 +1028,10 @@ describe('Documentation Examples: create.md', () => {
     test('With Pre/Post Hooks example', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          pre: async (_context) => {
+          pre: async _context => {
             return { startTime: Date.now() };
           },
-          post: async (context) => {
+          post: async context => {
             const duration = Date.now() - context.preResult.startTime;
             context.payload.creationTime = duration;
           },
@@ -1177,11 +1173,7 @@ describe('Documentation Examples: create.md', () => {
       const listRes = await request(app).get('/items?category=batch');
       expect(listRes.status).toBe(200);
       expect(listRes.body.data).toHaveLength(3);
-      expect(listRes.body.data.map((d) => d.name).sort()).toEqual([
-        'Item 1',
-        'Item 2',
-        'Item 3',
-      ]);
+      expect(listRes.body.data.map(d => d.name).sort()).toEqual(['Item 1', 'Item 2', 'Item 3']);
     });
   });
 });

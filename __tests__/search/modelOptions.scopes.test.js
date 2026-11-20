@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _list,
-  _create,
-  _single,
-  _update,
-  _patch,
-  _destroy,
-  search,
-} = require('../../src');
+const { _list, _create, _single, _update, _patch, _destroy, search } = require('../../src');
 
 /**
  * Tests for modelOptions.scopes functionality - search operations
@@ -49,11 +41,11 @@ describe('modelOptions scopes support', () => {
       {
         tableName: 'modeloptions_scopes_items',
         timestamps: false,
-      }
+      },
     );
 
     // Add various scopes for testing
-    Item.addScope('byTenant', (tenantId) => ({
+    Item.addScope('byTenant', tenantId => ({
       where: { tenant_id: tenantId },
     }));
 
@@ -145,8 +137,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: ['electronics'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app)
@@ -160,9 +152,7 @@ describe('modelOptions scopes support', () => {
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveLength(3); // Only electronics items
-      expect(
-        response.body.data.every((item) => item.category === 'electronics')
-      ).toBe(true);
+      expect(response.body.data.every(item => item.category === 'electronics')).toBe(true);
     });
 
     test('should combine scopes with search filters', async () => {
@@ -173,8 +163,8 @@ describe('modelOptions scopes support', () => {
           {},
           {
             scopes: ['activeOnly', 'featured'],
-          }
-        )
+          },
+        ),
       );
 
       const response = await request(app)
@@ -190,11 +180,11 @@ describe('modelOptions scopes support', () => {
       expect(response.body.data).toHaveLength(2); // Active, featured electronics items
       expect(
         response.body.data.every(
-          (item) =>
+          item =>
             item.status === 'active' &&
             item.is_featured === true &&
-            item.category === 'electronics'
-        )
+            item.category === 'electronics',
+        ),
       ).toBe(true);
     });
   });

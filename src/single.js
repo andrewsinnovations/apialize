@@ -66,9 +66,7 @@ function inheritedEndpointOptions(parentOptions) {
 function validateRelatedConfig(relatedConfig) {
   const hasModel = relatedConfig.model;
   if (!hasModel) {
-    throw new Error(
-      "Related model configuration must include a 'model' property"
-    );
+    throw new Error("Related model configuration must include a 'model' property");
   }
 }
 
@@ -83,16 +81,13 @@ function normalizeThroughConfig(throughConfig) {
     return null;
   }
 
-
   const isModel =
     typeof throughConfig === 'function' ||
-    (throughConfig.tableName !== undefined &&
-      throughConfig.rawAttributes !== undefined);
+    (throughConfig.tableName !== undefined && throughConfig.rawAttributes !== undefined);
 
   if (isModel) {
     return { model: throughConfig };
   }
-
 
   if (typeof throughConfig === 'object' && throughConfig.model) {
     return throughConfig;
@@ -127,7 +122,6 @@ function coerceToFieldType(value, model, fieldName) {
 
   const typeName = attributeType.key || attributeType.constructor?.name || '';
 
-
   if (
     typeName === 'INTEGER' ||
     typeName === 'BIGINT' ||
@@ -139,7 +133,6 @@ function coerceToFieldType(value, model, fieldName) {
     return isNaN(parsed) ? value : parsed;
   }
 
-
   if (
     typeName === 'FLOAT' ||
     typeName === 'DOUBLE' ||
@@ -150,14 +143,12 @@ function coerceToFieldType(value, model, fieldName) {
     return isNaN(parsed) ? value : parsed;
   }
 
-
   if (typeName === 'BOOLEAN') {
     if (typeof value === 'boolean') return value;
     if (value === 'true' || value === '1' || value === 1) return true;
     if (value === 'false' || value === '0' || value === 0) return false;
     return value;
   }
-
 
   return value;
 }
@@ -184,7 +175,7 @@ function setupRelatedEndpoints(
   parentModelOptions,
   parentParamName = 'id',
   errorLogger = resolveErrorLogger(),
-  parentOptions = {}
+  parentOptions = {},
 ) {
   const inheritedOptions = inheritedEndpointOptions(parentOptions);
 
@@ -201,20 +192,14 @@ function setupRelatedEndpoints(
 
     const endpointPath = path || modelNameToPath(relatedModel.name);
 
-
-
-    const isUnderscored =
-      relatedModel.options && relatedModel.options.underscored;
+    const isUnderscored = relatedModel.options && relatedModel.options.underscored;
     const modelNameLower = relatedModel.name.toLowerCase();
     const defaultParamName = isUnderscored
       ? modelNameLower + '_id'
-      : modelNameLower.charAt(0).toLowerCase() +
-        relatedModel.name.slice(1) +
-        'Id';
+      : modelNameLower.charAt(0).toLowerCase() + relatedModel.name.slice(1) + 'Id';
     const relatedParamName = relatedConfig.param_name || defaultParamName;
 
-    const relatedForeignKey =
-      foreignKey || parentModel.name.toLowerCase() + '_id';
+    const relatedForeignKey = foreignKey || parentModel.name.toLowerCase() + '_id';
 
     const extractParentIdFromStored = function (req) {
       const hasApializeParentId = req.apialize && req.apialize.parentId != null;
@@ -225,8 +210,7 @@ function setupRelatedEndpoints(
     };
 
     const extractParentIdFromParams = function (req, effectiveParamName) {
-      const hasParamWithName =
-        req.params && req.params[effectiveParamName] != null;
+      const hasParamWithName = req.params && req.params[effectiveParamName] != null;
       if (hasParamWithName) {
         return req.params[effectiveParamName];
       }
@@ -239,11 +223,7 @@ function setupRelatedEndpoints(
       return null;
     };
 
-    const extractParentIdByPreference = function (
-      req,
-      effectiveParamName,
-      useStoredFirst
-    ) {
+    const extractParentIdByPreference = function (req, effectiveParamName, useStoredFirst) {
       if (useStoredFirst) {
         const storedId = extractParentIdFromStored(req);
         if (storedId != null) {
@@ -264,7 +244,6 @@ function setupRelatedEndpoints(
       const needsMapping = effectiveIdMapping !== 'id';
 
       if (!needsMapping) {
-
         return coerceToFieldType(parentParamId, parentModel, 'id');
       }
 
@@ -275,15 +254,11 @@ function setupRelatedEndpoints(
           where: where,
           attributes: ['id'],
         },
-        parentModelOptions || {}
+        parentModelOptions || {},
       );
 
       try {
-
-        const effectiveParentModel = applyEndpointConfiguration(
-          parentModel,
-          parentModelOptions
-        );
+        const effectiveParentModel = applyEndpointConfiguration(parentModel, parentModelOptions);
 
         const parent = await effectiveParentModel.findOne(queryOptions);
         const hasParent = parent;
@@ -294,30 +269,18 @@ function setupRelatedEndpoints(
         const hasGetMethod = parent.get;
         const rawId = hasGetMethod ? parent.get('id') : parent.id;
 
-
-
         return coerceToFieldType(rawId, parentModel, 'id');
       } catch (_error) {
         return null;
       }
     };
 
-    const resolveParentInternalId = async function (
-      req,
-      currentParamName,
-      preferStored
-    ) {
+    const resolveParentInternalId = async function (req, currentParamName, preferStored) {
       const effectiveParamName =
-        typeof currentParamName === 'string'
-          ? currentParamName
-          : parentParamName;
+        typeof currentParamName === 'string' ? currentParamName : parentParamName;
       const useStoredFirst = Boolean(preferStored);
 
-      const parentParamId = extractParentIdByPreference(
-        req,
-        effectiveParamName,
-        useStoredFirst
-      );
+      const parentParamId = extractParentIdByPreference(req, effectiveParamName, useStoredFirst);
 
       const hasParentId = parentParamId;
       if (!hasParentId) {
@@ -339,48 +302,34 @@ function setupRelatedEndpoints(
       }
     };
 
-    const parentFilterMiddlewareFactory = function (
-      paramName,
-      preferStoredArg
-    ) {
-      const effectiveParamName =
-        typeof paramName === 'string' ? paramName : parentParamName;
+    const parentFilterMiddlewareFactory = function (paramName, preferStoredArg) {
+      const effectiveParamName = typeof paramName === 'string' ? paramName : parentParamName;
       const preferStoredVal = Boolean(preferStoredArg);
 
       return asyncHandler(async function (req, res, next) {
         initializeApializeContext(req);
-
-
 
         req.apialize.options.where = {};
 
         const parentInternalId = await resolveParentInternalId(
           req,
           effectiveParamName,
-          preferStoredVal
+          preferStoredVal,
         );
 
-        const hasParentId =
-          parentInternalId !== null && typeof parentInternalId !== 'undefined';
+        const hasParentId = parentInternalId !== null && typeof parentInternalId !== 'undefined';
 
         if (hasParentId) {
-
-          const throughNormalized = normalizeThroughConfig(
-            relatedConfig.through
-          );
+          const throughNormalized = normalizeThroughConfig(relatedConfig.through);
 
           if (throughNormalized) {
-
             if (!req.apialize.options.include) {
               req.apialize.options.include = [];
             }
 
-
-            const throughWhere = Object.assign(
-              {},
-              throughNormalized.where || {},
-              { [relatedForeignKey]: parentInternalId }
-            );
+            const throughWhere = Object.assign({}, throughNormalized.where || {}, {
+              [relatedForeignKey]: parentInternalId,
+            });
 
             const throughInclude = {
               model: throughNormalized.model,
@@ -389,33 +338,25 @@ function setupRelatedEndpoints(
               attributes: throughNormalized.attributes || [],
             };
 
-
             if (relatedConfig.as) {
               throughInclude.as = relatedConfig.as;
             }
 
             req.apialize.options.include.push(throughInclude);
           } else {
-
             req.apialize.options.where[relatedForeignKey] = parentInternalId;
           }
         } else {
-
-          const throughNormalizedNone = normalizeThroughConfig(
-            relatedConfig.through
-          );
+          const throughNormalizedNone = normalizeThroughConfig(relatedConfig.through);
 
           if (throughNormalizedNone) {
-
             if (!req.apialize.options.include) {
               req.apialize.options.include = [];
             }
 
-            const throughWhere = Object.assign(
-              {},
-              throughNormalizedNone.where || {},
-              { [relatedForeignKey]: '__apialize_none__' }
-            );
+            const throughWhere = Object.assign({}, throughNormalizedNone.where || {}, {
+              [relatedForeignKey]: '__apialize_none__',
+            });
 
             const throughInclude = {
               model: throughNormalizedNone.model,
@@ -452,12 +393,8 @@ function setupRelatedEndpoints(
       }
     };
 
-    const setForeignKeyMiddlewareFactory = function (
-      paramName,
-      preferStoredArg
-    ) {
-      const effectiveParamName =
-        typeof paramName === 'string' ? paramName : parentParamName;
+    const setForeignKeyMiddlewareFactory = function (paramName, preferStoredArg) {
+      const effectiveParamName = typeof paramName === 'string' ? paramName : parentParamName;
       const preferStoredVal = Boolean(preferStoredArg);
 
       return asyncHandler(async function (req, res, next) {
@@ -468,7 +405,7 @@ function setupRelatedEndpoints(
           const parentInternalId = await resolveParentInternalId(
             req,
             effectiveParamName,
-            preferStoredVal
+            preferStoredVal,
           );
 
           const hasParentId = parentInternalId != null;
@@ -476,11 +413,10 @@ function setupRelatedEndpoints(
             return defaultNotFound(res);
           }
 
-
           const coercedFkValue = coerceToFieldType(
             parentInternalId,
             relatedModel,
-            relatedForeignKey
+            relatedForeignKey,
           );
           req.apialize.values[relatedForeignKey] = coercedFkValue;
         }
@@ -488,14 +424,8 @@ function setupRelatedEndpoints(
       });
     };
 
-    const parentFilterForRead = parentFilterMiddlewareFactory(
-      parentParamName,
-      false
-    );
-    const parentFilterForWrite = parentFilterMiddlewareFactory(
-      parentParamName,
-      true
-    );
+    const parentFilterForRead = parentFilterMiddlewareFactory(parentParamName, false);
+    const parentFilterForWrite = parentFilterMiddlewareFactory(parentParamName, true);
 
     const getRelatedMiddleware = function (relatedOptions) {
       const isArrayMiddleware = Array.isArray(relatedOptions.middleware);
@@ -544,26 +474,15 @@ function setupRelatedEndpoints(
       const op = getOperationConfig(perOperation, opName);
       const isWrite = isWriteOperation(opName);
 
-
-
       const opMiddleware = getOperationMiddleware(op);
       const relatedMiddleware = getRelatedMiddleware(relatedOptions);
       const mergedMiddleware = mergeMiddleware(relatedMiddleware, opMiddleware);
 
-
-
-      const mergedOptions = Object.assign(
-        {},
-        inheritedOptions,
-        relatedOptions,
-        op
-      );
+      const mergedOptions = Object.assign({}, inheritedOptions, relatedOptions, op);
       mergedOptions.middleware = mergedMiddleware;
 
       const allowBulkDelete =
-        typeof op.allow_bulk_delete === 'boolean'
-          ? op.allow_bulk_delete
-          : false;
+        typeof op.allow_bulk_delete === 'boolean' ? op.allow_bulk_delete : false;
 
       return {
         options: mergedOptions,
@@ -599,11 +518,7 @@ function setupRelatedEndpoints(
         modelOptions: listModelOptions,
         parentFilterForRead,
       } = resolveOpConfig('list');
-      const relatedListRouter = list(
-        relatedModel,
-        listOptions,
-        listModelOptions
-      );
+      const relatedListRouter = list(relatedModel, listOptions, listModelOptions);
 
       if (parentFilterForRead) {
         relatedRouter.use('/', parentFilterForRead, relatedListRouter);
@@ -619,11 +534,7 @@ function setupRelatedEndpoints(
         modelOptions: searchModelOptions,
         parentFilterForRead,
       } = resolveOpConfig('search');
-      const relatedSearchRouter = search(
-        relatedModel,
-        searchOptions,
-        searchModelOptions
-      );
+      const relatedSearchRouter = search(relatedModel, searchOptions, searchModelOptions);
 
       if (parentFilterForRead) {
         relatedRouter.use('/', parentFilterForRead, relatedSearchRouter);
@@ -643,16 +554,11 @@ function setupRelatedEndpoints(
         parentFilterForWrite,
         setForeignKeyMiddleware,
       } = resolveOpConfig('post');
-      const relatedCreateRouter = create(
-        relatedModel,
-        createOptions,
-        postModelOptions
-      );
+      const relatedCreateRouter = create(relatedModel, createOptions, postModelOptions);
 
       const writeMiddleware = [];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
-      if (setForeignKeyMiddleware)
-        writeMiddleware.push(setForeignKeyMiddleware);
+      if (setForeignKeyMiddleware) writeMiddleware.push(setForeignKeyMiddleware);
 
       if (writeMiddleware.length > 0) {
         relatedRouter.use('/', ...writeMiddleware, relatedCreateRouter);
@@ -675,15 +581,9 @@ function setupRelatedEndpoints(
       childSingleOptions.id_mapping = relatedIdMapping;
 
       const hasRelatedConfig = Array.isArray(relatedConfig.related);
-      childSingleOptions.related = hasRelatedConfig
-        ? relatedConfig.related
-        : [];
+      childSingleOptions.related = hasRelatedConfig ? relatedConfig.related : [];
 
-      const childSingleRouter = single(
-        relatedModel,
-        childSingleOptions,
-        getModelOptions
-      );
+      const childSingleRouter = single(relatedModel, childSingleOptions, getModelOptions);
 
       const nested = express.Router({ mergeParams: true });
       const storeRelatedParentIdMiddleware = function (req, _res, next) {
@@ -691,7 +591,6 @@ function setupRelatedEndpoints(
         req.apialize.parentId = req.params[relatedParamName];
         next();
       };
-
 
       const nestedMiddleware = [];
       if (parentFilterForRead) nestedMiddleware.push(parentFilterForRead);
@@ -713,16 +612,11 @@ function setupRelatedEndpoints(
         parentFilterForWrite,
         setForeignKeyMiddleware,
       } = resolveOpConfig('put');
-      const relatedUpdateRouter = update(
-        relatedModel,
-        updateOptions,
-        putModelOptions || {}
-      );
+      const relatedUpdateRouter = update(relatedModel, updateOptions, putModelOptions || {});
 
       const writeMiddleware = [storeParentIdMiddleware];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
-      if (setForeignKeyMiddleware)
-        writeMiddleware.push(setForeignKeyMiddleware);
+      if (setForeignKeyMiddleware) writeMiddleware.push(setForeignKeyMiddleware);
 
       relatedRouter.use('/', ...writeMiddleware, relatedUpdateRouter);
     }
@@ -735,16 +629,11 @@ function setupRelatedEndpoints(
         parentFilterForWrite,
         setForeignKeyMiddleware,
       } = resolveOpConfig('patch');
-      const relatedPatchRouter = patch(
-        relatedModel,
-        patchOptions,
-        patchModelOptions || {}
-      );
+      const relatedPatchRouter = patch(relatedModel, patchOptions, patchModelOptions || {});
 
       const writeMiddleware = [storeParentIdMiddleware];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
-      if (setForeignKeyMiddleware)
-        writeMiddleware.push(setForeignKeyMiddleware);
+      if (setForeignKeyMiddleware) writeMiddleware.push(setForeignKeyMiddleware);
 
       relatedRouter.use('/', ...writeMiddleware, relatedPatchRouter);
     }
@@ -760,16 +649,11 @@ function setupRelatedEndpoints(
         parentFilterForWrite,
         setForeignKeyMiddleware,
       } = resolveOpConfig('delete');
-      const relatedDestroyRouter = destroy(
-        relatedModel,
-        destroyOptions,
-        deleteModelOptions || {}
-      );
+      const relatedDestroyRouter = destroy(relatedModel, destroyOptions, deleteModelOptions || {});
 
       const writeMiddleware = [storeParentIdMiddleware];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
-      if (setForeignKeyMiddleware)
-        writeMiddleware.push(setForeignKeyMiddleware);
+      if (setForeignKeyMiddleware) writeMiddleware.push(setForeignKeyMiddleware);
 
       relatedRouter.use('/', ...writeMiddleware, relatedDestroyRouter);
 
@@ -793,14 +677,9 @@ function setupRelatedEndpoints(
         const getBaseWhere = function (req) {
           const hasApializeOptions =
             req.apialize && req.apialize.options && req.apialize.options.where;
-          const baseWhere = hasApializeOptions
-            ? req.apialize.options.where
-            : {};
+          const baseWhere = hasApializeOptions ? req.apialize.options.where : {};
 
-          const hasConfirmProperty = Object.prototype.hasOwnProperty.call(
-            baseWhere,
-            'confirm'
-          );
+          const hasConfirmProperty = Object.prototype.hasOwnProperty.call(baseWhere, 'confirm');
           if (hasConfirmProperty) {
             delete baseWhere.confirm;
           }
@@ -828,7 +707,6 @@ function setupRelatedEndpoints(
 
           return ids;
         };
-
 
         const bulkDelRouteMiddleware = [storeParentIdMiddleware];
         if (bulkDelParentFilter) {
@@ -871,28 +749,24 @@ function setupRelatedEndpoints(
                   req,
                   res,
                 });
-              } catch (_loggingError) {
-
-              }
+              } catch (_loggingError) {}
               return res.status(500).json({
                 success: false,
                 error: getErrorMessage(err),
               });
             }
-          })
+          }),
         );
       }
     }
     relatedRouter.use(function (err, req, res, _next) {
-
-
       Promise.resolve(
         errorLogger(err, {
           operation: 'single',
           source: 'related-route',
           req,
           res,
-        })
+        }),
       ).catch(() => {});
       res.status(500).json({ success: false, error: getErrorMessage(err) });
     });
@@ -995,7 +869,7 @@ function setupMemberRoutes(
   paramName,
   idMapping,
   modelOptions,
-  options
+  options,
 ) {
   const middleware = extractArrayOption(options, 'middleware');
   const inline = extractMiddlewareFunctions(middleware);
@@ -1029,21 +903,11 @@ function setupMemberRoutes(
   };
 
   const buildQueryOptions = function (req, modelOptions) {
-    req.apialize.options = Object.assign(
-      {},
-      modelOptions,
-      req.apialize.options || {}
-    );
+    req.apialize.options = Object.assign({}, modelOptions, req.apialize.options || {});
 
     const modelWhere = (modelOptions && modelOptions.where) || {};
-    const reqOptionsWhere =
-      (req.apialize.options && req.apialize.options.where) || {};
-    const fullWhere = Object.assign(
-      {},
-      modelWhere,
-      reqOptionsWhere,
-      req.apialize.where
-    );
+    const reqOptionsWhere = (req.apialize.options && req.apialize.options.where) || {};
+    const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, req.apialize.where);
 
     req.apialize.options.where = fullWhere;
   };
@@ -1061,7 +925,6 @@ function setupMemberRoutes(
     buildQueryOptions(req, modelOptions);
 
     try {
-
       const effectiveModel = applyEndpointConfiguration(model, modelOptions);
 
       const result = await effectiveModel.findOne(req.apialize.options);
@@ -1077,7 +940,6 @@ function setupMemberRoutes(
       req.apialize.record = recordPayload;
       req.apialize.singlePayload = { success: true, record: recordPayload };
 
-
       if (model && model.sequelize && model.sequelize.models) {
         req.apialize.models = model.sequelize.models;
       }
@@ -1089,11 +951,10 @@ function setupMemberRoutes(
   };
 
   const validateRoute = function (route, index) {
-    const isValidRoute =
-      route && typeof route === 'object' && typeof route.handler === 'function';
+    const isValidRoute = route && typeof route === 'object' && typeof route.handler === 'function';
     if (!isValidRoute) {
       throw new Error(
-        `[Apialize] member_routes[${index}] must be an object with a 'handler' function and a 'path' string`
+        `[Apialize] member_routes[${index}] must be an object with a 'handler' function and a 'path' string`,
       );
     }
   };
@@ -1103,7 +964,7 @@ function setupMemberRoutes(
     const isAllowedMethod = allowedMethods.indexOf(method) !== -1;
     if (!isAllowedMethod) {
       throw new Error(
-        `[Apialize] member_routes[${index}].method must be one of ${allowedMethods.join(', ')}`
+        `[Apialize] member_routes[${index}].method must be one of ${allowedMethods.join(', ')}`,
       );
     }
     return method;
@@ -1114,7 +975,7 @@ function setupMemberRoutes(
     const hasValidPath = subPath;
     if (!hasValidPath) {
       throw new Error(
-        `[Apialize] member_routes[${index}] requires a non-empty 'path' (e.g., 'stats' or '/stats')`
+        `[Apialize] member_routes[${index}] requires a non-empty 'path' (e.g., 'stats' or '/stats')`,
       );
     }
     return subPath;
@@ -1136,17 +997,11 @@ function setupMemberRoutes(
    * @returns {Function|undefined} The gate, or undefined when there is none
    */
   const resolveRouteAuthorize = function (route, index) {
-    const authorize =
-      route.authorize !== undefined
-        ? route.authorize
-        : inheritedOptions.authorize;
+    const authorize = route.authorize !== undefined ? route.authorize : inheritedOptions.authorize;
 
-    const hasInvalidGate =
-      authorize !== undefined && typeof authorize !== 'function';
+    const hasInvalidGate = authorize !== undefined && typeof authorize !== 'function';
     if (hasInvalidGate) {
-      throw new Error(
-        `[Apialize] member_routes[${index}] authorize must be a function`
-      );
+      throw new Error(`[Apialize] member_routes[${index}] authorize must be a function`);
     }
 
     return authorize;
@@ -1183,20 +1038,17 @@ function setupMemberRoutes(
    * @returns {Function} An Express error handler
    */
   const buildErrorMiddleware = function (route) {
-    const errorOption =
-      route.error !== undefined ? route.error : inheritedOptions.error;
+    const errorOption = route.error !== undefined ? route.error : inheritedOptions.error;
     const errorLogger = resolveErrorLogger(errorOption);
 
     return function (err, req, res, _next) {
-
-
       Promise.resolve(
         errorLogger(err, {
           operation: 'single',
           source: 'member-route',
           req,
           res,
-        })
+        }),
       ).catch(() => {});
 
       if (!res.headersSent) {
@@ -1216,9 +1068,7 @@ function setupMemberRoutes(
 
     const fullPath = `/:${paramName}${subPath}`;
     const perRouteMiddleware = getRouteMiddleware(route);
-    const authorizeMiddleware = buildAuthorizeMiddleware(
-      resolveRouteAuthorize(route, i)
-    );
+    const authorizeMiddleware = buildAuthorizeMiddleware(resolveRouteAuthorize(route, i));
 
     router[method](
       fullPath,
@@ -1228,7 +1078,6 @@ function setupMemberRoutes(
       asyncHandler(loadSingleRecord),
       ...perRouteMiddleware,
       asyncHandler(async (req, res) => {
-
         const context = req.apialize || {};
         const handlerOutput = await route.handler(req, res, context);
         const responseNotSent = !res.headersSent;
@@ -1240,7 +1089,7 @@ function setupMemberRoutes(
           return res.json(req.apialize.singlePayload);
         }
       }),
-      buildErrorMiddleware(route)
+      buildErrorMiddleware(route),
     );
   }
 }
@@ -1267,16 +1116,14 @@ function setupActions(
   idMapping,
   modelOptions,
   options,
-  instanceConfig
+  instanceConfig,
 ) {
   for (let i = 0; i < actions.length; i++) {
     const entry = actions[i];
 
     const isValidEntry = entry && typeof entry === 'object';
     if (!isValidEntry) {
-      throw new Error(
-        `[action] actions[${i}] must be an object with a 'handler' and a 'path'`
-      );
+      throw new Error(`[action] actions[${i}] must be an object with a 'handler' and a 'path'`);
     }
 
     const entryParamName = entry.param_name || paramName;
@@ -1285,12 +1132,9 @@ function setupActions(
       throw new Error(`[action] actions[${i}] requires a non-empty 'path'`);
     }
 
-
     const fullPath = `/:${entryParamName}${entrySubPath}`;
 
-
-    const inheritedAuthorize =
-      entry.authorize !== undefined ? entry.authorize : options.authorize;
+    const inheritedAuthorize = entry.authorize !== undefined ? entry.authorize : options.authorize;
     const inheritedLoad = entry.load !== undefined ? entry.load : options.load;
 
     const actionOptions = Object.assign({}, entry, {
@@ -1302,16 +1146,9 @@ function setupActions(
       error: entry.error !== undefined ? entry.error : options.error,
     });
 
-    const actionRouter = action(
-      model,
-      actionOptions,
-      modelOptions,
-      instanceConfig
-    );
+    const actionRouter = action(model, actionOptions, modelOptions, instanceConfig);
 
     router.use('/', actionRouter);
-
-
 
     if (openapi && typeof openapi.recordMount === 'function') {
       openapi.recordMount(router, '/', actionRouter);
@@ -1320,9 +1157,6 @@ function setupActions(
 }
 
 function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
-
-
-
   const instanceOptions = resolveInstanceConfig(instanceConfig, 'single');
   const context = resolveApializeContext(options, instanceOptions);
   const mergedOptions = mergeModelAndUserOptions(
@@ -1330,7 +1164,7 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     options,
     'single',
     context,
-    instanceOptions
+    instanceOptions,
   );
 
   const router = baseSingle(model, mergedOptions, modelOptions, instanceConfig);
@@ -1341,9 +1175,7 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const memberRoutes = extractArrayOption(mergedOptions, 'member_routes');
   const actions = extractArrayOption(mergedOptions, 'actions');
 
-
-  const hasMemberRoutes =
-    Array.isArray(memberRoutes) && memberRoutes.length > 0;
+  const hasMemberRoutes = Array.isArray(memberRoutes) && memberRoutes.length > 0;
   if (hasMemberRoutes) {
     setupMemberRoutes(
       router,
@@ -1352,10 +1184,9 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
       paramName,
       idMapping,
       modelOptions,
-      mergedOptions
+      mergedOptions,
     );
   }
-
 
   const hasActions = Array.isArray(actions) && actions.length > 0;
   if (hasActions) {
@@ -1367,10 +1198,9 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
       idMapping,
       modelOptions,
       mergedOptions,
-      instanceConfig
+      instanceConfig,
     );
   }
-
 
   const hasRelatedEndpoints = Array.isArray(related) && related.length > 0;
   if (hasRelatedEndpoints) {
@@ -1382,7 +1212,7 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
       modelOptions,
       paramName,
       resolveErrorLogger(mergedOptions.error),
-      mergedOptions
+      mergedOptions,
     );
   }
 

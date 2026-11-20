@@ -5,10 +5,7 @@ const {
   isParanoidModel,
   shouldForceDestroy,
 } = require('../utils');
-const {
-  optionsWithTransaction,
-  notFoundWithRollback,
-} = require('../operationUtils');
+const { optionsWithTransaction, notFoundWithRollback } = require('../operationUtils');
 
 /**
  * Builds the options object for the destroy operation.
@@ -59,28 +56,15 @@ function handleDestroyResult(affected, id, context) {
  * @param {boolean} force - Whether to force destroy
  * @returns {Promise<Object>} The result of the destroy operation
  */
-function executeDestroy(
-  model,
-  id,
-  idMapping,
-  ownershipWhere,
-  modelOptions,
-  context,
-  force
-) {
+function executeDestroy(model, id, idMapping, ownershipWhere, modelOptions, context, force) {
   const where = buildWhereClause(ownershipWhere, idMapping, id);
 
   context.id = id;
   context.where = where;
 
-  const destroyOptions = buildDestroyOptions(
-    modelOptions,
-    where,
-    context.transaction,
-    force
-  );
+  const destroyOptions = buildDestroyOptions(modelOptions, where, context.transaction, force);
 
-  return model.destroy(destroyOptions).then((affected) => {
+  return model.destroy(destroyOptions).then(affected => {
     return handleDestroyResult(affected, id, context);
   });
 }
@@ -103,9 +87,7 @@ async function processDestroyRequest(context, config, req, _res) {
   context.where = where;
 
   const force =
-    isParanoidModel(context.model) &&
-    config.allowForceDestroy === true &&
-    shouldForceDestroy(req);
+    isParanoidModel(context.model) && config.allowForceDestroy === true && shouldForceDestroy(req);
 
   return await executeDestroy(
     context.model,
@@ -114,7 +96,7 @@ async function processDestroyRequest(context, config, req, _res) {
     ownershipWhere,
     context.modelOptions,
     context,
-    force
+    force,
   );
 }
 

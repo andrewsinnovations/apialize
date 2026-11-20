@@ -15,11 +15,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
     }
   });
 
-  async function buildAppAndModel(
-    createOptions = {},
-    updateOptions = {},
-    patchOptions = {}
-  ) {
+  async function buildAppAndModel(createOptions = {}, updateOptions = {}, patchOptions = {}) {
     sequelize = createTestDb();
 
     const Item = sequelize.define(
@@ -58,7 +54,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       {
         tableName: 'items',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -222,7 +218,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
           ],
         },
         {},
-        {}
+        {},
       );
 
       const res = await request(app).post('/items').send({
@@ -246,7 +242,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
           },
         },
         {},
-        {}
+        {},
       );
 
       const res = await request(app).post('/items').send({
@@ -272,7 +268,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
           ],
         },
         {},
-        {}
+        {},
       );
 
       // User tries to set blocked field - should still fail

@@ -178,7 +178,7 @@ app.use(
   '/items',
   crud(Item, {
     middleware: [authMiddleware, logMiddleware],
-  })
+  }),
 );
 ```
 
@@ -199,7 +199,7 @@ app.use(
       patch: [validateMiddleware],
       destroy: [adminOnlyMiddleware],
     },
-  })
+  }),
 );
 ```
 
@@ -217,8 +217,8 @@ app.use(
       include: [{ model: Category }],
       attributes: ['id', 'name', 'price'],
       where: { archived: false },
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -254,7 +254,7 @@ app.use(
   '/items',
   crud(Item, {
     middleware: [authMiddleware],
-  })
+  }),
 );
 ```
 
@@ -272,7 +272,7 @@ app.use(
   '/items',
   crud(Item, {
     middleware: [authMiddleware, scopeToUser],
-  })
+  }),
 );
 ```
 
@@ -290,7 +290,7 @@ app.use(
       patch: [validatePatchMiddleware],
       destroy: [adminOnlyMiddleware],
     },
-  })
+  }),
 );
 ```
 
@@ -308,8 +308,8 @@ app.use(
         { model: Tag, as: 'tags' },
       ],
       order: [['created_at', 'DESC']],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -326,8 +326,8 @@ app.use(
     {
       attributes: ['id', 'name', 'category', 'price'],
       // Excludes internal fields like cost, internal_notes, etc.
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -343,8 +343,8 @@ app.use(
     {},
     {
       where: { archived: false },
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -387,14 +387,14 @@ app.use(
   list(Item, {
     default_page_size: 50,
     allow_filtering_on: ['category', 'status'],
-  })
+  }),
 );
 
 app.use(
   '/items',
   single(Item, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 app.use(
@@ -402,21 +402,21 @@ app.use(
   create(Item, {
     allowed_fields: ['name', 'description', 'price'],
     blocked_fields: ['internal_notes'],
-  })
+  }),
 );
 
 app.use(
   '/items',
   patch(Item, {
     allowed_fields: ['name', 'description', 'price', 'status'],
-  })
+  }),
 );
 
 app.use(
   '/items',
   destroy(Item, {
     middleware: [adminOnlyMiddleware],
-  })
+  }),
 );
 ```
 

@@ -22,7 +22,7 @@ function buildModels() {
       id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       name: { type: DataTypes.STRING(80), allowNull: false },
     },
-    { tableName: 'widgets' }
+    { tableName: 'widgets' },
   );
   const Gadget = sequelize.define(
     'Gadget',
@@ -30,7 +30,7 @@ function buildModels() {
       id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       label: { type: DataTypes.STRING(80), allowNull: false },
     },
-    { tableName: 'gadgets', timestamps: true, paranoid: true }
+    { tableName: 'gadgets', timestamps: true, paranoid: true },
   );
   return { sequelize, Widget, Gadget };
 }
@@ -83,7 +83,7 @@ describe('openapi.mount + openapi.fromApp auto-discovery', () => {
       expect(created.status).toBe(201);
       const listed = await request(app).get('/widgets');
       expect(listed.status).toBe(200);
-      expect(listed.body.data.map((r) => r.name)).toEqual(['A']);
+      expect(listed.body.data.map(r => r.name)).toEqual(['A']);
     } finally {
       await sequelize.close();
     }
@@ -100,7 +100,7 @@ describe('openapi.mount + openapi.fromApp auto-discovery', () => {
     const spec = openapi.fromApp(app);
 
     expect(Object.keys(spec.paths).sort()).toEqual(
-      ['/gadgets', '/gadgets/{id}', '/widgets', '/widgets/{id}'].sort()
+      ['/gadgets', '/gadgets/{id}', '/widgets', '/widgets/{id}'].sort(),
     );
     expect(spec.components.schemas.Widget).toBeDefined();
     expect(spec.components.schemas.Gadget).toBeDefined();
@@ -157,12 +157,10 @@ describe('openapi.mount + openapi.fromApp auto-discovery', () => {
 
     const spec = openapi.fromApp(app);
 
-    const listParams = spec.paths['/gadgets'].get.parameters.map((p) => p.name);
+    const listParams = spec.paths['/gadgets'].get.parameters.map(p => p.name);
     expect(listParams).toContain('api:include_deleted');
 
-    const deleteParams = spec.paths['/gadgets/{id}'].delete.parameters.map(
-      (p) => p.name
-    );
+    const deleteParams = spec.paths['/gadgets/{id}'].delete.parameters.map(p => p.name);
     expect(deleteParams).toContain('api:force');
   });
 
@@ -174,12 +172,10 @@ describe('openapi.mount + openapi.fromApp auto-discovery', () => {
 
     const spec = openapi.fromApp(app);
 
-    const listParams = spec.paths['/gadgets'].get.parameters.map((p) => p.name);
+    const listParams = spec.paths['/gadgets'].get.parameters.map(p => p.name);
     expect(listParams).not.toContain('api:include_deleted');
 
-    const deleteParams = spec.paths['/gadgets/{id}'].delete.parameters.map(
-      (p) => p.name
-    );
+    const deleteParams = spec.paths['/gadgets/{id}'].delete.parameters.map(p => p.name);
     expect(deleteParams).not.toContain('api:force');
   });
 

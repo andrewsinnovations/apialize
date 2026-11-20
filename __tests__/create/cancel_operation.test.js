@@ -80,9 +80,7 @@ describe('cancel_operation', () => {
 
   it('should throw error when cancel_operation is not called on context object', () => {
     const boundCancel = cancel_operation.bind({});
-    expect(() => boundCancel()).toThrow(
-      'cancel_operation must be called on context object'
-    );
+    expect(() => boundCancel()).toThrow('cancel_operation must be called on context object');
   });
 
   it('should preserve custom response properties and add _apializeCancelled flag', () => {
@@ -133,7 +131,7 @@ describe('cancel_operation', () => {
             unique: true,
           },
         },
-        { tableName: 'customers', timestamps: false }
+        { tableName: 'customers', timestamps: false },
       );
 
       await sequelize.sync({ force: true });
@@ -148,7 +146,7 @@ describe('cancel_operation', () => {
 
     it('should rollback transaction when cancel_operation is called in pre-hook', async () => {
       const createRouter = create(Customer, {
-        pre: async (context) => {
+        pre: async context => {
           // Cancel the operation in pre-hook with custom statusCode
           context.cancel_operation(422, {
             error: 'Pre-hook validation failed',
@@ -174,7 +172,7 @@ describe('cancel_operation', () => {
 
     it('should rollback transaction when cancel_operation is called in post-hook', async () => {
       const createRouter = create(Customer, {
-        post: async (context) => {
+        post: async context => {
           // Cancel the operation in post-hook with custom statusCode
           context.cancel_operation(409, {
             error: 'Post-hook validation failed',
@@ -200,7 +198,7 @@ describe('cancel_operation', () => {
 
     it('should use default statusCode 400 when statusCode is not provided in cancel_operation', async () => {
       const createRouter = create(Customer, {
-        pre: async (context) => {
+        pre: async context => {
           // Cancel without providing statusCode
           context.cancel_operation(undefined, {
             error: 'Cancelled without status code',
@@ -222,7 +220,7 @@ describe('cancel_operation', () => {
 
     it('should use default statusCode 400 when cancel_operation is called without parameters', async () => {
       const createRouter = create(Customer, {
-        pre: async (context) => {
+        pre: async context => {
           // Cancel without any parameters
           context.cancel_operation();
         },
@@ -245,7 +243,7 @@ describe('cancel_operation', () => {
 
     it('should rollback transaction and return custom response with custom statusCode', async () => {
       const createRouter = create(Customer, {
-        pre: async (context) => {
+        pre: async context => {
           context.cancel_operation(403, {
             success: false,
             code: 'INSUFFICIENT_PERMISSIONS',

@@ -22,8 +22,8 @@ app.use(
     {
       attributes: ['id', 'external_id', 'name', 'email'],
       include: [{ model: Department, as: 'department' }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -63,7 +63,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -200,7 +200,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -231,7 +231,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -273,7 +273,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -364,7 +364,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -385,7 +385,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -408,7 +408,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -434,12 +434,12 @@ app.use(
 
           return {
             success: true,
-            activities: activities.map((a) => a.get({ plain: true })),
+            activities: activities.map(a => a.get({ plain: true })),
           };
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -462,7 +462,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -496,7 +496,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -534,7 +534,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -558,7 +558,7 @@ app.use(
       { path: 'test', method: 'OPTIONS', handler: () => {} }, // Error: invalid method
       { path: 'test', method: 'get' }, // Error: missing handler
     ],
-  })
+  }),
 );
 ```
 

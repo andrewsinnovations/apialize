@@ -1,7 +1,4 @@
-const {
-  createOperationHandler,
-  OPERATION_TYPES,
-} = require('./operationHandler');
+const { createOperationHandler, OPERATION_TYPES } = require('./operationHandler');
 
 function patch(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const { router, handlers } = createOperationHandler(
@@ -9,7 +6,7 @@ function patch(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     OPERATION_TYPES.PATCH,
     options,
     modelOptions,
-    instanceConfig
+    instanceConfig,
   );
 
   router.patch('/:id', handlers);

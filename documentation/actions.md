@@ -47,8 +47,8 @@ const { single, action } = require('apialize');
 app.use(
   '/orders',
   single(Order, {
-    authorize: (req) => Boolean(req.user),
-    load: { where: (ctx) => ({ tenant_id: ctx.req.user.tenantId }) },
+    authorize: req => Boolean(req.user),
+    load: { where: ctx => ({ tenant_id: ctx.req.user.tenantId }) },
     actions: [
       {
         path: 'pay', // → POST /orders/:id/pay
@@ -58,20 +58,20 @@ app.use(
         async handler(ctx) {
           await ctx.models.Payment.create(
             { order_id: ctx.record.id, amount: ctx.record.get('total') },
-            { transaction: ctx.transaction }
+            { transaction: ctx.transaction },
           );
           return { success: true, paidOrder: ctx.record.id };
         },
         // a post hook on the same transaction
-        post: async (ctx) => {
+        post: async ctx => {
           await ctx.models.OrderEvent.create(
             { order_id: ctx.record.id, kind: 'paid' },
-            { transaction: ctx.transaction }
+            { transaction: ctx.transaction },
           );
         },
       },
     ],
-  })
+  }),
 );
 
 // As a standalone collection verb (no record id):
@@ -80,7 +80,7 @@ app.use(
   action(Order, {
     path: '/import', // → POST /orders/import
     method: 'post',
-    authorize: (req) => req.user?.isAdmin === true,
+    authorize: req => req.user?.isAdmin === true,
     async handler(ctx) {
       // ctx.record is undefined; the whole batch is one transaction.
       const rows = ctx.req.body.rows || [];
@@ -89,7 +89,7 @@ app.use(
       }
       return { imported: rows.length };
     },
-  })
+  }),
 );
 ```
 
@@ -180,9 +180,9 @@ can depend on the authenticated principal:
 ```javascript
 action(Order, {
   path: '/:id/pay',
-  authorize: (req) => Boolean(req.user),
+  authorize: req => Boolean(req.user),
   load: {
-    where: (ctx) => ({ tenant_id: ctx.req.user.tenantId }),
+    where: ctx => ({ tenant_id: ctx.req.user.tenantId }),
     lock: true, // SELECT … FOR UPDATE (transactional actions only)
   },
   async handler(ctx) {

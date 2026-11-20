@@ -49,9 +49,7 @@ function applyScopesToModel(effectiveModel, scopes) {
   } catch (error) {
     const isDevelopment = process.env.NODE_ENV === 'development';
     if (isDevelopment) {
-      console.warn(
-        `[Apialize] Failed to apply scopes ${JSON.stringify(scopes)}: ${error.message}`
-      );
+      console.warn(`[Apialize] Failed to apply scopes ${JSON.stringify(scopes)}: ${error.message}`);
     }
     throw error;
   }
@@ -68,9 +66,7 @@ function applySchemaToModel(effectiveModel, schema) {
   } catch (error) {
     const isDevelopment = process.env.NODE_ENV === 'development';
     if (isDevelopment) {
-      console.warn(
-        `[Apialize] Failed to apply schema '${schema}': ${error.message}`
-      );
+      console.warn(`[Apialize] Failed to apply schema '${schema}': ${error.message}`);
     }
     return effectiveModel;
   }
@@ -85,7 +81,6 @@ function applyEndpointConfiguration(model, modelOptions) {
   let effectiveModel = model;
   effectiveModel = applyScopesToModel(effectiveModel, modelOptions.scopes);
   effectiveModel = applySchemaToModel(effectiveModel, modelOptions.schema);
-
 
   if (model.apialize && !effectiveModel.apialize) {
     effectiveModel.apialize = model.apialize;
@@ -105,7 +100,6 @@ function createBaseContext(params) {
   ctx.model_options = params.modelOptions;
   ctx.idMapping = params.idMapping;
   ctx.id_mapping = params.idMapping;
-
 
   ctx.transaction = undefined;
   ctx.preResult = undefined;
@@ -178,8 +172,7 @@ function optionsWithTransaction(opts, t) {
 
 function canRollbackTransaction(transaction) {
   const hasTransaction = transaction;
-  const hasRollbackMethod =
-    hasTransaction && typeof transaction.rollback === 'function';
+  const hasRollbackMethod = hasTransaction && typeof transaction.rollback === 'function';
   return hasRollbackMethod;
 }
 
@@ -191,9 +184,7 @@ async function rollbackTransaction(transaction) {
 
   try {
     await transaction.rollback();
-  } catch (_error) {
-
-  }
+  } catch (_error) {}
 }
 
 function markContextAsRolledBack(context) {
@@ -357,8 +348,7 @@ function identifyForeignKeyFields(model, relationIdMapping) {
         continue;
       }
 
-      const relatedModelName =
-        mapping.model.name || mapping.model.tableName || '';
+      const relatedModelName = mapping.model.name || mapping.model.tableName || '';
       const possibleFkNames = generatePossibleForeignKeyNames(relatedModelName);
 
       for (let j = 0; j < possibleFkNames.length; j++) {
@@ -437,13 +427,7 @@ function initializeLookupEntry(mapping) {
   };
 }
 
-function processRowForForeignKeys(
-  row,
-  mappingKeys,
-  fkMappings,
-  lookupsNeeded,
-  includeNested
-) {
+function processRowForForeignKeys(row, mappingKeys, fkMappings, lookupsNeeded, includeNested) {
   for (let j = 0; j < mappingKeys.length; j++) {
     const fkField = mappingKeys[j];
     const mapping = fkMappings[fkField];
@@ -460,24 +444,15 @@ function processRowForForeignKeys(
     }
   }
 
-
   if (includeNested) {
     const keys = Object.keys(row);
     for (let k = 0; k < keys.length; k++) {
       const key = keys[k];
       const value = row[key];
 
-
-      const isNestedObject =
-        value && typeof value === 'object' && !Array.isArray(value);
+      const isNestedObject = value && typeof value === 'object' && !Array.isArray(value);
       if (isNestedObject) {
-        processRowForForeignKeys(
-          value,
-          mappingKeys,
-          fkMappings,
-          lookupsNeeded,
-          includeNested
-        );
+        processRowForForeignKeys(value, mappingKeys, fkMappings, lookupsNeeded, includeNested);
       }
     }
   }
@@ -494,13 +469,7 @@ function collectForeignKeyValues(rows, fkMappings, includeNested) {
       continue;
     }
 
-    processRowForForeignKeys(
-      row,
-      mappingKeys,
-      fkMappings,
-      lookupsNeeded,
-      includeNested
-    );
+    processRowForForeignKeys(row, mappingKeys, fkMappings, lookupsNeeded, includeNested);
   }
 
   return lookupsNeeded;
@@ -545,7 +514,7 @@ async function performSingleModelLookup(lookup, modelKey) {
   } catch (lookupError) {
     throw new Error(
       `[Apialize] Failed to lookup external IDs for ${modelKey}: ${lookupError.message}`,
-      { cause: lookupError }
+      { cause: lookupError },
     );
   }
 }
@@ -553,7 +522,7 @@ async function performSingleModelLookup(lookup, modelKey) {
 async function performBulkLookups(lookupsNeeded) {
   const modelKeys = Object.keys(lookupsNeeded);
   const results = await Promise.all(
-    modelKeys.map((key) => performSingleModelLookup(lookupsNeeded[key], key))
+    modelKeys.map(key => performSingleModelLookup(lookupsNeeded[key], key)),
   );
   const lookupResults = {};
   for (let i = 0; i < modelKeys.length; i++) {
@@ -583,29 +552,25 @@ function normalizeNestedIncludedModels(
   relationIdMapping,
   fkMappings,
   lookupResults,
-  includeConfig
+  includeConfig,
 ) {
   if (!row || typeof row !== 'object') {
     return;
   }
-
 
   const keys = Object.keys(row);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     const value = row[key];
 
-
     if (value == null) {
       continue;
     }
-
 
     const isNestedObject = typeof value === 'object' && !Array.isArray(value);
     if (!isNestedObject) {
       continue;
     }
-
 
     if (fkMappings && lookupResults) {
       const mappingKeys = Object.keys(fkMappings);
@@ -615,7 +580,6 @@ function normalizeNestedIncludedModels(
         applyMappingToSingleField(value, fkField, mapping, lookupResults);
       }
     }
-
 
     let nestedModel = null;
     let nestedIncludeConfig = null;
@@ -631,7 +595,6 @@ function normalizeNestedIncludedModels(
       }
     }
 
-
     let nestedIdMapping = null;
     if (nestedModel && nestedModel.options && nestedModel.options.apialize) {
       const apializeConfig = nestedModel.options.apialize;
@@ -640,7 +603,6 @@ function normalizeNestedIncludedModels(
       }
     }
 
-
     if (nestedIdMapping && nestedIdMapping !== 'id') {
       const hasIdField = Object.hasOwn(value, nestedIdMapping);
       if (hasIdField) {
@@ -648,13 +610,11 @@ function normalizeNestedIncludedModels(
         delete value[nestedIdMapping];
       }
     } else {
-
       for (let j = 0; j < relationIdMapping.length; j++) {
         const mapping = relationIdMapping[j];
         if (!mapping.model || !mapping.id_field) {
           continue;
         }
-
 
         const hasIdField = Object.hasOwn(value, mapping.id_field);
         if (hasIdField && value.id !== undefined) {
@@ -664,13 +624,12 @@ function normalizeNestedIncludedModels(
       }
     }
 
-
     normalizeNestedIncludedModels(
       value,
       relationIdMapping,
       fkMappings,
       lookupResults,
-      nestedIncludeConfig
+      nestedIncludeConfig,
     );
   }
 }
@@ -710,7 +669,7 @@ async function normalizeRowsWithForeignKeys(
   idMapping,
   relationIdMapping,
   sourceModel,
-  includeConfig
+  includeConfig,
 ) {
   if (!Array.isArray(rows)) {
     return rows;
@@ -718,37 +677,19 @@ async function normalizeRowsWithForeignKeys(
 
   const normalized = normalizeRows(rows, idMapping);
 
-  const hasForeignKeyMapping =
-    Array.isArray(relationIdMapping) && relationIdMapping.length > 0;
+  const hasForeignKeyMapping = Array.isArray(relationIdMapping) && relationIdMapping.length > 0;
   if (hasForeignKeyMapping) {
-
-    const modelForAssociations = getModelForAssociations(
-      sourceModel,
-      relationIdMapping
-    );
+    const modelForAssociations = getModelForAssociations(sourceModel, relationIdMapping);
     const allFkMappings = modelForAssociations
       ? identifyForeignKeyFields(modelForAssociations, relationIdMapping)
       : {};
-    const fkMappings = filterMappingsByExistingFields(
-      allFkMappings,
-      normalized
-    );
-
-
+    const fkMappings = filterMappingsByExistingFields(allFkMappings, normalized);
 
     const lookupsNeeded = collectForeignKeyValues(normalized, fkMappings, true);
     const lookupResults =
-      Object.keys(lookupsNeeded).length > 0
-        ? await performBulkLookups(lookupsNeeded)
-        : {};
+      Object.keys(lookupsNeeded).length > 0 ? await performBulkLookups(lookupsNeeded) : {};
 
-
-    const mapped = applyMappingsToAllRows(
-      normalized,
-      fkMappings,
-      lookupResults
-    );
-
+    const mapped = applyMappingsToAllRows(normalized, fkMappings, lookupResults);
 
     for (let i = 0; i < mapped.length; i++) {
       normalizeNestedIncludedModels(
@@ -756,23 +697,16 @@ async function normalizeRowsWithForeignKeys(
         relationIdMapping,
         fkMappings,
         lookupResults,
-        includeConfig
+        includeConfig,
       );
     }
 
     return mapped;
   }
 
-
   if (includeConfig && Array.isArray(includeConfig)) {
     for (let i = 0; i < normalized.length; i++) {
-      normalizeNestedIncludedModels(
-        normalized[i],
-        relationIdMapping || [],
-        {},
-        {},
-        includeConfig
-      );
+      normalizeNestedIncludedModels(normalized[i], relationIdMapping || [], {}, {}, includeConfig);
     }
   }
 
@@ -845,13 +779,9 @@ async function applyRecordSerializer(params, context, payload) {
     return payload;
   }
 
-
   if (Array.isArray(payload.data)) {
-    payload.data = await Promise.all(
-      payload.data.map((row) => fn(row, context))
-    );
+    payload.data = await Promise.all(payload.data.map(row => fn(row, context)));
   }
-
 
   if (payload.record !== undefined && payload.record !== null) {
     payload.record = await fn(payload.record, context);
@@ -875,14 +805,12 @@ async function applySerialize(params, context, defaultPayload) {
     return defaultPayload;
   }
 
-
   if (context._responseSent || context._rolledBack) {
     return defaultPayload;
   }
   if (params.res && params.res.headersSent) {
     return defaultPayload;
   }
-
 
   context.payload = defaultPayload;
   return await params.serialize(params.req, context);
@@ -920,7 +848,6 @@ async function executePreHookArray(preHooks, context) {
     const preHook = preHooks[i];
     await executeSinglePreHook(preHook, context);
 
-
     if (context._cancelled) {
       return;
     }
@@ -957,7 +884,6 @@ async function executePostHookArray(postHooks, context) {
     const postHook = postHooks[i];
     await executeSinglePostHook(postHook, context);
 
-
     if (context._cancelled) {
       return;
     }
@@ -987,8 +913,7 @@ async function executePostHooks(context, options) {
 function canCommitTransaction(context, transaction) {
   const notRolledBack = !context._rolledBack;
   const hasTransaction = transaction;
-  const hasCommitMethod =
-    hasTransaction && typeof transaction.commit === 'function';
+  const hasCommitMethod = hasTransaction && typeof transaction.commit === 'function';
 
   return notRolledBack && hasCommitMethod;
 }
@@ -1008,9 +933,7 @@ async function rollbackOnError(transaction) {
 
   try {
     await transaction.rollback();
-  } catch (_error) {
-
-  }
+  } catch (_error) {}
 }
 
 function determineReturnValue(context, result) {
@@ -1033,11 +956,9 @@ async function withTransactionAndHooks(config, run) {
     idMapping: params.idMapping,
   });
 
-
   if (params.contextExtras) {
     Object.assign(context, params.contextExtras);
   }
-
 
   const authorized = await runAuthorize(params, context);
   if (!authorized) {
@@ -1048,20 +969,17 @@ async function withTransactionAndHooks(config, run) {
     params.model,
     context,
     params.useReqOptionsTransaction,
-    params.req
+    params.req,
   );
 
   try {
     await executePreHooks(context, params.options);
-
-
 
     if (context._cancelled && !context._responseSent) {
       await rollbackTransaction(transaction);
       markContextAsRolledBack(context);
       return context._cancelResponse;
     }
-
 
     if (context._responseSent) {
       await rollbackTransaction(transaction);
@@ -1072,7 +990,6 @@ async function withTransactionAndHooks(config, run) {
     const result = await run(context);
     await executePostHooks(context, params.options);
 
-
     if (context._cancelled && !context._responseSent) {
       await rollbackTransaction(transaction);
       markContextAsRolledBack(context);
@@ -1082,11 +999,7 @@ async function withTransactionAndHooks(config, run) {
     await commitTransaction(context, transaction);
 
     const finalPayload = determineReturnValue(context, result);
-    const recordSerialized = await applyRecordSerializer(
-      params,
-      context,
-      finalPayload
-    );
+    const recordSerialized = await applyRecordSerializer(params, context, finalPayload);
     return await applySerialize(params, context, recordSerialized);
   } catch (err) {
     await rollbackOnError(transaction);
@@ -1106,11 +1019,9 @@ async function withHooksOnly(config, run) {
     idMapping: params.idMapping,
   });
 
-
   if (params.contextExtras) {
     Object.assign(context, params.contextExtras);
   }
-
 
   const authorized = await runAuthorize(params, context);
   if (!authorized) {
@@ -1119,13 +1030,10 @@ async function withHooksOnly(config, run) {
 
   await executePreHooks(context, params.options);
 
-
-
   if (context._cancelled && !context._responseSent) {
     context._responseSent = true;
     return context._cancelResponse;
   }
-
 
   if (context._responseSent) {
     return undefined;
@@ -1133,24 +1041,17 @@ async function withHooksOnly(config, run) {
 
   const result = await run(context);
 
-
   if (typeof context.payload === 'undefined' || context.payload === null) {
     context.payload = result;
   }
   await executePostHooks(context, params.options);
-
 
   if (context._cancelled && !context._responseSent) {
     context._responseSent = true;
     return context._cancelResponse;
   }
 
-
-  const recordSerialized = await applyRecordSerializer(
-    params,
-    context,
-    context.payload
-  );
+  const recordSerialized = await applyRecordSerializer(params, context, context.payload);
   return await applySerialize(params, context, recordSerialized);
 }
 
@@ -1162,7 +1063,7 @@ function findRelationMapping(relationIdMapping, targetModel) {
     return null;
   }
 
-  return relationIdMapping.find((mapping) => {
+  return relationIdMapping.find(mapping => {
     if (mapping.model === targetModel) {
       return true;
     }
@@ -1193,10 +1094,7 @@ function findForeignKeyMapping(fieldName, model, relationIdMapping) {
   for (let i = 0; i < associationNames.length; i++) {
     const association = model.associations[associationNames[i]];
 
-    if (
-      association.associationType === 'BelongsTo' &&
-      association.foreignKey === fieldName
-    ) {
+    if (association.associationType === 'BelongsTo' && association.foreignKey === fieldName) {
       const targetModel = association.target;
       const mapping = findRelationMapping(relationIdMapping, targetModel);
 
@@ -1216,12 +1114,7 @@ function findForeignKeyMapping(fieldName, model, relationIdMapping) {
 /**
  * Looks up the internal ID for a related model using the external ID
  */
-async function lookupInternalId(
-  targetModel,
-  externalIdField,
-  externalIdValue,
-  transaction
-) {
+async function lookupInternalId(targetModel, externalIdField, externalIdValue, transaction) {
   const findOptions = {
     where: { [externalIdField]: externalIdValue },
     attributes: ['id'],
@@ -1240,12 +1133,7 @@ async function lookupInternalId(
  * Reverse-maps foreign key fields from external IDs to internal IDs
  * Modifies the provided object in place
  */
-async function reverseMapForeignKeys(
-  provided,
-  model,
-  relationIdMapping,
-  transaction
-) {
+async function reverseMapForeignKeys(provided, model, relationIdMapping, transaction) {
   if (!Array.isArray(relationIdMapping) || relationIdMapping.length === 0) {
     return;
   }
@@ -1257,21 +1145,16 @@ async function reverseMapForeignKeys(
     const key = providedKeys[i];
     const value = provided[key];
 
-
     if (value == null) {
       continue;
     }
 
     const fkMapping = findForeignKeyMapping(key, model, relationIdMapping);
     if (fkMapping) {
-
       lookupPromises.push(
-        lookupInternalId(
-          fkMapping.targetModel,
-          fkMapping.idField,
-          value,
-          transaction
-        ).then((internalId) => ({ key, internalId, value }))
+        lookupInternalId(fkMapping.targetModel, fkMapping.idField, value, transaction).then(
+          internalId => ({ key, internalId, value }),
+        ),
       );
     }
   }
@@ -1282,7 +1165,7 @@ async function reverseMapForeignKeys(
     for (const result of results) {
       if (result.internalId === null) {
         throw new Error(
-          `Related record not found for ${utils.sanitizeForError(result.key)} = '${utils.sanitizeForError(result.value)}'`
+          `Related record not found for ${utils.sanitizeForError(result.key)} = '${utils.sanitizeForError(result.value)}'`,
         );
       }
       provided[result.key] = result.internalId;
@@ -1308,19 +1191,13 @@ function coerceIdValue(id) {
   return id;
 }
 
-async function reverseMapForeignKeysInBulk(
-  providedArray,
-  model,
-  relationIdMapping,
-  transaction
-) {
+async function reverseMapForeignKeysInBulk(providedArray, model, relationIdMapping, transaction) {
   if (!Array.isArray(providedArray) || providedArray.length === 0) {
     return;
   }
   if (!Array.isArray(relationIdMapping) || relationIdMapping.length === 0) {
     return;
   }
-
 
   const fkFieldsByModelKey = {};
   const lookups = {};
@@ -1337,8 +1214,7 @@ async function reverseMapForeignKeysInBulk(
       const fkMapping = findForeignKeyMapping(key, model, relationIdMapping);
       if (!fkMapping) continue;
 
-      const modelKey =
-        fkMapping.targetModel.name || fkMapping.targetModel.tableName;
+      const modelKey = fkMapping.targetModel.name || fkMapping.targetModel.tableName;
       if (!lookups[modelKey]) {
         lookups[modelKey] = {
           targetModel: fkMapping.targetModel,
@@ -1349,7 +1225,6 @@ async function reverseMapForeignKeysInBulk(
       }
       lookups[modelKey].values.add(value);
 
-
       if (!fkFieldsByModelKey[modelKey].includes(key)) {
         fkFieldsByModelKey[modelKey].push(key);
       }
@@ -1359,12 +1234,11 @@ async function reverseMapForeignKeysInBulk(
   const modelKeys = Object.keys(lookups);
   if (modelKeys.length === 0) return;
 
-
   const Op = getSequelizeOperator(model);
   const reverseMaps = {};
 
   await Promise.all(
-    modelKeys.map(async (modelKey) => {
+    modelKeys.map(async modelKey => {
       const lookup = lookups[modelKey];
       const externalValues = Array.from(lookup.values);
 
@@ -1386,9 +1260,8 @@ async function reverseMapForeignKeysInBulk(
         map[extVal] = intVal;
       }
       reverseMaps[modelKey] = map;
-    })
+    }),
   );
-
 
   for (let i = 0; i < providedArray.length; i++) {
     const provided = providedArray[i];
@@ -1406,7 +1279,7 @@ async function reverseMapForeignKeysInBulk(
         const internalId = map[value];
         if (internalId === undefined) {
           throw new Error(
-            `Related record not found for ${utils.sanitizeForError(key)} = '${utils.sanitizeForError(value)}'`
+            `Related record not found for ${utils.sanitizeForError(key)} = '${utils.sanitizeForError(value)}'`,
           );
         }
         provided[key] = internalId;
@@ -1430,23 +1303,16 @@ function extractModelApializeConfig(model, operationType, context = 'default') {
   const apializeConfig = model.options.apialize;
   const config = {};
 
-
   if (apializeConfig.default && typeof apializeConfig.default === 'object') {
     Object.assign(config, apializeConfig.default);
   }
 
-
   if (apializeConfig[operationType]) {
     const operationConfig = apializeConfig[operationType];
 
-
-    if (
-      operationConfig.default &&
-      typeof operationConfig.default === 'object'
-    ) {
+    if (operationConfig.default && typeof operationConfig.default === 'object') {
       Object.assign(config, operationConfig.default);
     }
-
 
     if (
       context !== 'default' &&
@@ -1468,18 +1334,13 @@ function extractModelApializeConfig(model, operationType, context = 'default') {
  * @param {String} context - Optional context name within the operation (e.g., 'default', 'other_context')
  * @returns {Object} - model_options object or empty object if not found
  */
-function extractModelApializeModelOptions(
-  model,
-  operationType,
-  context = 'default'
-) {
+function extractModelApializeModelOptions(model, operationType, context = 'default') {
   if (!model || !model.options || !model.options.apialize) {
     return {};
   }
 
   const apializeConfig = model.options.apialize;
   const model_options = {};
-
 
   if (
     apializeConfig.default &&
@@ -1489,10 +1350,8 @@ function extractModelApializeModelOptions(
     Object.assign(model_options, apializeConfig.default.model_options);
   }
 
-
   if (apializeConfig[operationType]) {
     const operationConfig = apializeConfig[operationType];
-
 
     if (
       operationConfig.default &&
@@ -1501,7 +1360,6 @@ function extractModelApializeModelOptions(
     ) {
       Object.assign(model_options, operationConfig.default.model_options);
     }
-
 
     if (
       context !== 'default' &&
@@ -1544,7 +1402,6 @@ function resolveInstanceConfig(instanceConfig, operationType) {
   if (operationBlock && typeof operationBlock === 'object') {
     Object.assign(out, operationBlock);
   }
-
 
   delete out.model_options;
 
@@ -1589,8 +1446,7 @@ function resolveInstanceModelOptions(instanceConfig, operationType) {
     return out;
   }
 
-  const defaultModelOptions =
-    instanceConfig.default && instanceConfig.default.model_options;
+  const defaultModelOptions = instanceConfig.default && instanceConfig.default.model_options;
   if (defaultModelOptions && typeof defaultModelOptions === 'object') {
     Object.assign(out, defaultModelOptions);
   }
@@ -1623,17 +1479,14 @@ function mergeModelAndUserOptions(
   userOptions = {},
   operationType,
   context = 'default',
-  instanceOptions = {}
+  instanceOptions = {},
 ) {
   const modelConfig = extractModelApializeConfig(model, operationType, context);
   const merged = {};
 
-
   Object.assign(merged, instanceOptions);
 
-
   Object.assign(merged, modelConfig);
-
 
   Object.assign(merged, userOptions);
 
@@ -1654,21 +1507,14 @@ function mergeModelAndUserModelOptions(
   userModelOptions = {},
   operationType,
   context = 'default',
-  instanceModelOptions = {}
+  instanceModelOptions = {},
 ) {
-  const model_model_options = extractModelApializeModelOptions(
-    model,
-    operationType,
-    context
-  );
+  const model_model_options = extractModelApializeModelOptions(model, operationType, context);
   const merged = {};
-
 
   Object.assign(merged, instanceModelOptions);
 
-
   Object.assign(merged, model_model_options);
-
 
   Object.assign(merged, userModelOptions);
 

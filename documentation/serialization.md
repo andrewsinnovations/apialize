@@ -46,7 +46,7 @@ envelope is left intact.
 const { create_apialize } = require('apialize');
 
 // One record-shaping function, reused across endpoints.
-const serializeProduct = (product) => ({
+const serializeProduct = product => ({
   id: product.id,
   title: product.name,
 });
@@ -75,7 +75,7 @@ app.use(
       id: record.id,
       via: context.operationType,
     }),
-  })
+  }),
 );
 
 // GET /products -> { success: true, meta: { ... }, data: [ { id, via: 'list' }, ... ] }
@@ -94,7 +94,7 @@ app.use(
       ok: true,
       products: context.payload.data,
     }),
-  })
+  }),
 );
 
 // GET /products -> { ok: true, products: [ { id, name, price }, ... ] }
@@ -113,7 +113,7 @@ app.use(
       operation: context.operationType,
       payload: context.payload,
     }),
-  })
+  }),
 );
 
 // GET  /products      -> { operation: 'list',   payload: { success, meta, data } }
@@ -129,12 +129,12 @@ then receives the envelope with the already-transformed records:
 app.use(
   '/products',
   list(Product, {
-    serialize_record: (product) => ({ id: product.id, title: product.name }),
+    serialize_record: product => ({ id: product.id, title: product.name }),
     serialize: (req, context) => ({
       items: context.payload.data,
       total: context.payload.data.length,
     }),
-  })
+  }),
 );
 
 // GET /products -> { items: [ { id, title }, ... ], total: 2 }
@@ -151,7 +151,7 @@ Both options can be set in four places, from lowest to highest precedence:
 
 ```javascript
 const apialize = create_apialize({
-  default: { serialize_record: (p) => ({ id: p.id, title: p.name }) },
+  default: { serialize_record: p => ({ id: p.id, title: p.name }) },
 });
 
 // Uses the instance default.
@@ -161,8 +161,8 @@ app.use('/products', apialize.list(Product));
 app.use(
   '/catalog',
   apialize.list(Product, {
-    serialize_record: (p) => ({ id: p.id, name: p.name, price: p.price }),
-  })
+    serialize_record: p => ({ id: p.id, name: p.name, price: p.price }),
+  }),
 );
 ```
 
@@ -175,11 +175,11 @@ Both serializers may return a promise; apialize awaits them. For
 app.use(
   '/products',
   list(Product, {
-    serialize_record: async (product) => {
+    serialize_record: async product => {
       const stock = await getStock(product.id);
       return { id: product.id, title: product.name, stock };
     },
-  })
+  }),
 );
 ```
 

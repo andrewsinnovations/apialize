@@ -5,11 +5,7 @@ const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { create, list } = require('../../src');
 
-async function build({
-  createOptions = {},
-  modelOptions = {},
-  listModelOptions = {},
-} = {}) {
+async function build({ createOptions = {}, modelOptions = {}, listModelOptions = {} } = {}) {
   const sequelize = createTestDb();
   const Item = sequelize.define(
     'Item',
@@ -24,7 +20,7 @@ async function build({
       desc: { type: DataTypes.STRING(255), allowNull: true },
       parent_id: { type: DataTypes.INTEGER, allowNull: true },
     },
-    { tableName: 'create_items', timestamps: false }
+    { tableName: 'create_items', timestamps: false },
   );
   await sequelize.sync({ force: true });
   const app = express();
@@ -32,11 +28,7 @@ async function build({
   app.use('/items', create(Item, createOptions, modelOptions));
   app.use(
     '/items',
-    list(
-      Item,
-      { meta_show_filters: true, meta_show_ordering: true },
-      listModelOptions
-    )
+    list(Item, { meta_show_filters: true, meta_show_ordering: true }, listModelOptions),
   );
   return { sequelize, Item, app };
 }
@@ -71,9 +63,7 @@ describe('create operation: comprehensive options coverage', () => {
       .post('/items')
       .send({ external_id: 'c1', name: 'A', desc: 'x', parent_id: 99 });
     expect(res.status).toBe(201);
-    expect(
-      typeof res.body.id === 'number' || /^[0-9]+$/.test(String(res.body.id))
-    ).toBe(true);
+    expect(typeof res.body.id === 'number' || /^[0-9]+$/.test(String(res.body.id))).toBe(true);
 
     const listRes = await request(app).get('/items');
     expect(listRes.status).toBe(200);
@@ -88,9 +78,7 @@ describe('create operation: comprehensive options coverage', () => {
     });
     sequelize = s;
 
-    const res = await request(app)
-      .post('/items')
-      .send({ external_id: 'uuid-xyz', name: 'A' });
+    const res = await request(app).post('/items').send({ external_id: 'uuid-xyz', name: 'A' });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ success: true, id: 'uuid-xyz' });
   });
@@ -109,9 +97,7 @@ describe('create operation: comprehensive options coverage', () => {
     });
     sequelize = s;
 
-    const res = await request(app)
-      .post('/items')
-      .send({ external_id: 'scoped', name: 'S1' });
+    const res = await request(app).post('/items').send({ external_id: 'scoped', name: 'S1' });
     expect(res.status).toBe(201);
     // Not asserting DB side effects of options.where; just that it doesn't error and returns an id.
     expect(res.body.success).toBe(true);
@@ -120,12 +106,12 @@ describe('create operation: comprehensive options coverage', () => {
   test('pre/post hooks: transaction present and payload mutated (create)', async () => {
     const { sequelize: s, app } = await build({
       createOptions: {
-        pre: async (ctx) => {
+        pre: async ctx => {
           expect(ctx.transaction).toBeTruthy();
           expect(typeof ctx.transaction.commit).toBe('function');
           return { ran: true };
         },
-        post: async (ctx) => {
+        post: async ctx => {
           expect(ctx.preResult).toEqual({ ran: true });
           ctx.payload.extra = 'ok';
         },
@@ -133,9 +119,7 @@ describe('create operation: comprehensive options coverage', () => {
     });
     sequelize = s;
 
-    const res = await request(app)
-      .post('/items')
-      .send({ external_id: 'hook-c1', name: 'A' });
+    const res = await request(app).post('/items').send({ external_id: 'hook-c1', name: 'A' });
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.extra).toBe('ok');
@@ -146,29 +130,29 @@ describe('create operation: comprehensive options coverage', () => {
     const { sequelize: s, app } = await build({
       createOptions: {
         pre: [
-          async (ctx) => {
+          async ctx => {
             executionOrder.push('pre1');
             expect(ctx.transaction).toBeTruthy();
             return { step: 1 };
           },
-          async (ctx) => {
+          async ctx => {
             executionOrder.push('pre2');
             expect(ctx.transaction).toBeTruthy();
             return { step: 2 };
           },
-          async (ctx) => {
+          async ctx => {
             executionOrder.push('pre3');
             expect(ctx.transaction).toBeTruthy();
             return { step: 3, finalPre: true };
           },
         ],
         post: [
-          async (ctx) => {
+          async ctx => {
             executionOrder.push('post1');
             expect(ctx.preResult).toEqual({ step: 3, finalPre: true });
             ctx.payload.hook1 = 'executed';
           },
-          async (ctx) => {
+          async ctx => {
             executionOrder.push('post2');
             expect(ctx.payload.hook1).toBe('executed');
             ctx.payload.hook2 = 'also-executed';

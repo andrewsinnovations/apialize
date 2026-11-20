@@ -39,7 +39,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'artists', timestamps: false }
+        { tableName: 'artists', timestamps: false },
       );
 
       // Album model with both id and external_id
@@ -59,7 +59,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
           title: { type: DataTypes.STRING(100), allowNull: false },
           artist_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'albums', timestamps: false }
+        { tableName: 'albums', timestamps: false },
       );
 
       // Song model with both id and external_id
@@ -80,7 +80,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
           album_id: { type: DataTypes.INTEGER, allowNull: false },
           artist_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'songs', timestamps: false }
+        { tableName: 'songs', timestamps: false },
       );
 
       // Set up associations
@@ -100,7 +100,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
           { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
           { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
         ],
-        { returning: true }
+        { returning: true },
       );
 
       const [album1, album2, album3] = await Album.bulkCreate(
@@ -117,7 +117,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
           },
           { external_id: 'album-req', title: 'Requiem', artist_id: artist2.id },
         ],
-        { returning: true }
+        { returning: true },
       );
 
       await Song.bulkCreate([
@@ -160,7 +160,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
               { model: Artist, id_field: 'external_id' },
               { model: Album, id_field: 'external_id' },
             ],
-          })
+          }),
         );
 
         const response = await request(app).post('/songs/search').send({
@@ -188,7 +188,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
               { model: Artist, id_field: 'external_id' },
               { model: Album, id_field: 'external_id' },
             ],
-          })
+          }),
         );
 
         // Filter by title to get specific song
@@ -232,7 +232,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'artists', timestamps: false }
+        { tableName: 'artists', timestamps: false },
       );
 
       const Song = sequelize.define(
@@ -251,7 +251,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
           title: { type: DataTypes.STRING(100), allowNull: false },
           lead_vocalist_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'songs', timestamps: false }
+        { tableName: 'songs', timestamps: false },
       );
 
       // Association with custom foreign key
@@ -281,7 +281,7 @@ describe('Foreign Key Mapping with relation_id_mapping', () => {
         search(Song, {
           id_mapping: 'external_id',
           relation_id_mapping: [{ model: Artist, id_field: 'external_id' }],
-        })
+        }),
       );
 
       const response = await request(app)

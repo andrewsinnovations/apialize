@@ -40,7 +40,7 @@ describe('Context Helpers - Body Value Management', () => {
       {
         tableName: 'test_models',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -64,15 +64,13 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             ctx.set_value('status', 'active');
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'Test Item', category: 'A' });
+      const res = await request(app).post('/items').send({ name: 'Test Item', category: 'A' });
 
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
@@ -89,15 +87,13 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             ctx.set_value('status', 'approved');
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'Test Item', status: 'pending' });
+      const res = await request(app).post('/items').send({ name: 'Test Item', status: 'pending' });
 
       expect(res.status).toBe(201);
       const created = await TestModel.findByPk(res.body.id);
@@ -111,12 +107,12 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             ctx.set_value('status', 'active');
             ctx.set_value('priority', 5);
             ctx.set_value('category', 'Premium');
           },
-        })
+        }),
       );
 
       const res = await request(app).post('/items').send({ name: 'Test Item' });
@@ -136,10 +132,10 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             capturedBody = ctx.set_value('status', 'active');
           },
-        })
+        }),
       );
 
       await request(app).post('/items').send({ name: 'Test Item' });
@@ -156,7 +152,7 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             try {
               ctx.set_value(123, 'value');
               ctx.cancel_operation(500, { error: 'Should have thrown' });
@@ -164,7 +160,7 @@ describe('Context Helpers - Body Value Management', () => {
               ctx.cancel_operation(400, { error: error.message });
             }
           },
-        })
+        }),
       );
 
       const res = await request(app).post('/items').send({ name: 'Test Item' });
@@ -182,10 +178,10 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             ctx.remove_value('category');
           },
-        })
+        }),
       );
 
       const res = await request(app)
@@ -205,10 +201,10 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             ctx.remove_value(['category', 'priority']);
           },
-        })
+        }),
       );
 
       const res = await request(app).post('/items').send({
@@ -232,15 +228,13 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             ctx.remove_value('nonexistent');
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'Test Item', status: 'active' });
+      const res = await request(app).post('/items').send({ name: 'Test Item', status: 'active' });
 
       expect(res.status).toBe(201);
       const created = await TestModel.findByPk(res.body.id);
@@ -255,15 +249,13 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             capturedBody = ctx.remove_value('category');
           },
-        })
+        }),
       );
 
-      await request(app)
-        .post('/items')
-        .send({ name: 'Test Item', category: 'A' });
+      await request(app).post('/items').send({ name: 'Test Item', category: 'A' });
 
       expect(capturedBody).toBeDefined();
       expect(capturedBody.category).toBeUndefined();
@@ -279,19 +271,17 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             ctx.replace_body({
               name: 'Replaced Item',
               status: 'approved',
               priority: 10,
             });
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'Original', category: 'A' });
+      const res = await request(app).post('/items').send({ name: 'Original', category: 'A' });
 
       expect(res.status).toBe(201);
       const created = await TestModel.findByPk(res.body.id);
@@ -308,12 +298,12 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             ctx.replace_body();
             // Add required fields after replacement
             ctx.set_value('name', 'Required Name');
           },
-        })
+        }),
       );
 
       const res = await request(app)
@@ -335,18 +325,16 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             capturedBody = ctx.replace_body({
               name: 'New Item',
               status: 'active',
             });
           },
-        })
+        }),
       );
 
-      await request(app)
-        .post('/items')
-        .send({ name: 'Original', category: 'A' });
+      await request(app).post('/items').send({ name: 'Original', category: 'A' });
 
       expect(capturedBody).toBeDefined();
       expect(capturedBody.name).toBe('New Item');
@@ -363,7 +351,7 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             // First set some values
             ctx.set_value('priority', 5);
             ctx.set_value('category', 'Premium');
@@ -374,12 +362,10 @@ describe('Context Helpers - Body Value Management', () => {
             // Add it back with different value
             ctx.set_value('category', 'VIP');
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'Test Item', status: 'active' });
+      const res = await request(app).post('/items').send({ name: 'Test Item', status: 'active' });
 
       expect(res.status).toBe(201);
       const created = await TestModel.findByPk(res.body.id);
@@ -396,7 +382,7 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             // Start fresh
             ctx.replace_body({});
 
@@ -406,7 +392,7 @@ describe('Context Helpers - Body Value Management', () => {
             ctx.set_value('status', 'active');
             ctx.set_value('priority', 3);
           },
-        })
+        }),
       );
 
       const res = await request(app)
@@ -428,11 +414,11 @@ describe('Context Helpers - Body Value Management', () => {
       app.use(
         '/items',
         create(TestModel, {
-          pre: async (ctx) => {
+          pre: async ctx => {
             // Remove any sensitive fields that might have been sent
             ctx.remove_value(['password', 'api_key', 'secret']);
           },
-        })
+        }),
       );
 
       const res = await request(app).post('/items').send({

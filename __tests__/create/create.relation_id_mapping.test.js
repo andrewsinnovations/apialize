@@ -20,7 +20,7 @@ async function buildAppAndModels() {
       },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'artists', timestamps: false }
+    { tableName: 'artists', timestamps: false },
   );
 
   // Album model with both id and external_id
@@ -36,7 +36,7 @@ async function buildAppAndModels() {
       title: { type: DataTypes.STRING(100), allowNull: false },
       artist_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'albums', timestamps: false }
+    { tableName: 'albums', timestamps: false },
   );
 
   // Song model with both id and external_id
@@ -53,7 +53,7 @@ async function buildAppAndModels() {
       album_id: { type: DataTypes.INTEGER, allowNull: false },
       artist_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'songs', timestamps: false }
+    { tableName: 'songs', timestamps: false },
   );
 
   // Set up associations
@@ -79,7 +79,7 @@ async function seedArtists(Artist) {
       { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
       { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
     ],
-    { returning: true }
+    { returning: true },
   );
   return { a1, a2 };
 }
@@ -98,7 +98,7 @@ async function seedAlbums(Album, artistIds) {
         artist_id: artistIds.a2.id,
       },
     ],
-    { returning: true }
+    { returning: true },
   );
   return { album1, album2 };
 }
@@ -129,7 +129,7 @@ describe('create operation with relation_id_mapping', () => {
             id_field: 'external_id',
           },
         ],
-      })
+      }),
     );
 
     // Create album using artist external_id
@@ -176,7 +176,7 @@ describe('create operation with relation_id_mapping', () => {
             id_field: 'external_id',
           },
         ],
-      })
+      }),
     );
 
     // Create song using both album and artist external_ids
@@ -219,7 +219,7 @@ describe('create operation with relation_id_mapping', () => {
             id_field: 'external_id',
           },
         ],
-      })
+      }),
     );
 
     // Bulk create albums using artist external_ids
@@ -269,7 +269,7 @@ describe('create operation with relation_id_mapping', () => {
             id_field: 'external_id',
           },
         ],
-      })
+      }),
     );
 
     // Try to create with non-existent artist external_id
@@ -330,7 +330,7 @@ describe('create operation with relation_id_mapping', () => {
             id_field: 'external_id',
           },
         ],
-      })
+      }),
     );
 
     // Create with all fields including FK

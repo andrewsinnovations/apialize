@@ -1,18 +1,11 @@
-const {
-  buildWhereClause,
-  isParanoidModel,
-  shouldIncludeDeleted,
-} = require('../utils');
+const { buildWhereClause, isParanoidModel, shouldIncludeDeleted } = require('../utils');
 const {
   optionsWithTransaction,
   notFoundWithRollback,
   normalizeId,
   normalizeRowsWithForeignKeys,
 } = require('../operationUtils');
-const {
-  flattenResponseData,
-  validateFlatteningConfig,
-} = require('../listUtils');
+const { flattenResponseData, validateFlatteningConfig } = require('../listUtils');
 const { mapFieldsToExternal } = require('../fieldAliasUtils');
 
 /**
@@ -45,13 +38,7 @@ function convertToPlainObject(recordPayload) {
  * @param {string|number} paramValue - ID parameter from request.
  * @returns {Object} Complete query options for Sequelize findOne.
  */
-function buildQueryOptions(
-  req,
-  modelOptions,
-  ownershipWhere,
-  idMapping,
-  paramValue
-) {
+function buildQueryOptions(req, modelOptions, ownershipWhere, idMapping, paramValue) {
   const where = buildWhereClause(ownershipWhere, idMapping, paramValue);
 
   const modelWhere = (modelOptions && modelOptions.where) || {};
@@ -60,11 +47,7 @@ function buildQueryOptions(
 
   const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, where);
 
-  const baseOptions = Object.assign(
-    {},
-    modelOptions,
-    req.apialize?.options || {}
-  );
+  const baseOptions = Object.assign({}, modelOptions, req.apialize?.options || {});
   baseOptions.where = fullWhere;
 
   return baseOptions;
@@ -77,8 +60,7 @@ function buildQueryOptions(
  * @returns {Object} Ownership where clause, or empty object if none.
  */
 function getOwnershipWhere(req) {
-  const hasApializeOptions =
-    req.apialize && req.apialize.options && req.apialize.options.where;
+  const hasApializeOptions = req.apialize && req.apialize.options && req.apialize.options.where;
 
   if (hasApializeOptions) {
     return req.apialize.options.where;
@@ -147,16 +129,8 @@ async function processSingleRequest(context, config, req, _res) {
   const ownershipWhere = getOwnershipWhere(req);
 
   if (config.flattening) {
-    const includes = getIncludesFromContext(
-      req,
-      context.model,
-      context.modelOptions
-    );
-    const validation = validateFlatteningConfig(
-      config.flattening,
-      context.model,
-      includes
-    );
+    const includes = getIncludesFromContext(req, context.model, context.modelOptions);
+    const validation = validateFlatteningConfig(config.flattening, context.model, includes);
 
     if (!validation.isValid) {
       const error = new Error(validation.error || 'Bad request');
@@ -175,7 +149,7 @@ async function processSingleRequest(context, config, req, _res) {
     context.modelOptions,
     ownershipWhere,
     config.id_mapping,
-    paramValue
+    paramValue,
   );
 
   if (isParanoidModel(context.model) && config.allowIncludeDeleted !== false) {
@@ -197,11 +171,7 @@ async function processSingleRequest(context, config, req, _res) {
   let recordPayload = convertToPlainObject(result);
   recordPayload = normalizeId(recordPayload, config.id_mapping);
 
-  const includes = getIncludesFromContext(
-    req,
-    context.model,
-    context.modelOptions
-  );
+  const includes = getIncludesFromContext(req, context.model, context.modelOptions);
 
   if (config.relation_id_mapping) {
     const normalizedRows = await normalizeRowsWithForeignKeys(
@@ -209,7 +179,7 @@ async function processSingleRequest(context, config, req, _res) {
       config.id_mapping,
       config.relation_id_mapping,
       context.model,
-      includes
+      includes,
     );
     recordPayload = normalizedRows[0];
   } else if (includes && includes.length > 0) {
@@ -218,16 +188,13 @@ async function processSingleRequest(context, config, req, _res) {
       config.id_mapping,
       [],
       context.model,
-      includes
+      includes,
     );
     recordPayload = normalizedRows[0];
   }
 
   if (config.flattening) {
-    const flattenedArray = flattenResponseData(
-      [recordPayload],
-      config.flattening
-    );
+    const flattenedArray = flattenResponseData([recordPayload], config.flattening);
     recordPayload = flattenedArray[0];
   }
 

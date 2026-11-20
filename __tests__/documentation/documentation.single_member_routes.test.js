@@ -39,7 +39,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           email: { type: DataTypes.STRING(100), allowNull: false },
           password: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Department = sequelize.define(
         'Department',
@@ -51,7 +51,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'departments', timestamps: false }
+        { tableName: 'departments', timestamps: false },
       );
       User.belongsTo(Department, {
         foreignKey: 'department_id',
@@ -96,8 +96,8 @@ describe('Documentation: single_member_routes.md examples', () => {
           {
             attributes: ['id', 'external_id', 'name', 'email'],
             include: [{ model: Department, as: 'department' }],
-          }
-        )
+          },
+        ),
       );
 
       // Use external_id in URL
@@ -122,7 +122,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -141,7 +141,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/profile');
@@ -163,7 +163,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -189,7 +189,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res1 = await request(app).get('/users/1/profile');
@@ -215,7 +215,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -234,7 +234,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/custom');
@@ -255,7 +255,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           viewed_at: { type: DataTypes.DATE, allowNull: true },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -275,7 +275,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).post('/users/1/touch').send({});
@@ -297,7 +297,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -316,7 +316,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/send');
@@ -340,7 +340,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           settings: { type: DataTypes.STRING(255), allowNull: true },
           archived: { type: DataTypes.BOOLEAN, defaultValue: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice', settings: '{}' });
@@ -392,7 +392,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       // GET
@@ -401,23 +401,17 @@ describe('Documentation: single_member_routes.md examples', () => {
       expect(getRes.body).toEqual({ name: 'Alice' });
 
       // POST
-      const postRes = await request(app)
-        .post('/users/1/action')
-        .send({ action: 'test' });
+      const postRes = await request(app).post('/users/1/action').send({ action: 'test' });
       expect(postRes.status).toBe(200);
       expect(postRes.body).toEqual({ success: true, action: 'test' });
 
       // PUT
-      const putRes = await request(app)
-        .put('/users/1/replace-settings')
-        .send({ key: 'value' });
+      const putRes = await request(app).put('/users/1/replace-settings').send({ key: 'value' });
       expect(putRes.status).toBe(200);
       expect(putRes.body).toEqual({ success: true });
 
       // PATCH
-      const patchRes = await request(app)
-        .patch('/users/1/update-settings')
-        .send({});
+      const patchRes = await request(app).patch('/users/1/update-settings').send({});
       expect(patchRes.status).toBe(200);
 
       // DELETE
@@ -444,7 +438,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -472,7 +466,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       // Without auth header - should be 401
@@ -480,9 +474,7 @@ describe('Documentation: single_member_routes.md examples', () => {
       expect(res1.status).toBe(401);
 
       // With auth header - should succeed
-      const res2 = await request(app)
-        .get('/users/1/profile')
-        .set('x-auth', 'token');
+      const res2 = await request(app).get('/users/1/profile').set('x-auth', 'token');
       expect(res2.status).toBe(200);
     });
   });
@@ -500,7 +492,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -534,7 +526,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       // Public action - no middleware required
@@ -547,10 +539,7 @@ describe('Documentation: single_member_routes.md examples', () => {
       expect(res2.status).toBe(403);
 
       // Admin action with header - should succeed
-      const res3 = await request(app)
-        .post('/users/1/admin-action')
-        .set('x-admin', 'true')
-        .send({});
+      const res3 = await request(app).post('/users/1/admin-action').set('x-admin', 'true').send({});
       expect(res3.status).toBe(200);
     });
   });
@@ -568,7 +557,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -581,7 +570,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
       User.hasMany(Post, { foreignKey: 'user_id' });
 
@@ -629,7 +618,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/context-test');
@@ -649,7 +638,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -670,12 +659,10 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
-      const res = await request(app)
-        .patch('/users/1/rename')
-        .send({ newName: 'Bob' });
+      const res = await request(app).patch('/users/1/rename').send({ newName: 'Bob' });
       expect(res.status).toBe(200);
       expect(res.body.newName).toBe('Bob');
 
@@ -699,7 +686,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           avatar_url: { type: DataTypes.STRING(255), allowNull: true },
         },
-        { tableName: 'users', timestamps: true }
+        { tableName: 'users', timestamps: true },
       );
       await sequelize.sync({ force: true });
       await User.create({
@@ -730,7 +717,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/profile');
@@ -755,7 +742,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -768,7 +755,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
       const Comment = sequelize.define(
         'Comment',
@@ -781,7 +768,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           text: { type: DataTypes.STRING(255), allowNull: false },
         },
-        { tableName: 'comments', timestamps: false }
+        { tableName: 'comments', timestamps: false },
       );
       User.hasMany(Post, { foreignKey: 'user_id' });
       User.hasMany(Comment, { foreignKey: 'user_id' });
@@ -822,7 +809,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/stats');
@@ -847,7 +834,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
 
@@ -868,7 +855,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/999/profile');
@@ -890,7 +877,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -919,20 +906,16 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       // Success case
-      const res1 = await request(app)
-        .post('/users/1/risky-action')
-        .send({ fail: false });
+      const res1 = await request(app).post('/users/1/risky-action').send({ fail: false });
       expect(res1.status).toBe(200);
       expect(res1.body.success).toBe(true);
 
       // Error case
-      const res2 = await request(app)
-        .post('/users/1/risky-action')
-        .send({ fail: true });
+      const res2 = await request(app).post('/users/1/risky-action').send({ fail: true });
       expect(res2.status).toBe(400);
       expect(res2.body.success).toBe(false);
       expect(res2.body.error).toBe('Something went wrong');
@@ -954,7 +937,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           deleted_at: { type: DataTypes.DATE, allowNull: true },
           deleted_by: { type: DataTypes.INTEGER, allowNull: true },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice' });
@@ -982,7 +965,7 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).delete('/users/1/soft-delete');
@@ -1011,7 +994,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           email_settings: { type: DataTypes.STRING(255), allowNull: true },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'Alice', email_settings: '{}' });
@@ -1032,12 +1015,10 @@ describe('Documentation: single_member_routes.md examples', () => {
               },
             },
           ],
-        })
+        }),
       );
 
-      const res = await request(app)
-        .put('/users/1/settings/email')
-        .send({ notifications: true });
+      const res = await request(app).put('/users/1/settings/email').send({ notifications: true });
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
     });
@@ -1056,7 +1037,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const ActivityLog = sequelize.define(
         'ActivityLog',
@@ -1074,7 +1055,7 @@ describe('Documentation: single_member_routes.md examples', () => {
             defaultValue: DataTypes.NOW,
           },
         },
-        { tableName: 'activity_logs', timestamps: false }
+        { tableName: 'activity_logs', timestamps: false },
       );
       User.hasMany(ActivityLog, { foreignKey: 'user_id' });
 
@@ -1104,12 +1085,12 @@ describe('Documentation: single_member_routes.md examples', () => {
 
                 return {
                   success: true,
-                  activities: activities.map((a) => a.get({ plain: true })),
+                  activities: activities.map(a => a.get({ plain: true })),
                 };
               },
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1/activity');
@@ -1133,7 +1114,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
 
@@ -1145,7 +1126,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           '/users',
           single(User, {
             member_routes: [{ path: '', method: 'get', handler: () => {} }],
-          })
+          }),
         );
       }).toThrow();
     });
@@ -1162,7 +1143,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
 
@@ -1173,10 +1154,8 @@ describe('Documentation: single_member_routes.md examples', () => {
         app.use(
           '/users',
           single(User, {
-            member_routes: [
-              { path: 'test', method: 'OPTIONS', handler: () => {} },
-            ],
-          })
+            member_routes: [{ path: 'test', method: 'OPTIONS', handler: () => {} }],
+          }),
         );
       }).toThrow();
     });
@@ -1193,7 +1172,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
 
@@ -1205,7 +1184,7 @@ describe('Documentation: single_member_routes.md examples', () => {
           '/users',
           single(User, {
             member_routes: [{ path: 'test', method: 'get' }],
-          })
+          }),
         );
       }).toThrow();
     });

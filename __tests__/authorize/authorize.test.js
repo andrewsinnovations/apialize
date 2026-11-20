@@ -2,14 +2,7 @@ const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  list,
-  single,
-  create,
-  destroy,
-  crud,
-  create_apialize,
-} = require('../../src');
+const { list, single, create, destroy, crud, create_apialize } = require('../../src');
 
 function buildModel() {
   const sequelize = createTestDb();
@@ -19,7 +12,7 @@ function buildModel() {
       id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'items', timestamps: false }
+    { tableName: 'items', timestamps: false },
   );
   return { sequelize, Item };
 }
@@ -73,7 +66,7 @@ describe('authorize option', () => {
             seen = { method: req.method, op: context.operationType };
             return true;
           },
-        })
+        }),
       );
 
       await request(app).get('/items');
@@ -90,7 +83,7 @@ describe('authorize option', () => {
             await Promise.resolve();
             return false;
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/items');
@@ -150,9 +143,7 @@ describe('authorize option', () => {
     });
 
     test('throws when authorize is not a function', () => {
-      expect(() => list(Item, { authorize: 'nope' })).toThrow(
-        /authorize must be a function/
-      );
+      expect(() => list(Item, { authorize: 'nope' })).toThrow(/authorize must be a function/);
     });
   });
 
@@ -226,7 +217,7 @@ describe('authorize option', () => {
     test('authorize can inspect the request (e.g. a header/role)', async () => {
       const apialize = create_apialize({
         default: {
-          authorize: (req) => req.headers['x-role'] === 'admin',
+          authorize: req => req.headers['x-role'] === 'admin',
         },
       });
 
@@ -249,9 +240,7 @@ describe('authorize option', () => {
 
       expect((await request(app).get('/items')).status).toBe(403);
       expect((await request(app).get('/items/1')).status).toBe(403);
-      expect(
-        (await request(app).post('/items').send({ name: 'X' })).status
-      ).toBe(403);
+      expect((await request(app).post('/items').send({ name: 'X' })).status).toBe(403);
       expect((await request(app).delete('/items/1')).status).toBe(403);
       expect(await Item.count()).toBe(2);
     });

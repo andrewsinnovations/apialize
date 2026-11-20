@@ -3,14 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _create,
-  _update,
-  _patch,
-  _list,
-  search,
-  _single,
-} = require('../../src');
+const { _create, _update, _patch, _list, search, _single } = require('../../src');
 
 describe('auto_relation_id_mapping feature', () => {
   let sequelize;
@@ -43,7 +36,7 @@ describe('auto_relation_id_mapping feature', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     // Album model with apialize_id configured
@@ -65,7 +58,7 @@ describe('auto_relation_id_mapping feature', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     // Song model without apialize_id configured
@@ -82,7 +75,7 @@ describe('auto_relation_id_mapping feature', () => {
         album_id: { type: DataTypes.INTEGER, allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'songs', timestamps: false }
+      { tableName: 'songs', timestamps: false },
     );
 
     // Set up associations
@@ -109,7 +102,7 @@ describe('auto_relation_id_mapping feature', () => {
         { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
         { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     const [album1, album2, album3] = await Album.bulkCreate(
@@ -130,7 +123,7 @@ describe('auto_relation_id_mapping feature', () => {
           artist_id: artist2.id,
         },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     await Song.bulkCreate([
@@ -180,8 +173,8 @@ describe('auto_relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Filter by artist.id should use artist.external_id automatically
@@ -194,7 +187,7 @@ describe('auto_relation_id_mapping feature', () => {
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data).toHaveLength(3);
-      expect(res.body.data.map((s) => s.title)).toEqual([
+      expect(res.body.data.map(s => s.title)).toEqual([
         'Symphony No. 5 - Movement 1',
         'Symphony No. 5 - Movement 2',
         'Symphony No. 9 - Ode to Joy',
@@ -215,8 +208,8 @@ describe('auto_relation_id_mapping feature', () => {
           { auto_relation_id_mapping: false },
           {
             include: [{ model: Artist, as: 'artist' }],
-          }
-        )
+          },
+        ),
       );
 
       // Using internal ID should work when auto is disabled
@@ -251,8 +244,8 @@ describe('auto_relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Album mapping should work (manual)
@@ -285,8 +278,8 @@ describe('auto_relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // This should work because Song has belongsTo Artist which has apialize_id
@@ -317,8 +310,8 @@ describe('auto_relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Should handle filtering by both
@@ -333,7 +326,7 @@ describe('auto_relation_id_mapping feature', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((s) => s.title)).toEqual([
+      expect(res.body.data.map(s => s.title)).toEqual([
         'Symphony No. 5 - Movement 1',
         'Symphony No. 5 - Movement 2',
       ]);

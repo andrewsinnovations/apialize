@@ -26,7 +26,7 @@ describe('bulk delete on related collections', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'bd_users', timestamps: false }
+      { tableName: 'bd_users', timestamps: false },
     );
 
     Post = sequelize.define(
@@ -36,7 +36,7 @@ describe('bulk delete on related collections', () => {
         title: { type: DataTypes.STRING(200), allowNull: false },
         user_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'bd_posts', timestamps: false }
+      { tableName: 'bd_posts', timestamps: false },
     );
 
     Comment = sequelize.define(
@@ -51,7 +51,7 @@ describe('bulk delete on related collections', () => {
         text: { type: DataTypes.STRING(255), allowNull: false },
         post_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'bd_comments', timestamps: false }
+      { tableName: 'bd_comments', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -89,7 +89,7 @@ describe('bulk delete on related collections', () => {
             ],
           },
         ],
-      })
+      }),
     );
   });
 
@@ -119,18 +119,14 @@ describe('bulk delete on related collections', () => {
     expect(c2.status).toBe(201);
     expect(c3.status).toBe(201);
 
-    const dry = await request(app).delete(
-      `/users/${userId}/posts/${postId}/comments`
-    );
+    const dry = await request(app).delete(`/users/${userId}/posts/${postId}/comments`);
     expect(dry.status).toBe(200);
     expect(dry.body).toMatchObject({ success: true, confirm_required: true });
     // ids reflect id_mapping override (comment_key) as strings
     expect(dry.body.ids.sort()).toEqual(['k1', 'k2', 'k3']);
 
     // Ensure records still exist
-    const list = await request(app).get(
-      `/users/${userId}/posts/${postId}/comments`
-    );
+    const list = await request(app).get(`/users/${userId}/posts/${postId}/comments`);
     expect(list.body.data).toHaveLength(3);
   });
 
@@ -149,17 +145,13 @@ describe('bulk delete on related collections', () => {
       .post(`/users/${userId}/posts/${postId}/comments`)
       .send({ text: 'B', comment_key: 'd2', post_id: postId });
 
-    const ok = await request(app).delete(
-      `/users/${userId}/posts/${postId}/comments?confirm=true`
-    );
+    const ok = await request(app).delete(`/users/${userId}/posts/${postId}/comments?confirm=true`);
     expect(ok.status).toBe(200);
     expect(ok.body.success).toBe(true);
     expect(ok.body.ids.sort()).toEqual(['d1', 'd2']);
     expect(ok.body.deleted).toBe(2);
 
-    const list = await request(app).get(
-      `/users/${userId}/posts/${postId}/comments`
-    );
+    const list = await request(app).get(`/users/${userId}/posts/${postId}/comments`);
     expect(list.body.data).toHaveLength(0);
   });
 
@@ -181,13 +173,11 @@ describe('bulk delete on related collections', () => {
       .send({ text: '2', comment_key: 'y1', post_id: p2.body.id });
 
     const ok = await request(app).delete(
-      `/users/${u1.body.id}/posts/${p1.body.id}/comments?confirm=true`
+      `/users/${u1.body.id}/posts/${p1.body.id}/comments?confirm=true`,
     );
     expect(ok.status).toBe(200);
 
-    const remains = await request(app).get(
-      `/users/${u2.body.id}/posts/${p2.body.id}/comments`
-    );
-    expect(remains.body.data.map((r) => r.comment_key)).toEqual(['y1']);
+    const remains = await request(app).get(`/users/${u2.body.id}/posts/${p2.body.id}/comments`);
+    expect(remains.body.data.map(r => r.comment_key)).toEqual(['y1']);
   });
 });

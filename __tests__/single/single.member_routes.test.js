@@ -18,7 +18,7 @@ async function build({ singleOptions = {}, modelOptions = {} } = {}) {
       },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'member_users', timestamps: false }
+    { tableName: 'member_users', timestamps: false },
   );
 
   await sequelize.sync({ force: true });
@@ -57,9 +57,7 @@ describe('single member_routes', () => {
     });
     sequelize = s;
 
-    const created = await request(app)
-      .post('/users')
-      .send({ external_id: 'u1', name: 'Alice' });
+    const created = await request(app).post('/users').send({ external_id: 'u1', name: 'Alice' });
 
     const res = await request(app).get(`/users/${created.body.id}/profile`);
     expect(res.status).toBe(200);
@@ -89,13 +87,9 @@ describe('single member_routes', () => {
     });
     sequelize = s;
 
-    const created = await request(app)
-      .post('/users')
-      .send({ external_id: 'u2', name: 'Bob' });
+    const created = await request(app).post('/users').send({ external_id: 'u2', name: 'Bob' });
 
-    const res = await request(app)
-      .post(`/users/${created.body.id}/touch`)
-      .send({});
+    const res = await request(app).post(`/users/${created.body.id}/touch`).send({});
     expect(res.status).toBe(200);
     // default single payload should be returned (with updated name)
     expect(res.body.success).toBe(true);
@@ -132,17 +126,13 @@ describe('single member_routes', () => {
     });
     sequelize = s;
 
-    const one = await request(app)
-      .post('/users')
-      .send({ external_id: 'u3', name: 'C' });
-    const two = await request(app)
-      .post('/users')
-      .send({ external_id: 'u4', name: 'D' });
+    const one = await request(app).post('/users').send({ external_id: 'u3', name: 'C' });
+    const two = await request(app).post('/users').send({ external_id: 'u4', name: 'D' });
 
     const ok = await request(app).get(`/users/${one.body.id}/echo`);
     expect(ok.status).toBe(200);
     const blocked = await request(app).get(
-      `/users/${two.body.id + (two.body.id % 2 === 0 ? 0 : 1)}/echo`
+      `/users/${two.body.id + (two.body.id % 2 === 0 ? 0 : 1)}/echo`,
     );
     // Ensure we hit an even id for block:
     if (blocked.status !== 403) {
@@ -191,9 +181,7 @@ describe('single member_routes', () => {
     });
     sequelize = s;
 
-    const created = await request(app)
-      .post('/users')
-      .send({ external_id: 'u5', name: 'E' });
+    const created = await request(app).post('/users').send({ external_id: 'u5', name: 'E' });
 
     const res = await request(app).get(`/users/${created.body.id}/send`);
     expect(res.status).toBe(202);

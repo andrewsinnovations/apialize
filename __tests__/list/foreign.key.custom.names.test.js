@@ -30,7 +30,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
         },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'artists', timestamps: false }
+      { tableName: 'artists', timestamps: false },
     );
 
     // Album model with custom foreign key name
@@ -46,7 +46,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
         title: { type: DataTypes.STRING(100), allowNull: false },
         composer_id: { type: DataTypes.INTEGER, allowNull: false }, // Custom FK name
       },
-      { tableName: 'albums', timestamps: false }
+      { tableName: 'albums', timestamps: false },
     );
 
     // Set up association with custom foreign key
@@ -81,7 +81,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
       '/albums',
       list(Album, {
         relation_id_mapping: [{ model: Artist, id_field: 'external_id' }],
-      })
+      }),
     );
 
     const response = await request(app).get('/albums');
@@ -111,7 +111,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
         },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'artists', timestamps: false }
+      { tableName: 'artists', timestamps: false },
     );
 
     const Album = sequelize.define(
@@ -127,7 +127,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
         artist_id: { type: DataTypes.INTEGER, allowNull: false }, // Standard FK name
         lead_performer_id: { type: DataTypes.INTEGER, allowNull: false }, // Non-standard FK name
       },
-      { tableName: 'albums', timestamps: false }
+      { tableName: 'albums', timestamps: false },
     );
 
     // Set up associations
@@ -164,7 +164,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
       '/albums',
       list(Album, {
         relation_id_mapping: [{ model: Artist, id_field: 'external_id' }],
-      })
+      }),
     );
 
     const response = await request(app).get('/albums');

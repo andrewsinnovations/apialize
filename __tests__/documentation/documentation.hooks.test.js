@@ -10,15 +10,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  list,
-  search,
-  single,
-  create,
-  update,
-  patch,
-  destroy,
-} = require('../../src');
+const { list, search, single, create, update, patch, destroy } = require('../../src');
 
 describe('Documentation Examples: hooks.md', () => {
   let sequelize;
@@ -44,7 +36,7 @@ describe('Documentation Examples: hooks.md', () => {
         status: { type: DataTypes.STRING(20), defaultValue: 'active' },
         created_by: { type: DataTypes.INTEGER, allowNull: true },
       },
-      { tableName: 'doc_hooks_items', timestamps: false }
+      { tableName: 'doc_hooks_items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -66,7 +58,7 @@ describe('Documentation Examples: hooks.md', () => {
         name: { type: DataTypes.STRING(100), allowNull: false },
         email: { type: DataTypes.STRING(100), allowNull: true },
       },
-      { tableName: 'doc_hooks_users', timestamps: false }
+      { tableName: 'doc_hooks_users', timestamps: false },
     );
 
     const UserProfile = sequelize.define(
@@ -76,7 +68,7 @@ describe('Documentation Examples: hooks.md', () => {
         user_id: { type: DataTypes.INTEGER, allowNull: false },
         theme: { type: DataTypes.STRING(50), defaultValue: 'default' },
       },
-      { tableName: 'doc_hooks_profiles', timestamps: false }
+      { tableName: 'doc_hooks_profiles', timestamps: false },
     );
 
     const Post = sequelize.define(
@@ -86,7 +78,7 @@ describe('Documentation Examples: hooks.md', () => {
         user_id: { type: DataTypes.INTEGER, allowNull: false },
         title: { type: DataTypes.STRING(200), allowNull: false },
       },
-      { tableName: 'doc_hooks_posts', timestamps: false }
+      { tableName: 'doc_hooks_posts', timestamps: false },
     );
 
     User.hasOne(UserProfile, { foreignKey: 'user_id', as: 'profile' });
@@ -113,7 +105,7 @@ describe('Documentation Examples: hooks.md', () => {
         name: { type: DataTypes.STRING(100), allowNull: false },
         category: { type: DataTypes.STRING(50), allowNull: true },
       },
-      { tableName: 'doc_hooks_audit_items', timestamps: false }
+      { tableName: 'doc_hooks_audit_items', timestamps: false },
     );
 
     const AuditLog = sequelize.define(
@@ -126,7 +118,7 @@ describe('Documentation Examples: hooks.md', () => {
         userId: { type: DataTypes.INTEGER, allowNull: true },
         timestamp: { type: DataTypes.DATE, allowNull: false },
       },
-      { tableName: 'doc_hooks_audit_logs', timestamps: false }
+      { tableName: 'doc_hooks_audit_logs', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -157,17 +149,15 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (context) => {
+            pre: async context => {
               preHookRan = true;
               preHookBody = context.req.body;
               return { startTime: Date.now() };
             },
-          })
+          }),
         );
 
-        const res = await request(app)
-          .post('/items')
-          .send({ name: 'Test Item', category: 'test' });
+        const res = await request(app).post('/items').send({ name: 'Test Item', category: 'test' });
 
         expect(res.status).toBe(201);
         expect(preHookRan).toBe(true);
@@ -186,17 +176,15 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            post: async (context) => {
+            post: async context => {
               postHookRan = true;
               createdRecord = context.created;
               context.payload.customField = 'added in post hook';
             },
-          })
+          }),
         );
 
-        const res = await request(app)
-          .post('/items')
-          .send({ name: 'Test Item', category: 'test' });
+        const res = await request(app).post('/items').send({ name: 'Test Item', category: 'test' });
 
         expect(res.status).toBe(201);
         expect(postHookRan).toBe(true);
@@ -217,32 +205,29 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (context) => {
+            pre: async context => {
               capturedModel = context.model;
             },
-          })
+          }),
         );
 
-        await request(app)
-          .post('/items')
-          .send({ name: 'Test', category: 'test' });
+        await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
         expect(capturedModel).toBe(Item);
       });
 
       test('context.models contains all Sequelize models', async () => {
-        const { User, UserProfile, Post, app } =
-          await buildUserWithRelationsApp();
+        const { User, UserProfile, Post, app } = await buildUserWithRelationsApp();
 
         let capturedModels = null;
 
         app.use(
           '/users',
           create(User, {
-            pre: async (context) => {
+            pre: async context => {
               capturedModels = context.models;
             },
-          })
+          }),
         );
 
         await request(app).post('/users').send({ name: 'Test User' });
@@ -262,16 +247,14 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (context) => {
+            pre: async context => {
               hasReq = typeof context.req.method === 'string';
               hasRes = typeof context.res.status === 'function';
             },
-          })
+          }),
         );
 
-        await request(app)
-          .post('/items')
-          .send({ name: 'Test', category: 'test' });
+        await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
         expect(hasReq).toBe(true);
         expect(hasRes).toBe(true);
@@ -285,18 +268,16 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (_context) => {
+            pre: async _context => {
               return { startTime: 12345, custom: 'data' };
             },
-            post: async (context) => {
+            post: async context => {
               capturedPreResult = context.preResult;
             },
-          })
+          }),
         );
 
-        await request(app)
-          .post('/items')
-          .send({ name: 'Test', category: 'test' });
+        await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
         expect(capturedPreResult).toEqual({ startTime: 12345, custom: 'data' });
       });
@@ -307,16 +288,14 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            post: async (context) => {
+            post: async context => {
               context.payload.extra = 'custom data';
               context.payload.timestamp = '2025-01-01';
             },
-          })
+          }),
         );
 
-        const res = await request(app)
-          .post('/items')
-          .send({ name: 'Test', category: 'test' });
+        const res = await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
         expect(res.body.extra).toBe('custom data');
         expect(res.body.timestamp).toBe('2025-01-01');
@@ -331,16 +310,14 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (context) => {
+            pre: async context => {
               capturedIdMapping = context.idMapping;
               capturedIdMappingSnake = context.id_mapping;
             },
-          })
+          }),
         );
 
-        await request(app)
-          .post('/items')
-          .send({ name: 'Test', category: 'test' });
+        await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
         expect(capturedIdMapping).toBe('id');
         expect(capturedIdMappingSnake).toBe('id');
@@ -356,10 +333,10 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (context) => {
+            pre: async context => {
               capturedBody = context.req.body;
             },
-          })
+          }),
         );
 
         await request(app)
@@ -382,17 +359,14 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (context) => {
+            pre: async context => {
               hasTransaction = context.transaction !== undefined;
-              transactionHasCommit =
-                typeof context.transaction?.commit === 'function';
+              transactionHasCommit = typeof context.transaction?.commit === 'function';
             },
-          })
+          }),
         );
 
-        await request(app)
-          .post('/items')
-          .send({ name: 'Test', category: 'test' });
+        await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
         expect(hasTransaction).toBe(true);
         expect(transactionHasCommit).toBe(true);
@@ -407,11 +381,11 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            post: async (context) => {
+            post: async context => {
               createdId = context.created.id;
               createdName = context.created.name;
             },
-          })
+          }),
         );
 
         const res = await request(app)
@@ -433,10 +407,10 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           patch(Item, {
-            pre: async (context) => {
+            pre: async context => {
               capturedId = context.req.params.id;
             },
-          })
+          }),
         );
 
         await request(app).patch('/items/1').send({ name: 'Updated' });
@@ -453,10 +427,10 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           patch(Item, {
-            pre: async (context) => {
+            pre: async context => {
               hasTransaction = context.transaction !== undefined;
             },
-          })
+          }),
         );
 
         await request(app).patch('/items/1').send({ name: 'Updated' });
@@ -476,11 +450,11 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           destroy(Item, {
-            pre: async (context) => {
+            pre: async context => {
               capturedId = context.id;
               capturedWhere = context.where;
             },
-          })
+          }),
         );
 
         await request(app).delete('/items/1');
@@ -498,10 +472,10 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           destroy(Item, {
-            pre: async (context) => {
+            pre: async context => {
               hasTransaction = context.transaction !== undefined;
             },
-          })
+          }),
         );
 
         await request(app).delete('/items/1');
@@ -520,10 +494,10 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           list(Item, {
-            post: async (context) => {
+            post: async context => {
               capturedPayload = context.payload;
             },
-          })
+          }),
         );
 
         await request(app).get('/items');
@@ -544,10 +518,10 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           single(Item, {
-            post: async (context) => {
+            post: async context => {
               capturedRecord = context.record;
             },
-          })
+          }),
         );
 
         await request(app).get('/items/1');
@@ -565,10 +539,10 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           single(Item, {
-            pre: async (context) => {
+            pre: async context => {
               transactionValue = context.transaction;
             },
-          })
+          }),
         );
 
         await request(app).get('/items/1');
@@ -585,19 +559,17 @@ describe('Documentation Examples: hooks.md', () => {
       app.use(
         '/items',
         create(Item, {
-          pre: async (_context) => {
+          pre: async _context => {
             return { startTime: Date.now() };
           },
-          post: async (context) => {
+          post: async context => {
             const duration = Date.now() - context.preResult.startTime;
             context.payload.duration = `${duration}ms`;
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'Test', category: 'test' });
+      const res = await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
       expect(res.body.duration).toMatch(/^\d+ms$/);
     });
@@ -614,24 +586,22 @@ describe('Documentation Examples: hooks.md', () => {
         '/items',
         create(Item, {
           pre: [
-            async (_context) => {
+            async _context => {
               executionOrder.push('pre1');
               return { step: 1 };
             },
-            async (_context) => {
+            async _context => {
               executionOrder.push('pre2');
               return { step: 2, finalPre: true };
             },
           ],
-          post: async (context) => {
+          post: async context => {
             capturedPreResult = context.preResult;
           },
-        })
+        }),
       );
 
-      await request(app)
-        .post('/items')
-        .send({ name: 'Test', category: 'test' });
+      await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
       expect(executionOrder).toEqual(['pre1', 'pre2']);
       expect(capturedPreResult).toEqual({ step: 2, finalPre: true });
@@ -646,21 +616,19 @@ describe('Documentation Examples: hooks.md', () => {
         '/items',
         create(Item, {
           post: [
-            async (context) => {
+            async context => {
               executionOrder.push('post1');
               context.payload.hook1 = true;
             },
-            async (context) => {
+            async context => {
               executionOrder.push('post2');
               context.payload.hook2 = true;
             },
           ],
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'Test', category: 'test' });
+      const res = await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
       expect(executionOrder).toEqual(['post1', 'post2']);
       expect(res.body.hook1).toBe(true);
@@ -691,12 +659,10 @@ describe('Documentation Examples: hooks.md', () => {
               executionOrder.push('post2');
             },
           ],
-        })
+        }),
       );
 
-      await request(app)
-        .post('/items')
-        .send({ name: 'Test', category: 'test' });
+      await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
       expect(executionOrder).toEqual(['pre1', 'pre2', 'post1', 'post2']);
     });
@@ -713,13 +679,13 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           list(Item, {
-            pre: async (_context) => {
+            pre: async _context => {
               return { startTime: Date.now() };
             },
-            post: async (context) => {
+            post: async context => {
               duration = Date.now() - context.preResult.startTime;
             },
-          })
+          }),
         );
 
         await request(app).get('/items');
@@ -736,7 +702,7 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            post: async (context) => {
+            post: async context => {
               await AuditLog.create(
                 {
                   action: 'CREATE',
@@ -747,10 +713,10 @@ describe('Documentation Examples: hooks.md', () => {
                     : null,
                   timestamp: new Date(),
                 },
-                { transaction: context.transaction }
+                { transaction: context.transaction },
               );
             },
-          })
+          }),
         );
 
         const res = await request(app)
@@ -782,10 +748,10 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (context) => {
+            pre: async context => {
               context.set_value('created_by', context.req.user?.id);
             },
-          })
+          }),
         );
 
         const res = await request(app)
@@ -814,7 +780,7 @@ describe('Documentation Examples: hooks.md', () => {
             customer_email: { type: DataTypes.STRING(100), allowNull: false },
             total: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
           },
-          { tableName: 'doc_hooks_orders', timestamps: false }
+          { tableName: 'doc_hooks_orders', timestamps: false },
         );
 
         await sequelize.sync({ force: true });
@@ -826,7 +792,7 @@ describe('Documentation Examples: hooks.md', () => {
         let notifiedOrder = null;
 
         // Mock notification function
-        const sendOrderConfirmation = async (order) => {
+        const sendOrderConfirmation = async order => {
           notificationSent = true;
           notifiedOrder = order;
         };
@@ -834,11 +800,11 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/orders',
           create(Order, {
-            post: async (context) => {
+            post: async context => {
               // Send notification after order is created
               await sendOrderConfirmation(context.created);
             },
-          })
+          }),
         );
 
         const res = await request(app)
@@ -858,21 +824,19 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/users',
           create(User, {
-            post: async (context) => {
+            post: async context => {
               await context.models.UserProfile.create(
                 {
                   user_id: context.created.id,
                   theme: 'dark',
                 },
-                { transaction: context.transaction }
+                { transaction: context.transaction },
               );
             },
-          })
+          }),
         );
 
-        const res = await request(app)
-          .post('/users')
-          .send({ name: 'New User' });
+        const res = await request(app).post('/users').send({ name: 'New User' });
 
         expect(res.status).toBe(201);
 
@@ -892,12 +856,11 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           single(Item, {
-            post: async (context) => {
-              context.payload.record.isExpensive =
-                parseFloat(context.record.price) > 1000;
+            post: async context => {
+              context.payload.record.isExpensive = parseFloat(context.record.price) > 1000;
               context.payload.meta = { fetchedAt: '2025-01-01' };
             },
-          })
+          }),
         );
 
         const res = await request(app).get('/items/1');
@@ -914,7 +877,7 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           create(Item, {
-            pre: async (context) => {
+            pre: async context => {
               if (context.req.body.price < 0) {
                 context.cancel_operation(400, {
                   success: false,
@@ -923,12 +886,10 @@ describe('Documentation Examples: hooks.md', () => {
                 return;
               }
             },
-          })
+          }),
         );
 
-        const res = await request(app)
-          .post('/items')
-          .send({ name: 'Bad Item', price: -10 });
+        const res = await request(app).post('/items').send({ name: 'Bad Item', price: -10 });
 
         expect(res.status).toBe(400);
         expect(res.body.success).toBe(false);
@@ -950,11 +911,11 @@ describe('Documentation Examples: hooks.md', () => {
         app.use(
           '/items',
           destroy(Item, {
-            post: async (context) => {
+            post: async context => {
               deletedId = context.id;
               context.payload.cleanedUp = true;
             },
-          })
+          }),
         );
 
         const res = await request(app).delete('/items/1');
@@ -973,19 +934,19 @@ describe('Documentation Examples: hooks.md', () => {
       app.use(
         '/users',
         create(User, {
-          post: async (context) => {
+          post: async context => {
             // Create profile
             await context.models.UserProfile.create(
               {
                 user_id: context.created.id,
                 theme: 'dark',
               },
-              { transaction: context.transaction }
+              { transaction: context.transaction },
             );
             // Force an error to trigger rollback
             throw new Error('Simulated error after profile creation');
           },
-        })
+        }),
       );
 
       const res = await request(app).post('/users').send({ name: 'Test User' });
@@ -1002,15 +963,14 @@ describe('Documentation Examples: hooks.md', () => {
 
   describe('Accessing Related Models', () => {
     test('context.models provides access to all models', async () => {
-      const { User, _UserProfile, Post, app } =
-        await buildUserWithRelationsApp();
+      const { User, _UserProfile, Post, app } = await buildUserWithRelationsApp();
 
       let modelsAvailable = null;
 
       app.use(
         '/users',
         create(User, {
-          post: async (context) => {
+          post: async context => {
             modelsAvailable = {
               hasUser: !!context.models.User,
               hasUserProfile: !!context.models.UserProfile,
@@ -1023,10 +983,10 @@ describe('Documentation Examples: hooks.md', () => {
                 title: 'Welcome Post',
                 user_id: context.created.id,
               },
-              { transaction: context.transaction }
+              { transaction: context.transaction },
             );
           },
-        })
+        }),
       );
 
       const res = await request(app).post('/users').send({ name: 'Test User' });
@@ -1051,15 +1011,13 @@ describe('Documentation Examples: hooks.md', () => {
       app.use(
         '/items',
         create(Item, {
-          pre: async (_context) => {
+          pre: async _context => {
             throw new Error('Pre hook validation failed');
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'Test', category: 'test' });
+      const res = await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
       expect(res.status).toBe(500);
 
@@ -1079,7 +1037,7 @@ describe('Documentation Examples: hooks.md', () => {
       app.use(
         '/items',
         create(Item, {
-          pre: async (context) => {
+          pre: async context => {
             const count = await Item.count({
               where: { category: context.req.body.category },
             });
@@ -1087,12 +1045,10 @@ describe('Documentation Examples: hooks.md', () => {
               throw new Error('Category limit reached');
             }
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'New Item', category: 'limited' });
+      const res = await request(app).post('/items').send({ name: 'New Item', category: 'limited' });
 
       expect(res.status).toBe(500);
 
@@ -1109,7 +1065,7 @@ describe('Documentation Examples: hooks.md', () => {
       app.use(
         '/items',
         create(Item, {
-          post: async (context) => {
+          post: async context => {
             try {
               // Simulate notification that fails
               notificationAttempted = true;
@@ -1119,12 +1075,10 @@ describe('Documentation Examples: hooks.md', () => {
               context.payload.warning = 'Notification could not be sent';
             }
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .post('/items')
-        .send({ name: 'Test', category: 'test' });
+      const res = await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
       expect(res.status).toBe(201);
       expect(notificationAttempted).toBe(true);
@@ -1146,11 +1100,11 @@ describe('Documentation Examples: hooks.md', () => {
           pre: async () => {
             preRan = true;
           },
-          post: async (context) => {
+          post: async context => {
             postRan = true;
             context.payload.meta.hookRan = true;
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/items');
@@ -1174,11 +1128,11 @@ describe('Documentation Examples: hooks.md', () => {
           pre: async () => {
             preRan = true;
           },
-          post: async (context) => {
+          post: async context => {
             postRan = true;
             context.payload.meta.searchHookRan = true;
           },
-        })
+        }),
       );
 
       const res = await request(app).post('/items/search').send({});
@@ -1202,16 +1156,14 @@ describe('Documentation Examples: hooks.md', () => {
           pre: async () => {
             preRan = true;
           },
-          post: async (context) => {
+          post: async context => {
             postRan = true;
             context.payload.updateHookRan = true;
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .put('/items/1')
-        .send({ name: 'Updated Item' });
+      const res = await request(app).put('/items/1').send({ name: 'Updated Item' });
 
       expect(res.status).toBe(200);
       expect(preRan).toBe(true);
@@ -1233,7 +1185,7 @@ describe('Documentation Examples: hooks.md', () => {
       app.use(
         '/items',
         create(Item, {
-          pre: async (context) => {
+          pre: async context => {
             // Apply tenant filter
             context.apply_where({ created_by: context.req.user.tenantId });
 
@@ -1249,7 +1201,7 @@ describe('Documentation Examples: hooks.md', () => {
               return;
             }
           },
-        })
+        }),
       );
 
       // Test successful creation with auto-populated field
@@ -1264,9 +1216,7 @@ describe('Documentation Examples: hooks.md', () => {
       expect(item.created_by).toBe(42);
 
       // Test validation failure
-      const failRes = await request(app)
-        .post('/items')
-        .send({ name: 'Bad Item', price: -5 });
+      const failRes = await request(app).post('/items').send({ name: 'Bad Item', price: -5 });
 
       expect(failRes.status).toBe(400);
       expect(failRes.body.success).toBe(false);
@@ -1282,7 +1232,7 @@ describe('Documentation Examples: hooks.md', () => {
       let sideEffectsRan = false;
 
       // Helper functions
-      const isValid = (body) => body.name && body.name.length > 0;
+      const isValid = body => body.name && body.name.length > 0;
       const sendNotification = async () => {
         sideEffectsRan = true;
       };
@@ -1294,7 +1244,7 @@ describe('Documentation Examples: hooks.md', () => {
         '/items',
         create(Item, {
           // Validation in pre hook
-          pre: async (context) => {
+          pre: async context => {
             validationRan = true;
             if (!isValid(context.req.body)) {
               context.cancel_operation(400, { error: 'Validation failed' });
@@ -1302,11 +1252,11 @@ describe('Documentation Examples: hooks.md', () => {
             }
           },
           // Side effects in post hook
-          post: async (context) => {
+          post: async context => {
             await sendNotification(context.created);
             await updateCache(context.created);
           },
-        })
+        }),
       );
 
       // Test successful flow
@@ -1323,9 +1273,7 @@ describe('Documentation Examples: hooks.md', () => {
       sideEffectsRan = false;
 
       // Test validation failure - side effects should not run
-      const failRes = await request(app)
-        .post('/items')
-        .send({ name: '', category: 'test' });
+      const failRes = await request(app).post('/items').send({ name: '', category: 'test' });
 
       expect(failRes.status).toBe(400);
       expect(validationRan).toBe(true);

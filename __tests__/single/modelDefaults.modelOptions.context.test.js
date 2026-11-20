@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, _Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  single,
-  create,
-  _list,
-  _update,
-  _patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { single, create, _list, _update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize model_options in context', () => {
   let sequelize;
@@ -83,7 +75,7 @@ describe('Model-based apialize model_options in context', () => {
             },
           },
         },
-      }
+      },
     );
 
     // Add scopes for testing
@@ -108,10 +100,7 @@ describe('Model-based apialize model_options in context', () => {
     test('should apply scopes from model_options in single featured context', async () => {
       app.use('/items', create(TestModel));
       app.use('/items', single(TestModel));
-      app.use(
-        '/featured-items',
-        single(TestModel, { apialize_context: 'featured' })
-      );
+      app.use('/featured-items', single(TestModel, { apialize_context: 'featured' }));
 
       // Create test records
       const activeRes = await request(app).post('/items').send({
@@ -190,7 +179,7 @@ describe('Model-based apialize model_options in context', () => {
               },
             },
           },
-        }
+        },
       );
 
       CombinedModel.addScope('activeOnly', {
@@ -204,10 +193,7 @@ describe('Model-based apialize model_options in context', () => {
 
       combinedApp.use('/items', create(CombinedModel));
       combinedApp.use('/items', single(CombinedModel));
-      combinedApp.use(
-        '/items-filtered',
-        single(CombinedModel, { apialize_context: 'filtered' })
-      );
+      combinedApp.use('/items-filtered', single(CombinedModel, { apialize_context: 'filtered' }));
 
       // Create test records
       await request(combinedApp).post('/items').send({
@@ -226,20 +212,14 @@ describe('Model-based apialize model_options in context', () => {
       const activeRes = await request(combinedApp).get('/items/comb-active-1');
       expect(activeRes.status).toBe(200);
 
-      const inactiveRes = await request(combinedApp).get(
-        '/items/comb-inactive-1'
-      );
+      const inactiveRes = await request(combinedApp).get('/items/comb-inactive-1');
       expect(inactiveRes.status).toBe(200);
 
       // Filtered context should only find active
-      const filteredActiveRes = await request(combinedApp).get(
-        '/items-filtered/comb-active-1'
-      );
+      const filteredActiveRes = await request(combinedApp).get('/items-filtered/comb-active-1');
       expect(filteredActiveRes.status).toBe(200);
 
-      const filteredInactiveRes = await request(combinedApp).get(
-        '/items-filtered/comb-inactive-1'
-      );
+      const filteredInactiveRes = await request(combinedApp).get('/items-filtered/comb-inactive-1');
       expect(filteredInactiveRes.status).toBe(404);
 
       await CombinedModel.destroy({ where: {} });

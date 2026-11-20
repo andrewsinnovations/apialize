@@ -27,18 +27,14 @@ async function build({
       user_id: { type: DataTypes.INTEGER, allowNull: true },
       parent_id: { type: DataTypes.INTEGER, allowNull: true },
     },
-    { tableName: 'patch_items', timestamps: false }
+    { tableName: 'patch_items', timestamps: false },
   );
   await sequelize.sync({ force: true });
 
   const app = express();
   app.use(bodyParser.json());
   if (mountCreate) app.use('/items', create(Item));
-  if (mountSingle)
-    app.use(
-      '/items',
-      single(Item, { id_mapping: patchOptions.id_mapping || 'id' })
-    );
+  if (mountSingle) app.use('/items', single(Item, { id_mapping: patchOptions.id_mapping || 'id' }));
   app.use('/items', patch(Item, patchOptions, modelOptions));
 
   return { sequelize, Item, app };
@@ -90,13 +86,9 @@ describe('patch operation: comprehensive options coverage', () => {
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
 
-    await request(app)
-      .post('/items')
-      .send({ external_id: 'ext-1', name: 'A', desc: 'x' });
+    await request(app).post('/items').send({ external_id: 'ext-1', name: 'A', desc: 'x' });
 
-    const res = await request(app)
-      .patch(`/items/ext-1`)
-      .send({ desc: 'patched' });
+    const res = await request(app).patch(`/items/ext-1`).send({ desc: 'patched' });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ success: true, id: 'ext-1' });
 
@@ -109,9 +101,7 @@ describe('patch operation: comprehensive options coverage', () => {
     const ctx = await build();
     sequelize = ctx.sequelize;
     const { _Item, app } = ctx;
-    const created = await request(app)
-      .post('/items')
-      .send({ external_id: 'p-2', name: 'X' });
+    const created = await request(app).post('/items').send({ external_id: 'p-2', name: 'X' });
     const id = created.body.id;
 
     const ok = await request(app).patch(`/items/${id}`).send({});
@@ -133,14 +123,10 @@ describe('patch operation: comprehensive options coverage', () => {
       .post('/items')
       .send({ external_id: 'u2', name: 'N2', user_id: 2 });
 
-    const miss = await request(app)
-      .patch(`/items/${r2.body.id}?user_id=1`)
-      .send({ name: 'no' });
+    const miss = await request(app).patch(`/items/${r2.body.id}?user_id=1`).send({ name: 'no' });
     expect(miss.status).toBe(404);
 
-    const ok = await request(app)
-      .patch(`/items/${r1.body.id}?user_id=1`)
-      .send({ name: 'yes' });
+    const ok = await request(app).patch(`/items/${r1.body.id}?user_id=1`).send({ name: 'yes' });
     expect(ok.status).toBe(200);
     const rec = await getRecord(Item, { id: r1.body.id });
     expect(rec.name).toBe('yes');
@@ -165,18 +151,12 @@ describe('patch operation: comprehensive options coverage', () => {
     const t1 = await request(app)
       .post('/items')
       .send({ external_id: 't1', name: 'A', parent_id: 8 });
-    await request(app)
-      .post('/items')
-      .send({ external_id: 't2', name: 'B', parent_id: 9 });
+    await request(app).post('/items').send({ external_id: 't2', name: 'B', parent_id: 9 });
 
-    const ok = await request(app)
-      .patch(`/items/${t1.body.id}`)
-      .send({ name: 'A+' });
+    const ok = await request(app).patch(`/items/${t1.body.id}`).send({ name: 'A+' });
     expect(ok.status).toBe(200);
 
-    const miss = await request(app)
-      .patch(`/items/${t1.body.id}`)
-      .send({ name: 'A++' });
+    const miss = await request(app).patch(`/items/${t1.body.id}`).send({ name: 'A++' });
     expect(miss.status).toBe(200); // Still scoped to parent 8 by middleware; same record
 
     const rec = await getRecord(Item, { id: t1.body.id });
@@ -189,21 +169,19 @@ describe('patch operation: comprehensive options coverage', () => {
     sequelize = ctx.sequelize;
     const { app } = ctx;
 
-    const res = await request(app)
-      .patch(`/items/not-there`)
-      .send({ name: 'nope' });
+    const res = await request(app).patch(`/items/not-there`).send({ name: 'nope' });
     expect(res.status).toBe(404);
   });
 
   test('pre/post hooks: transaction present and payload mutated (patch)', async () => {
     const ctx = await build({
       patchOptions: {
-        pre: async (context) => {
+        pre: async context => {
           expect(context.transaction).toBeTruthy();
           expect(typeof context.transaction.commit).toBe('function');
           return { ok: true };
         },
-        post: async (context) => {
+        post: async context => {
           expect(context.preResult).toEqual({ ok: true });
           context.payload.hook = 'post';
         },
@@ -212,9 +190,7 @@ describe('patch operation: comprehensive options coverage', () => {
     sequelize = ctx.sequelize;
     const { _Item, app } = ctx;
 
-    const created = await request(app)
-      .post('/items')
-      .send({ external_id: 'hook-p1', name: 'A' });
+    const created = await request(app).post('/items').send({ external_id: 'hook-p1', name: 'A' });
     const id = created.body.id;
 
     const res = await request(app).patch(`/items/${id}`).send({ name: 'B' });
@@ -228,29 +204,29 @@ describe('patch operation: comprehensive options coverage', () => {
     const ctx = await build({
       patchOptions: {
         pre: [
-          async (context) => {
+          async context => {
             executionOrder.push('pre1');
             expect(context.transaction).toBeTruthy();
             return { step: 1 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre2');
             expect(context.transaction).toBeTruthy();
             return { step: 2 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre3');
             expect(context.transaction).toBeTruthy();
             return { step: 3, finalPre: true };
           },
         ],
         post: [
-          async (context) => {
+          async context => {
             executionOrder.push('post1');
             expect(context.preResult).toEqual({ step: 3, finalPre: true });
             context.payload.hook1 = 'executed';
           },
-          async (context) => {
+          async context => {
             executionOrder.push('post2');
             expect(context.payload.hook1).toBe('executed');
             context.payload.hook2 = 'also-executed';

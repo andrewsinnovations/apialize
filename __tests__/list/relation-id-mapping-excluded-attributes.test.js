@@ -29,7 +29,7 @@ describe('relation_id_mapping with excluded attributes', () => {
         },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'artists', timestamps: false }
+      { tableName: 'artists', timestamps: false },
     );
 
     const Album = sequelize.define(
@@ -44,7 +44,7 @@ describe('relation_id_mapping with excluded attributes', () => {
         title: { type: DataTypes.STRING(100), allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'albums', timestamps: false }
+      { tableName: 'albums', timestamps: false },
     );
 
     const Song = sequelize.define(
@@ -60,7 +60,7 @@ describe('relation_id_mapping with excluded attributes', () => {
         album_id: { type: DataTypes.INTEGER, allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'songs', timestamps: false }
+      { tableName: 'songs', timestamps: false },
     );
 
     Album.belongsTo(Artist, { as: 'artist', foreignKey: 'artist_id' });
@@ -86,7 +86,7 @@ describe('relation_id_mapping with excluded attributes', () => {
         { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
         { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     const [album1, album2] = await Album.bulkCreate(
@@ -102,7 +102,7 @@ describe('relation_id_mapping with excluded attributes', () => {
           artist_id: artist2.id,
         },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     await Song.bulkCreate([
@@ -147,8 +147,8 @@ describe('relation_id_mapping with excluded attributes', () => {
           },
           {
             attributes: { exclude: ['artist_id'] }, // Exclude artist_id
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs');
@@ -181,8 +181,8 @@ describe('relation_id_mapping with excluded attributes', () => {
           },
           {
             attributes: { exclude: ['artist_id', 'album_id'] },
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs');
@@ -217,8 +217,8 @@ describe('relation_id_mapping with excluded attributes', () => {
           },
           {
             attributes: ['id', 'title', 'album_id'], // Only include these
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs');
@@ -258,8 +258,8 @@ describe('relation_id_mapping with excluded attributes', () => {
           {
             // Only include fields that don't need mapping
             attributes: ['id', 'title', 'external_id'],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs');
@@ -296,8 +296,8 @@ describe('relation_id_mapping with excluded attributes', () => {
           },
           {
             attributes: ['id', 'title', 'album_id'], // Include album_id but not artist_id
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs');
@@ -329,8 +329,8 @@ describe('relation_id_mapping with excluded attributes', () => {
           },
           {
             attributes: { exclude: ['album_id'] }, // Exclude album_id
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs');
@@ -362,8 +362,8 @@ describe('relation_id_mapping with excluded attributes', () => {
           },
           {
             attributes: ['id'], // Only id field
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs');
@@ -398,8 +398,8 @@ describe('relation_id_mapping with excluded attributes', () => {
           },
           {
             attributes: { exclude: ['artist_id', 'album_id'] },
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs');

@@ -80,7 +80,7 @@ describe('All operations with apialize_context', () => {
             },
             admin: {
               pre: [
-                (ctx) => {
+                ctx => {
                   ctx._adminDestroy = true;
                 },
               ],
@@ -103,7 +103,7 @@ describe('All operations with apialize_context', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -135,7 +135,7 @@ describe('All operations with apialize_context', () => {
         post: () => {
           hooksCalled.default = true;
         },
-      })
+      }),
     );
 
     // Admin context
@@ -146,13 +146,11 @@ describe('All operations with apialize_context', () => {
         post: () => {
           hooksCalled.admin = true;
         },
-      })
+      }),
     );
 
     // Patch with default context
-    const defaultRes = await request(app)
-      .patch('/items/EXT-001')
-      .send({ name: 'Patched Default' });
+    const defaultRes = await request(app).patch('/items/EXT-001').send({ name: 'Patched Default' });
     expect(defaultRes.status).toBe(200);
     expect(hooksCalled.default).toBe(true);
 

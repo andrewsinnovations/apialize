@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  single,
-  create,
-  _list,
-  _update,
-  patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { single, create, _list, _update, patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
   let sequelize;
@@ -68,7 +60,7 @@ describe('Model-based apialize configuration', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -94,9 +86,7 @@ describe('Model-based apialize configuration', () => {
       expect(createRes.status).toBe(201);
 
       // Patch using external_id (from model config)
-      const patchRes = await request(app)
-        .patch('/items/ext-789')
-        .send({ category: 'B' });
+      const patchRes = await request(app).patch('/items/ext-789').send({ category: 'B' });
 
       expect(patchRes.status).toBe(200);
       expect(patchRes.body).toMatchObject({

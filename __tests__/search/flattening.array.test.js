@@ -29,7 +29,7 @@ describe('Response Flattening - Array Configuration', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     const PersonNames = sequelize.define(
@@ -45,7 +45,7 @@ describe('Response Flattening - Array Configuration', () => {
       {
         timestamps: false,
         tableName: 'person_names',
-      }
+      },
     );
 
     const Address = sequelize.define(
@@ -61,7 +61,7 @@ describe('Response Flattening - Array Configuration', () => {
       {
         timestamps: false,
         tableName: 'addresses',
-      }
+      },
     );
 
     const ContactInfo = sequelize.define(
@@ -75,7 +75,7 @@ describe('Response Flattening - Array Configuration', () => {
       {
         timestamps: false,
         tableName: 'contact_info',
-      }
+      },
     );
 
     // Associations
@@ -213,8 +213,8 @@ describe('Response Flattening - Array Configuration', () => {
               { model: PersonNames, as: 'Names', required: true },
               { model: Address, as: 'Addresses', required: true },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -260,8 +260,8 @@ describe('Response Flattening - Array Configuration', () => {
               { model: PersonNames, as: 'Names', required: true },
               { model: Address, as: 'Addresses', required: true },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -309,8 +309,8 @@ describe('Response Flattening - Array Configuration', () => {
               { model: PersonNames, as: 'Names', required: true },
               { model: Address, as: 'Addresses', required: true },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -355,8 +355,8 @@ describe('Response Flattening - Array Configuration', () => {
               { model: PersonNames, as: 'Names', required: true },
               { model: Address, as: 'Addresses', required: true },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -370,8 +370,8 @@ describe('Response Flattening - Array Configuration', () => {
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data).toHaveLength(3);
-      expect(res.body.data.every((p) => p.age >= 25)).toBe(true);
-      expect(res.body.data.every((p) => p.country === 'USA')).toBe(true);
+      expect(res.body.data.every(p => p.age >= 25)).toBe(true);
+      expect(res.body.data.every(p => p.country === 'USA')).toBe(true);
     });
   });
 });

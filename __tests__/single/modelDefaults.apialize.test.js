@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  single,
-  create,
-  _list,
-  _update,
-  _patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { single, create, _list, _update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
   let sequelize;
@@ -71,7 +63,7 @@ describe('Model-based apialize configuration', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -102,9 +94,7 @@ describe('Model-based apialize configuration', () => {
         success: true,
         record: { name: 'Test Item', id: 'ext-123' },
       });
-      expect(
-        Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')
-      ).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(getRes.body.record, 'external_id')).toBe(false);
     });
   });
 
@@ -134,10 +124,7 @@ describe('Model-based apialize configuration', () => {
     test('should allow user to override id_mapping from model config', async () => {
       // Override model config with explicit id_mapping: 'id' for both operations
       app.use('/items', create(TestModel, { id_mapping: 'id' }));
-      app.use(
-        '/items',
-        single(TestModel, { id_mapping: 'id', param_name: 'id' })
-      );
+      app.use('/items', single(TestModel, { id_mapping: 'id', param_name: 'id' }));
 
       // Create a test record
       const createRes = await request(app)
@@ -161,15 +148,9 @@ describe('Model-based apialize configuration', () => {
     });
 
     test('should allow user to override param_name from model config', async () => {
-      app.use(
-        '/items',
-        create(TestModel, { param_name: 'id', id_mapping: 'id' })
-      );
+      app.use('/items', create(TestModel, { param_name: 'id', id_mapping: 'id' }));
       // Override model config with explicit param_name: 'id'
-      app.use(
-        '/items',
-        single(TestModel, { param_name: 'id', id_mapping: 'id' })
-      );
+      app.use('/items', single(TestModel, { param_name: 'id', id_mapping: 'id' }));
 
       // Create a test record
       const createRes = await request(app)
@@ -227,7 +208,7 @@ describe('Model-based apialize configuration', () => {
               id_mapping: 'country_code',
             },
           },
-        }
+        },
       );
 
       // Level 2: State
@@ -261,7 +242,7 @@ describe('Model-based apialize configuration', () => {
               id_mapping: 'state_code',
             },
           },
-        }
+        },
       );
 
       // Level 3: City
@@ -295,7 +276,7 @@ describe('Model-based apialize configuration', () => {
               id_mapping: 'city_code',
             },
           },
-        }
+        },
       );
 
       // Level 4: Location
@@ -334,7 +315,7 @@ describe('Model-based apialize configuration', () => {
               },
             },
           },
-        }
+        },
       );
 
       // Define associations
@@ -386,8 +367,8 @@ describe('Model-based apialize configuration', () => {
                 ],
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Create test data hierarchy
@@ -441,9 +422,7 @@ describe('Model-based apialize configuration', () => {
       expect(getRes.body.record.city.state.country).toBeDefined();
       expect(getRes.body.record.city.state.country.id).toBe('US');
       expect(getRes.body.record.city.state.country.name).toBe('United States');
-      expect(getRes.body.record.city.state.country).not.toHaveProperty(
-        'country_code'
-      );
+      expect(getRes.body.record.city.state.country).not.toHaveProperty('country_code');
     });
 
     test('should handle missing nested relations gracefully', async () => {
@@ -470,8 +449,8 @@ describe('Model-based apialize configuration', () => {
                 ],
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Create hierarchy without using actual foreign key - just create records
@@ -548,7 +527,7 @@ describe('Model-based apialize configuration', () => {
               },
             },
           },
-        }
+        },
       );
 
       await CustomContextModel.sync({ force: true });
@@ -563,10 +542,7 @@ describe('Model-based apialize configuration', () => {
       testApp.use('/items', single(CustomContextModel));
 
       // Single endpoint using alternate context
-      testApp.use(
-        '/alt-items',
-        single(CustomContextModel, { apialize_context: 'alternate' })
-      );
+      testApp.use('/alt-items', single(CustomContextModel, { apialize_context: 'alternate' }));
 
       // Create a test record
       const _item = await CustomContextModel.create({

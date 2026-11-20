@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  single,
-  create,
-  _list,
-  update,
-  _patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { single, create, _list, update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
   let sequelize;
@@ -68,7 +60,7 @@ describe('Model-based apialize configuration', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });

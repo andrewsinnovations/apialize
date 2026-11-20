@@ -14,7 +14,7 @@ async function buildAppAndModel() {
       name: { type: DataTypes.STRING(100), allowNull: false },
       score: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'items_ieq', timestamps: false }
+    { tableName: 'items_ieq', timestamps: false },
   );
 
   await sequelize.sync({ force: true });
@@ -36,7 +36,7 @@ async function seed(Item) {
 }
 
 function names(res) {
-  return res.body.data.map((r) => r.name);
+  return res.body.data.map(r => r.name);
 }
 
 describe('case-insensitive equality for list and search operations', () => {

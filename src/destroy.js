@@ -1,7 +1,4 @@
-const {
-  createOperationHandler,
-  OPERATION_TYPES,
-} = require('./operationHandler');
+const { createOperationHandler, OPERATION_TYPES } = require('./operationHandler');
 
 /**
  * Creates a DELETE route for destroying a model instance by ID.
@@ -18,7 +15,7 @@ function destroy(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     OPERATION_TYPES.DESTROY,
     options,
     modelOptions,
-    instanceConfig
+    instanceConfig,
   );
 
   router.delete('/:id', handlers);

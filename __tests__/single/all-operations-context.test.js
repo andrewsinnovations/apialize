@@ -80,7 +80,7 @@ describe('All operations with apialize_context', () => {
             },
             admin: {
               pre: [
-                (ctx) => {
+                ctx => {
                   ctx._adminDestroy = true;
                 },
               ],
@@ -103,7 +103,7 @@ describe('All operations with apialize_context', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });

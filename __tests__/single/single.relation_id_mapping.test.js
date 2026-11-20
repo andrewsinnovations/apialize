@@ -28,7 +28,7 @@ describe('Single Operation - relation_id_mapping', () => {
       {
         timestamps: false,
         tableName: 'companies',
-      }
+      },
     );
 
     const Department = sequelize.define(
@@ -42,7 +42,7 @@ describe('Single Operation - relation_id_mapping', () => {
       {
         timestamps: false,
         tableName: 'departments',
-      }
+      },
     );
 
     const Employee = sequelize.define(
@@ -58,7 +58,7 @@ describe('Single Operation - relation_id_mapping', () => {
       {
         timestamps: false,
         tableName: 'employees',
-      }
+      },
     );
 
     // Associations
@@ -159,23 +159,17 @@ describe('Single Operation - relation_id_mapping', () => {
           },
           {
             include: [{ model: Department, as: 'Department' }],
-          }
-        )
+          },
+        ),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
       expect(res.body.record.id).toBe('e1111111-1111-1111-1111-111111111111');
-      expect(res.body.record.department_id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      ); // Mapped to UUID
+      expect(res.body.record.department_id).toBe('d1111111-1111-1111-1111-111111111111'); // Mapped to UUID
       expect(res.body.record.Department).toBeDefined();
-      expect(res.body.record.Department.id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
+      expect(res.body.record.Department.id).toBe('d1111111-1111-1111-1111-111111111111');
     });
 
     test('maps multiple related models foreign keys', async () => {
@@ -205,27 +199,17 @@ describe('Single Operation - relation_id_mapping', () => {
               { model: Department, as: 'Department' },
               { model: Company, as: 'Company' },
             ],
-          }
-        )
+          },
+        ),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
-      expect(res.body.record.department_id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
-      expect(res.body.record.company_id).toBe(
-        'c1111111-1111-1111-1111-111111111111'
-      );
-      expect(res.body.record.Department.id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
-      expect(res.body.record.Company.id).toBe(
-        'c1111111-1111-1111-1111-111111111111'
-      );
+      expect(res.body.record.department_id).toBe('d1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.company_id).toBe('c1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.Department.id).toBe('d1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.Company.id).toBe('c1111111-1111-1111-1111-111111111111');
     });
 
     test('works without explicit includes - auto-created from flattening', async () => {
@@ -248,17 +232,13 @@ describe('Single Operation - relation_id_mapping', () => {
             as: 'Department',
             attributes: ['name'],
           },
-        })
+        }),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
-      expect(res.body.record.department_id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
+      expect(res.body.record.department_id).toBe('d1111111-1111-1111-1111-111111111111');
       expect(res.body.record.name).toBe('Engineering'); // Flattened from Department
     });
   });
@@ -303,23 +283,17 @@ describe('Single Operation - relation_id_mapping', () => {
               { model: Department, as: 'Department' },
               { model: Company, as: 'Company' },
             ],
-          }
-        )
+          },
+        ),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
       expect(res.body.record.id).toBe('e1111111-1111-1111-1111-111111111111');
       // Foreign keys should be mapped
-      expect(res.body.record.department_id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
-      expect(res.body.record.company_id).toBe(
-        'c1111111-1111-1111-1111-111111111111'
-      );
+      expect(res.body.record.department_id).toBe('d1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.company_id).toBe('c1111111-1111-1111-1111-111111111111');
       // Flattened attributes should be present
       expect(res.body.record.department_name).toBe('Engineering');
       expect(res.body.record.company_name).toBe('Tech Corp');
@@ -359,20 +333,14 @@ describe('Single Operation - relation_id_mapping', () => {
               attributes: [['name', 'company_name']],
             },
           ],
-        })
+        }),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
-      expect(res.body.record.department_id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
-      expect(res.body.record.company_id).toBe(
-        'c1111111-1111-1111-1111-111111111111'
-      );
+      expect(res.body.record.department_id).toBe('d1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.company_id).toBe('c1111111-1111-1111-1111-111111111111');
       expect(res.body.record.name).toBe('Engineering');
       expect(res.body.record.company_name).toBe('Tech Corp');
     });
@@ -395,19 +363,15 @@ describe('Single Operation - relation_id_mapping', () => {
               id_field: 'dept_uuid',
             },
           ],
-        })
+        }),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
       expect(res.body.record.id).toBe('e1111111-1111-1111-1111-111111111111');
       // Foreign key should still be mapped even without include
-      expect(res.body.record.department_id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
+      expect(res.body.record.department_id).toBe('d1111111-1111-1111-1111-111111111111');
     });
 
     test('handles null relation_id_mapping gracefully', async () => {
@@ -425,13 +389,11 @@ describe('Single Operation - relation_id_mapping', () => {
           },
           {
             include: [{ model: Department, as: 'Department' }],
-          }
-        )
+          },
+        ),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
       expect(res.body.record.id).toBe('e1111111-1111-1111-1111-111111111111');
@@ -454,13 +416,11 @@ describe('Single Operation - relation_id_mapping', () => {
           },
           {
             include: [{ model: Department, as: 'Department' }],
-          }
-        )
+          },
+        ),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
       expect(typeof res.body.record.department_id).toBe('number');
@@ -498,27 +458,17 @@ describe('Single Operation - relation_id_mapping', () => {
                 include: [{ model: Company, as: 'Company' }],
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
-      expect(res.body.record.department_id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
-      expect(res.body.record.Department.id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
-      expect(res.body.record.Department.company_id).toBe(
-        'c1111111-1111-1111-1111-111111111111'
-      );
-      expect(res.body.record.Department.Company.id).toBe(
-        'c1111111-1111-1111-1111-111111111111'
-      );
+      expect(res.body.record.department_id).toBe('d1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.Department.id).toBe('d1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.Department.company_id).toBe('c1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.Department.Company.id).toBe('c1111111-1111-1111-1111-111111111111');
     });
   });
 
@@ -543,19 +493,15 @@ describe('Single Operation - relation_id_mapping', () => {
           },
           {
             include: [{ model: Company, as: 'Company' }],
-          }
-        )
+          },
+        ),
       );
 
-      const res = await request(app).get(
-        '/departments/d1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/departments/d1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
       expect(res.body.record.id).toBe('d1111111-1111-1111-1111-111111111111');
-      expect(res.body.record.company_id).toBe(
-        'c1111111-1111-1111-1111-111111111111'
-      );
+      expect(res.body.record.company_id).toBe('c1111111-1111-1111-1111-111111111111');
     });
 
     test('does not break when no includes are present', async () => {
@@ -573,12 +519,10 @@ describe('Single Operation - relation_id_mapping', () => {
               id_field: 'dept_uuid',
             },
           ],
-        })
+        }),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
 
       expect(res.status).toBe(200);
       expect(res.body.record.first_name).toBe('John');

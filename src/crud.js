@@ -79,7 +79,7 @@ function mountRoute(
   errorOption,
   serializeOption,
   serializeRecordOption,
-  authorizeOption
+  authorizeOption,
 ) {
   const combinedMiddleware = collectMiddleware(baseMiddleware, routeMiddleware);
   const routeOptions = { middleware: combinedMiddleware };
@@ -95,12 +95,7 @@ function mountRoute(
   if (typeof authorizeOption === 'function') {
     routeOptions.authorize = authorizeOption;
   }
-  const routeInstance = routeHandler(
-    model,
-    routeOptions,
-    modelOptions,
-    instanceConfig
-  );
+  const routeInstance = routeHandler(model, routeOptions, modelOptions, instanceConfig);
   mount(router, routeInstance);
 }
 
@@ -134,72 +129,12 @@ function crud(model, options, modelOptions, instanceConfig) {
   const sr = options.serialize_record;
   const a = options.authorize;
   mountRoute(router, list, model, middleware, routes.list, m, c, e, s, sr, a);
-  mountRoute(
-    router,
-    search,
-    model,
-    middleware,
-    routes.search,
-    m,
-    c,
-    e,
-    s,
-    sr,
-    a
-  );
-  mountRoute(
-    router,
-    single,
-    model,
-    middleware,
-    routes.single,
-    m,
-    c,
-    e,
-    s,
-    sr,
-    a
-  );
-  mountRoute(
-    router,
-    create,
-    model,
-    middleware,
-    routes.create,
-    m,
-    c,
-    e,
-    s,
-    sr,
-    a
-  );
-  mountRoute(
-    router,
-    update,
-    model,
-    middleware,
-    routes.update,
-    m,
-    c,
-    e,
-    s,
-    sr,
-    a
-  );
+  mountRoute(router, search, model, middleware, routes.search, m, c, e, s, sr, a);
+  mountRoute(router, single, model, middleware, routes.single, m, c, e, s, sr, a);
+  mountRoute(router, create, model, middleware, routes.create, m, c, e, s, sr, a);
+  mountRoute(router, update, model, middleware, routes.update, m, c, e, s, sr, a);
   mountRoute(router, patch, model, middleware, routes.patch, m, c, e, s, sr, a);
-  mountRoute(
-    router,
-    destroy,
-    model,
-    middleware,
-    routes.destroy,
-    m,
-    c,
-    e,
-    s,
-    sr,
-    a
-  );
+  mountRoute(router, destroy, model, middleware, routes.destroy, m, c, e, s, sr, a);
 
   return router;
 }

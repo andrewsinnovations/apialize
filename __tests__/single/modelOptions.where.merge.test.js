@@ -36,7 +36,7 @@ describe('Model Options Where Clause Merging', () => {
       {
         tableName: 'test_models',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -67,8 +67,8 @@ describe('Model Options Where Clause Merging', () => {
           {},
           {
             where: { status: 'active' },
-          }
-        )
+          },
+        ),
       );
 
       // Seed test data directly
@@ -93,9 +93,7 @@ describe('Model Options Where Clause Merging', () => {
       expect(foundActive.body.record.name).toBe('Active Item');
 
       // Should NOT find inactive item due to where clause
-      const foundInactive = await request(app).get(
-        `/active-items/${inactiveId}`
-      );
+      const foundInactive = await request(app).get(`/active-items/${inactiveId}`);
       expect(foundInactive.status).toBe(404);
     });
   });

@@ -3,33 +3,33 @@
 
 import express from 'express';
 import {
-  list,
-  single,
-  create,
-  update,
-  patch,
-  destroy,
-  search,
   action,
-  crud,
-  create_apialize,
-  createApialize,
-  openapi,
-  mount,
+  ApializeAuthorize,
   apializeContext,
-  ApializeModel,
   ApializeContext,
   ApializeErrorHandler,
-  ApializeSerializer,
+  ApializeModel,
   ApializeRecordSerializer,
   ApializeRecordsFunction,
-  ApializeAuthorize,
+  ApializeSerializer,
+  create,
+  create_apialize,
+  createApialize,
   CreateApializeConfig,
-  ListOptions,
   CreateOptions,
-  SearchOptions,
+  crud,
+  destroy,
   DestroyOptions,
+  list,
+  ListOptions,
+  mount,
+  openapi,
   OpenAPIDocument,
+  patch,
+  search,
+  SearchOptions,
+  single,
+  update,
 } from '..';
 
 // Fake model that satisfies the ApializeModel shape.
@@ -110,12 +110,9 @@ app.use(
     ...listOpts,
     error: logError,
     serialize_record: serializeRecord,
-  })
+  }),
 );
-app.use(
-  '/items',
-  single(Item, { id_mapping: 'external_id', serialize: wrapEnvelope })
-);
+app.use('/items', single(Item, { id_mapping: 'external_id', serialize: wrapEnvelope }));
 app.use('/items', create(Item, createOpts));
 app.use('/items', update(Item));
 app.use('/items', patch(Item));
@@ -133,7 +130,7 @@ app.use(
       void ctx.transaction;
       return { imported: 0 };
     },
-  })
+  }),
 );
 app.use(
   '/items',
@@ -153,7 +150,7 @@ app.use(
         },
       },
     ],
-  })
+  }),
 );
 
 // Auto-discovery path: mount() records routes for openapi.fromApp().
@@ -185,9 +182,9 @@ const sharedSpec: OpenAPIDocument = apialize.openapi.fromApp(app, {
 void sharedSpec.paths;
 
 // Records function in place of a model for list/search.
-const fetchItems: ApializeRecordsFunction = async (context) => {
+const fetchItems: ApializeRecordsFunction = async context => {
   void context.filtering;
-  void context.ordering.map((entry) => entry.order_by);
+  void context.ordering.map(entry => entry.order_by);
   void context.paging.page;
   if (context.count_only) {
     return { rows: [], count: 0 };
@@ -198,7 +195,7 @@ app.use('/computed', list(fetchItems, { default_page_size: 25 }));
 app.use('/computed', search(fetchItems, { path: '/query' }));
 app.use(
   '/computed',
-  apialize.list((context) => [{ id: context.req.path }])
+  apialize.list(context => [{ id: context.req.path }]),
 );
 
 const spec: OpenAPIDocument = openapi({

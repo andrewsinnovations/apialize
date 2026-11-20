@@ -29,7 +29,7 @@ describe('Response Flattening', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     const PersonNames = sequelize.define(
@@ -45,7 +45,7 @@ describe('Response Flattening', () => {
       {
         timestamps: false,
         tableName: 'person_names',
-      }
+      },
     );
 
     // Associations
@@ -137,8 +137,8 @@ describe('Response Flattening', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -174,8 +174,8 @@ describe('Response Flattening', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -188,9 +188,7 @@ describe('Response Flattening', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2); // John (30) and Bob (35)
-      expect(res.body.data.every((person) => person.person_age >= 30)).toBe(
-        true
-      );
+      expect(res.body.data.every(person => person.person_age >= 30)).toBe(true);
     });
 
     test('search supports comprehensive filtering operations on flattened fields', async () => {
@@ -212,8 +210,8 @@ describe('Response Flattening', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       // Test set operations in search

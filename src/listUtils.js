@@ -184,17 +184,15 @@ async function buildResponse(
   idMapping,
   normalizeRows,
   flattening,
-  aliases
+  aliases,
 ) {
   const rows = convertResultRowsToPlainObjects(result.rows);
   const normFn = normalizeRows || createDefaultNormalizeFunction();
   let normalizedRows = await normFn(rows, idMapping);
 
-
   if (flattening) {
     normalizedRows = flattenResponseData(normalizedRows, flattening);
   }
-
 
   if (aliases) {
     const { mapArrayFieldsToExternal } = require('./fieldAliasUtils');
@@ -232,9 +230,7 @@ async function buildResponse(
 
   function processOrderArrayEntry(orderEntry) {
     if (Array.isArray(orderEntry)) {
-      const direction = (orderEntry[orderEntry.length - 1] || 'ASC')
-        .toString()
-        .toUpperCase();
+      const direction = (orderEntry[orderEntry.length - 1] || 'ASC').toString().toUpperCase();
       const attrIndex = findLastStringIndex(orderEntry);
 
       if (attrIndex === 0) {
@@ -283,7 +279,7 @@ async function buildResponse(
     metaShowFilters,
     orderOut,
     appliedFilters,
-    allowFiltering
+    allowFiltering,
   ) {
     const meta = {
       paging: {
@@ -295,8 +291,7 @@ async function buildResponse(
     };
 
     if (metaShowOrdering && orderOut) {
-
-      meta.ordering = orderOut.map((entry) => ({
+      meta.ordering = orderOut.map(entry => ({
         order_by: entry[0],
         direction: entry[1],
       }));
@@ -319,7 +314,7 @@ async function buildResponse(
     metaShowFilters,
     orderOut,
     appliedFilters,
-    allowFiltering
+    allowFiltering,
   );
 
   return {
@@ -334,11 +329,9 @@ function normalizeFlatteningConfig(flattening) {
     return [];
   }
 
-
   if (Array.isArray(flattening)) {
     return flattening;
   }
-
 
   return [flattening];
 }
@@ -351,17 +344,13 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
     };
   }
 
-
   const includeFound = findIncludeByAlias(includes, flatteningConfig.as);
   if (!includeFound) {
-
-
-
     const hasConflictingInclude = includes.some(
-      (inc) =>
+      inc =>
         !inc[FLATTENING_AUTO_CREATED] &&
         inc.model === flatteningConfig.model &&
-        inc.as !== flatteningConfig.as
+        inc.as !== flatteningConfig.as,
     );
 
     if (hasConflictingInclude) {
@@ -371,14 +360,10 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
       };
     }
 
-
-
     const autoInclude = {
       model: flatteningConfig.model,
       as: flatteningConfig.as,
     };
-
-
 
     const includeOptions = [
       'association',
@@ -406,7 +391,6 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
       }
     }
 
-
     if (!Object.hasOwn(autoInclude, 'required')) {
       autoInclude.required = true;
     }
@@ -416,7 +400,6 @@ function validateSingleFlatteningConfig(flatteningConfig, model, includes) {
     includes.push(autoInclude);
     return { isValid: true, includeFound: autoInclude, autoCreated: true };
   }
-
 
   if (includeFound.model !== flatteningConfig.model) {
     return {
@@ -461,10 +444,8 @@ function buildFlatteningAttributeMap(flattening) {
   for (let i = 0; i < flattening.attributes.length; i++) {
     const attr = flattening.attributes[i];
     if (typeof attr === 'string') {
-
       attributeMap[attr] = attr;
     } else if (Array.isArray(attr) && attr.length === 2) {
-
       attributeMap[attr[0]] = attr[1];
     }
   }
@@ -481,8 +462,6 @@ function isFlattenedField(field, flattening) {
   for (let i = 0; i < flatteningConfigs.length; i++) {
     const config = flatteningConfigs[i];
     const attributeMap = buildFlatteningAttributeMap(config);
-
-
 
     const isTargetAlias = Object.values(attributeMap).includes(field);
 
@@ -505,13 +484,11 @@ function mapFlattenedFieldToIncludePath(field, flattening) {
     const config = flatteningConfigs[i];
     const attributeMap = buildFlatteningAttributeMap(config);
 
-
     for (const [sourceAttr, targetAlias] of Object.entries(attributeMap)) {
       if (targetAlias === field) {
         return `${config.as}.${sourceAttr}`;
       }
     }
-
 
     if (attributeMap[field]) {
       return `${config.as}.${field}`;
@@ -581,7 +558,6 @@ function flattenResponseData(rows, flattening) {
   const flatteningConfigs = normalizeFlatteningConfig(flattening);
 
   let processedRows = rows;
-
 
   for (let i = 0; i < flatteningConfigs.length; i++) {
     const config = flatteningConfigs[i];

@@ -1,7 +1,4 @@
-const {
-  createOperationHandler,
-  OPERATION_TYPES,
-} = require('./operationHandler');
+const { createOperationHandler, OPERATION_TYPES } = require('./operationHandler');
 
 /**
  * Creates a list endpoint for the given model.
@@ -18,7 +15,7 @@ function list(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     OPERATION_TYPES.LIST,
     options,
     modelOptions,
-    instanceConfig
+    instanceConfig,
   );
 
   const filteringMiddleware = function (req, _res, next) {

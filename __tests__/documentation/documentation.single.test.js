@@ -33,7 +33,7 @@ describe('Documentation: single.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: true }
+        { tableName: 'users', timestamps: true },
       );
       await sequelize.sync({ force: true });
 
@@ -79,7 +79,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
 
@@ -89,9 +89,7 @@ describe('Documentation: single.md examples', () => {
       app.use('/users', single(User, { id_mapping: 'external_id' }));
 
       // Create a user
-      await request(app)
-        .post('/users')
-        .send({ name: 'John', external_id: 'uuid-123' });
+      await request(app).post('/users').send({ name: 'John', external_id: 'uuid-123' });
 
       // GET /users/uuid-123
       const res = await request(app).get('/users/uuid-123');
@@ -115,7 +113,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       const user = await User.create({ name: 'John' });
@@ -146,7 +144,7 @@ describe('Documentation: single.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           organization_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
 
@@ -189,7 +187,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'John' });
@@ -201,12 +199,12 @@ describe('Documentation: single.md examples', () => {
       app.use(
         '/users',
         single(User, {
-          pre: async (context) => {
+          pre: async context => {
             preHookCalled = true;
             expect(context.transaction).toBeUndefined(); // Read-only, no transaction
             return { startTime: Date.now() };
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1');
@@ -226,7 +224,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'John' });
@@ -236,16 +234,16 @@ describe('Documentation: single.md examples', () => {
       app.use(
         '/users',
         single(User, {
-          pre: async (_context) => {
+          pre: async _context => {
             return { startTime: Date.now() };
           },
-          post: async (context) => {
+          post: async context => {
             expect(context.preResult).toBeDefined();
             expect(context.preResult.startTime).toBeDefined();
             expect(context.record).toBeDefined();
             context.payload.meta = { fetchTime: Date.now() };
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1');
@@ -266,7 +264,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'John' });
@@ -279,19 +277,19 @@ describe('Documentation: single.md examples', () => {
         '/users',
         single(User, {
           pre: [
-            async (_context) => {
+            async _context => {
               executionOrder.push('pre1');
               return { step: 1 };
             },
-            async (_context) => {
+            async _context => {
               executionOrder.push('pre2');
               return { step: 2, finalPre: true };
             },
           ],
-          post: async (context) => {
+          post: async context => {
             expect(context.preResult).toEqual({ step: 2, finalPre: true });
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1');
@@ -314,7 +312,7 @@ describe('Documentation: single.md examples', () => {
           user_name: { type: DataTypes.STRING(100), allowNull: false },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ user_name: 'John', email: 'john@example.com' });
@@ -328,7 +326,7 @@ describe('Documentation: single.md examples', () => {
             userName: 'user_name',
             emailAddress: 'email',
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1');
@@ -355,7 +353,7 @@ describe('Documentation: single.md examples', () => {
           },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const UserProfile = sequelize.define(
         'UserProfile',
@@ -370,7 +368,7 @@ describe('Documentation: single.md examples', () => {
           last_name: { type: DataTypes.STRING(50), allowNull: true },
           avatar_url: { type: DataTypes.STRING(255), allowNull: true },
         },
-        { tableName: 'user_profiles', timestamps: false }
+        { tableName: 'user_profiles', timestamps: false },
       );
 
       User.hasOne(UserProfile, { foreignKey: 'user_id', as: 'Profile' });
@@ -395,7 +393,7 @@ describe('Documentation: single.md examples', () => {
             as: 'Profile',
             attributes: ['first_name', 'last_name', 'avatar_url'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1');
@@ -420,7 +418,7 @@ describe('Documentation: single.md examples', () => {
           },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const UserProfile = sequelize.define(
         'UserProfile',
@@ -434,7 +432,7 @@ describe('Documentation: single.md examples', () => {
           first_name: { type: DataTypes.STRING(50), allowNull: true },
           last_name: { type: DataTypes.STRING(50), allowNull: true },
         },
-        { tableName: 'user_profiles', timestamps: false }
+        { tableName: 'user_profiles', timestamps: false },
       );
 
       User.hasOne(UserProfile, { foreignKey: 'user_id', as: 'Profile' });
@@ -458,7 +456,7 @@ describe('Documentation: single.md examples', () => {
             as: 'Profile',
             attributes: ['first_name', ['last_name', 'surname']],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1');
@@ -484,7 +482,7 @@ describe('Documentation: single.md examples', () => {
           email: { type: DataTypes.STRING(100), allowNull: false },
           password: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({
@@ -502,8 +500,8 @@ describe('Documentation: single.md examples', () => {
           {},
           {
             attributes: ['id', 'name', 'email'], // Only return these fields
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/users/1');
@@ -526,7 +524,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Department = sequelize.define(
         'Department',
@@ -538,7 +536,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'departments', timestamps: false }
+        { tableName: 'departments', timestamps: false },
       );
       User.belongsTo(Department, {
         foreignKey: 'department_id',
@@ -564,8 +562,8 @@ describe('Documentation: single.md examples', () => {
                 attributes: ['id', 'name'],
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/users/1');
@@ -589,7 +587,7 @@ describe('Documentation: single.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           active: { type: DataTypes.BOOLEAN, defaultValue: true },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       const activeUser = await User.create({ name: 'Active', active: true });
@@ -607,8 +605,8 @@ describe('Documentation: single.md examples', () => {
           {},
           {
             where: { active: true },
-          }
-        )
+          },
+        ),
       );
 
       // Active user should be found
@@ -635,7 +633,7 @@ describe('Documentation: single.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: true }
+        { tableName: 'users', timestamps: true },
       );
       await sequelize.sync({ force: true });
       await User.create({ name: 'John Doe', email: 'john@example.com' });
@@ -670,7 +668,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
 
@@ -698,7 +696,7 @@ describe('Documentation: single.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           organization_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       const user = await User.create({ name: 'John', organization_id: 5 });
@@ -708,16 +706,12 @@ describe('Documentation: single.md examples', () => {
       app.use('/users', single(User));
 
       // Match - should return user
-      const res1 = await request(app).get(
-        `/users/${user.id}?organization_id=5`
-      );
+      const res1 = await request(app).get(`/users/${user.id}?organization_id=5`);
       expect(res1.status).toBe(200);
       expect(res1.body.record.name).toBe('John');
 
       // No match - should 404
-      const res2 = await request(app).get(
-        `/users/${user.id}?organization_id=999`
-      );
+      const res2 = await request(app).get(`/users/${user.id}?organization_id=999`);
       expect(res2.status).toBe(404);
     });
   });
@@ -736,7 +730,7 @@ describe('Documentation: single.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           organization_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       const user1 = await User.create({ name: 'Alice', organization_id: 1 });
@@ -782,7 +776,7 @@ describe('Documentation: single.md examples', () => {
           first_name: { type: DataTypes.STRING(100), allowNull: false },
           last_name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
       await User.create({ first_name: 'John', last_name: 'Doe' });
@@ -792,18 +786,18 @@ describe('Documentation: single.md examples', () => {
       app.use(
         '/users',
         single(User, {
-          pre: async (context) => {
+          pre: async context => {
             console.log(`Fetching user: ${context.req.params.id}`);
             return { startTime: Date.now() };
           },
-          post: async (context) => {
+          post: async context => {
             const duration = Date.now() - context.preResult.startTime;
             context.payload.meta = { queryTime: `${duration}ms` };
 
             // Optionally modify the record
             context.payload.record.fullName = `${context.payload.record.first_name} ${context.payload.record.last_name}`;
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/users/1');
@@ -825,7 +819,7 @@ describe('Documentation: single.md examples', () => {
           },
           email: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const UserProfile = sequelize.define(
         'UserProfile',
@@ -840,7 +834,7 @@ describe('Documentation: single.md examples', () => {
           last_name: { type: DataTypes.STRING(50), allowNull: true },
           bio: { type: DataTypes.TEXT, allowNull: true },
         },
-        { tableName: 'user_profiles', timestamps: false }
+        { tableName: 'user_profiles', timestamps: false },
       );
       const Department = sequelize.define(
         'Department',
@@ -852,7 +846,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'departments', timestamps: false }
+        { tableName: 'departments', timestamps: false },
       );
 
       User.hasOne(UserProfile, { foreignKey: 'user_id', as: 'Profile' });
@@ -895,8 +889,8 @@ describe('Documentation: single.md examples', () => {
                 attributes: ['id', 'name'],
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/users/1');
@@ -929,7 +923,7 @@ describe('Documentation: single.md examples', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           category_id: { type: DataTypes.INTEGER, allowNull: true },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Category = sequelize.define(
         'Category',
@@ -946,7 +940,7 @@ describe('Documentation: single.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'categories', timestamps: false }
+        { tableName: 'categories', timestamps: false },
       );
       User.belongsTo(Category, { foreignKey: 'category_id', as: 'category' });
 
@@ -974,8 +968,8 @@ describe('Documentation: single.md examples', () => {
           },
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/users/1');

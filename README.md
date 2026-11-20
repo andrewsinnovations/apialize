@@ -72,15 +72,7 @@ Apialize provides individual operation functions that give you precise control o
 ### Using Individual Operations
 
 ```javascript
-const {
-  list,
-  single,
-  create,
-  update,
-  patch,
-  destroy,
-  search,
-} = require('apialize');
+const { list, single, create, update, patch, destroy, search } = require('apialize');
 
 // Mount only the operations you need
 app.use('/users', list(User)); // GET /users
@@ -140,8 +132,8 @@ app.use(
     {
       attributes: ['id', 'name', 'category', 'status'],
       include: [{ model: User, as: 'owner' }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -181,7 +173,7 @@ app.use(
       external_name: 'name',
       user_email: 'email',
     },
-  })
+  }),
 );
 // Query: GET /users?external_name=John
 ```
@@ -201,8 +193,8 @@ app.use(
         { model: User, as: 'author' },
         { model: Comment, as: 'comments' },
       ],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -217,7 +209,7 @@ app.use(
     relation_id_mapping: {
       author: 'external_id',
     },
-  })
+  }),
 );
 // POST /posts { "author_id": "uuid-123", ... }
 ```

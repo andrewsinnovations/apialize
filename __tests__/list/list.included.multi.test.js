@@ -13,7 +13,7 @@ async function buildAppAndModels() {
       id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'labels', timestamps: false }
+    { tableName: 'labels', timestamps: false },
   );
 
   const Artist = sequelize.define(
@@ -23,7 +23,7 @@ async function buildAppAndModels() {
       name: { type: DataTypes.STRING(100), allowNull: false },
       label_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'artists_multi', timestamps: false }
+    { tableName: 'artists_multi', timestamps: false },
   );
 
   const Album = sequelize.define(
@@ -33,7 +33,7 @@ async function buildAppAndModels() {
       title: { type: DataTypes.STRING(100), allowNull: false },
       artist_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'albums_multi', timestamps: false }
+    { tableName: 'albums_multi', timestamps: false },
   );
 
   Artist.belongsTo(Label, { as: 'label', foreignKey: 'label_id' });
@@ -59,24 +59,23 @@ async function buildAppAndModels() {
             include: [{ model: Label, as: 'label' }],
           },
         ],
-      }
-    )
+      },
+    ),
   );
 
   return { sequelize, Label, Artist, Album, app };
 }
 
 async function seed(Label, Artist, Album) {
-  const [warner, sony] = await Label.bulkCreate(
-    [{ name: 'Warner' }, { name: 'Sony' }],
-    { returning: true }
-  );
+  const [warner, sony] = await Label.bulkCreate([{ name: 'Warner' }, { name: 'Sony' }], {
+    returning: true,
+  });
   const [prince, beethoven] = await Artist.bulkCreate(
     [
       { name: 'Prince', label_id: warner.id },
       { name: 'Ludwig van Beethoven', label_id: sony.id },
     ],
-    { returning: true }
+    { returning: true },
   );
   await Album.bulkCreate([
     { title: '1999', artist_id: prince.id },
@@ -86,7 +85,7 @@ async function seed(Label, Artist, Album) {
 }
 
 function titles(res) {
-  return res.body.data.map((r) => r.title);
+  return res.body.data.map(r => r.title);
 }
 
 describe('list: multi-level include filtering and ordering', () => {
@@ -105,7 +104,7 @@ describe('list: multi-level include filtering and ordering', () => {
     await seed(Label, Artist, Album);
 
     const res = await request(app).get(
-      '/albums?artist.label.name=warner&api:order_by=artist.label.name,artist.name'
+      '/albums?artist.label.name=warner&api:order_by=artist.label.name,artist.name',
     );
     expect(res.status).toBe(200);
     // Only prince albums (label Warner), ordered by label then artist

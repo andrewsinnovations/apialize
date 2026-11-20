@@ -46,7 +46,7 @@ describe('Context Helper: set_multiple_values', () => {
       {
         tableName: 'items',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });

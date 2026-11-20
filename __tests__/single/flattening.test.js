@@ -29,7 +29,7 @@ describe('Response Flattening', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     const PersonNames = sequelize.define(
@@ -45,7 +45,7 @@ describe('Response Flattening', () => {
       {
         timestamps: false,
         tableName: 'person_names',
-      }
+      },
     );
 
     // Associations
@@ -136,8 +136,8 @@ describe('Response Flattening', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);
@@ -164,17 +164,13 @@ describe('Response Flattening', () => {
             flattening: {
               model: PersonNames,
               as: 'Names',
-              attributes: [
-                'first_name',
-                ['last_name', 'surname'],
-                ['age', 'person_age'],
-              ],
+              attributes: ['first_name', ['last_name', 'surname'], ['age', 'person_age']],
             },
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get(`/persons/${person2.id}`);
@@ -207,8 +203,8 @@ describe('Response Flattening', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons/person-123');
@@ -237,8 +233,8 @@ describe('Response Flattening', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get(`/persons/${person3.id}`);
@@ -269,8 +265,8 @@ describe('Response Flattening', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons/99999');
@@ -298,8 +294,8 @@ describe('Response Flattening', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get(`/persons/${person1.id}`);

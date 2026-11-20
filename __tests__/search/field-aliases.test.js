@@ -3,14 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _list,
-  search,
-  _single,
-  _create,
-  _update,
-  _patch,
-} = require('../../src');
+const { _list, search, _single, _create, _update, _patch } = require('../../src');
 
 describe('Field Aliases', () => {
   let sequelize;
@@ -37,7 +30,7 @@ describe('Field Aliases', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -142,7 +135,7 @@ describe('Field Aliases', () => {
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(response.body.data).toHaveLength(2);
-      expect(response.body.data.every((p) => p.age >= 30)).toBe(true);
+      expect(response.body.data.every(p => p.age >= 30)).toBe(true);
     });
 
     it('should order by aliased field name', async () => {
@@ -179,10 +172,7 @@ describe('Field Aliases', () => {
         age: 'person_age',
       };
 
-      app.use(
-        '/persons',
-        search(Person, { aliases, default_order_by: 'age', path: '/' })
-      );
+      app.use('/persons', search(Person, { aliases, default_order_by: 'age', path: '/' }));
 
       const response = await request(app)
         .post('/persons')
@@ -215,7 +205,7 @@ describe('Field Aliases', () => {
           aliases,
           allow_ordering_on: ['name'], // Use external alias name
           path: '/',
-        })
+        }),
       );
 
       const response1 = await request(app)
@@ -251,7 +241,7 @@ describe('Field Aliases', () => {
           aliases,
           block_ordering_on: ['email'], // Use external alias name
           path: '/',
-        })
+        }),
       );
 
       const response = await request(app)

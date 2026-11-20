@@ -29,7 +29,7 @@ describe('Response Flattening - Full Include Options Support', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     const PersonNames = sequelize.define(
@@ -46,7 +46,7 @@ describe('Response Flattening - Full Include Options Support', () => {
       {
         timestamps: false,
         tableName: 'person_names',
-      }
+      },
     );
 
     const Address = sequelize.define(
@@ -60,7 +60,7 @@ describe('Response Flattening - Full Include Options Support', () => {
       {
         timestamps: false,
         tableName: 'addresses',
-      }
+      },
     );
 
     // Associations
@@ -159,7 +159,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             attributes: ['first_name', 'last_name'],
             where: { is_active: true }, // Only active names
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -167,7 +167,7 @@ describe('Response Flattening - Full Include Options Support', () => {
       expect(res.status).toBe(200);
       // Bob's name is not active, so he shouldn't appear
       expect(res.body.data).toHaveLength(2);
-      const names = res.body.data.map((p) => p.first_name);
+      const names = res.body.data.map(p => p.first_name);
       expect(names).toContain('John');
       expect(names).toContain('Jane');
       expect(names).not.toContain('Bob');
@@ -195,7 +195,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             attributes: ['first_name'],
             required: false, // Left join
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -218,7 +218,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             attributes: ['first_name'], // Only select first_name
             // Flattening only exposes first_name
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -246,7 +246,7 @@ describe('Response Flattening - Full Include Options Support', () => {
               is_active: true,
             },
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -273,7 +273,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             },
             or: true,
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -304,7 +304,7 @@ describe('Response Flattening - Full Include Options Support', () => {
               },
             ],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -350,7 +350,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             separate: true, // Use separate query
             limit: 1, // Only load 1 name per person
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -401,7 +401,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             separate: true,
             limit: 2, // Limit to 2 names
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -424,7 +424,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             attributes: ['first_name', 'last_name'],
             duplicating: false, // Prevent duplicating
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -467,7 +467,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             separate: true,
             order: [['first_name', 'ASC']], // Order names alphabetically
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -501,7 +501,7 @@ describe('Response Flattening - Full Include Options Support', () => {
               },
             ],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -509,7 +509,7 @@ describe('Response Flattening - Full Include Options Support', () => {
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBeGreaterThan(0);
       // Should only include persons with active names
-      const activeNames = res.body.data.every((p) => p.first_name);
+      const activeNames = res.body.data.every(p => p.first_name);
       expect(activeNames).toBe(true);
     });
 
@@ -538,8 +538,8 @@ describe('Response Flattening - Full Include Options Support', () => {
                 required: true,
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -565,7 +565,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             attributes: [], // Empty - no fields flattened
             required: true,
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -590,7 +590,7 @@ describe('Response Flattening - Full Include Options Support', () => {
             attributes: ['first_name'],
             association: association,
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');

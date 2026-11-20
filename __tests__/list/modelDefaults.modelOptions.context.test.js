@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, _Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _single,
-  create,
-  list,
-  _update,
-  _patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { _single, create, list, _update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize model_options in context', () => {
   let sequelize;
@@ -83,7 +75,7 @@ describe('Model-based apialize model_options in context', () => {
             },
           },
         },
-      }
+      },
     );
 
     // Add scopes for testing
@@ -110,10 +102,7 @@ describe('Model-based apialize model_options in context', () => {
       testApp.use(bodyParser.json());
       testApp.use('/items', create(TestModel));
       testApp.use('/items', list(TestModel));
-      testApp.use(
-        '/items-active',
-        list(TestModel, { apialize_context: 'activeOnly' })
-      );
+      testApp.use('/items-active', list(TestModel, { apialize_context: 'activeOnly' }));
 
       // Create test records
       await request(testApp).post('/items').send({
@@ -134,9 +123,7 @@ describe('Model-based apialize model_options in context', () => {
       expect(allRes.body.data).toHaveLength(2);
 
       // List with activeOnly context (should only show active items)
-      const activeRes = await request(testApp).get(
-        '/items-active?api:page_size=100'
-      );
+      const activeRes = await request(testApp).get('/items-active?api:page_size=100');
       expect(activeRes.status).toBe(200);
       expect(activeRes.body.data).toHaveLength(1);
       expect(activeRes.body.data[0].name).toBe('Active Item');
@@ -151,11 +138,7 @@ describe('Model-based apialize model_options in context', () => {
       // List endpoint with user-provided model_options that overrides context
       testApp.use(
         '/items-override',
-        list(
-          TestModel,
-          { apialize_context: 'activeOnly' },
-          { scopes: ['featured'] }
-        )
+        list(TestModel, { apialize_context: 'activeOnly' }, { scopes: ['featured'] }),
       );
 
       // Create test records
@@ -182,13 +165,11 @@ describe('Model-based apialize model_options in context', () => {
 
       // User-provided model_options should override context model_options
       // So it should apply 'featured' scope instead of 'activeOnly'
-      const overrideRes = await request(testApp).get(
-        '/items-override?api:page_size=100'
-      );
+      const overrideRes = await request(testApp).get('/items-override?api:page_size=100');
       expect(overrideRes.status).toBe(200);
       // Should only return featured items (2 items: both active and inactive featured)
       expect(overrideRes.body.data).toHaveLength(2);
-      expect(overrideRes.body.data.every((r) => r.is_featured)).toBe(true);
+      expect(overrideRes.body.data.every(r => r.is_featured)).toBe(true);
     });
   });
 
@@ -231,7 +212,7 @@ describe('Model-based apialize model_options in context', () => {
               },
             },
           },
-        }
+        },
       );
 
       MergedModel.addScope('activeOnly', {

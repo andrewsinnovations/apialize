@@ -95,7 +95,7 @@ app.use(
   '/users',
   single(User, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 // GET /users/uuid-123
@@ -114,7 +114,7 @@ app.use(
   '/users',
   single(User, {
     param_name: 'userId',
-  })
+  }),
 );
 
 // Creates route: GET /users/:userId
@@ -138,7 +138,7 @@ app.use(
   '/users',
   single(User, {
     middleware: [scopeToOrganization],
-  })
+  }),
 );
 ```
 
@@ -159,11 +159,11 @@ Middleware has access to the apialize context helpers:
 app.use(
   '/users',
   single(User, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('About to fetch user');
       return { startTime: Date.now() };
     },
-  })
+  }),
 );
 ```
 
@@ -174,16 +174,16 @@ app.use(
   '/users',
   single(User, {
     pre: [
-      async (context) => {
+      async context => {
         console.log('Pre hook 1');
         return { step: 1 };
       },
-      async (context) => {
+      async context => {
         console.log('Pre hook 2');
         return { step: 2, finalPre: true }; // This becomes context.preResult
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -197,7 +197,7 @@ app.use(
 app.use(
   '/users',
   single(User, {
-    post: async (context) => {
+    post: async context => {
       // Access pre hook result
       console.log('Pre result:', context.preResult);
       // Access the raw record
@@ -205,7 +205,7 @@ app.use(
       // Modify payload
       context.payload.meta = { fetchTime: Date.now() };
     },
-  })
+  }),
 );
 ```
 
@@ -236,7 +236,7 @@ app.use(
       userName: 'user_name',
       emailAddress: 'email',
     },
-  })
+  }),
 );
 
 // Database has: user_name, email
@@ -263,8 +263,8 @@ app.use(
     },
     {
       include: [{ model: Category, as: 'category' }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -278,7 +278,7 @@ app.use(
       { model: Category, id_field: 'external_id' },
       { model: Department, id_field: 'uuid' },
     ],
-  })
+  }),
 );
 ```
 
@@ -301,8 +301,8 @@ app.use(
     },
     {
       include: [{ model: Category }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -323,7 +323,7 @@ app.use(
       as: 'Profile',
       attributes: ['first_name', 'last_name', 'avatar_url'],
     },
-  })
+  }),
 );
 
 // Without flattening:
@@ -357,7 +357,7 @@ app.use(
         ['last_name', 'surname'], // Rename last_name to surname
       ],
     },
-  })
+  }),
 );
 ```
 
@@ -383,8 +383,8 @@ app.use(
       where: {
         active: true, // Additional filter applied to all queries
       },
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -475,7 +475,7 @@ app.use(
   '/users',
   single(User, {
     id_mapping: 'external_id',
-  })
+  }),
 );
 
 // GET /users/uuid-abc-123
@@ -498,7 +498,7 @@ app.use(
   '/users',
   single(User, {
     middleware: [authMiddleware],
-  })
+  }),
 );
 ```
 
@@ -517,11 +517,9 @@ app.use(
       },
     },
     {
-      include: [
-        { model: Department, as: 'department', attributes: ['id', 'name'] },
-      ],
-    }
-  )
+      include: [{ model: Department, as: 'department', attributes: ['id', 'name'] }],
+    },
+  ),
 );
 
 // Response includes flattened profile fields + nested department
@@ -533,18 +531,18 @@ app.use(
 app.use(
   '/users',
   single(User, {
-    pre: async (context) => {
+    pre: async context => {
       console.log(`Fetching user: ${context.req.params.id}`);
       return { startTime: Date.now() };
     },
-    post: async (context) => {
+    post: async context => {
       const duration = Date.now() - context.preResult.startTime;
       context.payload.meta = { queryTime: `${duration}ms` };
 
       // Optionally modify the record
       context.payload.record.fullName = `${context.payload.record.first_name} ${context.payload.record.last_name}`;
     },
-  })
+  }),
 );
 ```
 

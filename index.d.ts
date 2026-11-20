@@ -1,13 +1,7 @@
 // Type definitions for apialize
 // Project: https://github.com/andrewsinnovations/apialize
 
-import type {
-  Router,
-  Request,
-  Response,
-  NextFunction,
-  RequestHandler,
-} from 'express';
+import type { NextFunction, Request, RequestHandler, Response, Router } from 'express';
 
 // ---------------------------------------------------------------------------
 // Sequelize model surface
@@ -75,7 +69,7 @@ export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
 }
 
 export type ApializeHook<TModel extends ApializeModel = ApializeModel> = (
-  context: ApializeContext<TModel>
+  context: ApializeContext<TModel>,
 ) => unknown | Promise<unknown>;
 
 /**
@@ -86,7 +80,7 @@ export type ApializeHook<TModel extends ApializeModel = ApializeModel> = (
  * function that pages server-side.
  */
 export type ApializeRecordsFunction = (
-  context: ApializeRecordsContext
+  context: ApializeRecordsContext,
 ) =>
   | unknown[]
   | { rows: unknown[]; count?: number }
@@ -129,10 +123,7 @@ export interface ApializeErrorInfo {
  * Called whenever an operation throws. Defaults to a pino-backed logger that
  * writes the error to stderr.
  */
-export type ApializeErrorHandler = (
-  error: unknown,
-  info: ApializeErrorInfo
-) => void;
+export type ApializeErrorHandler = (error: unknown, info: ApializeErrorInfo) => void;
 
 /**
  * Custom response serializer. Receives the request and the operation context
@@ -142,7 +133,7 @@ export type ApializeErrorHandler = (
  */
 export type ApializeSerializer<TModel extends ApializeModel = ApializeModel> = (
   req: Request,
-  context: ApializeContext<TModel>
+  context: ApializeContext<TModel>,
 ) => unknown | Promise<unknown>;
 
 /**
@@ -150,11 +141,9 @@ export type ApializeSerializer<TModel extends ApializeModel = ApializeModel> = (
  * the `record` for single, replacing each record with the returned object.
  * The envelope is left intact — use `serialize` to reshape the envelope.
  */
-export type ApializeRecordSerializer<
-  TModel extends ApializeModel = ApializeModel,
-> = (
+export type ApializeRecordSerializer<TModel extends ApializeModel = ApializeModel> = (
   record: any,
-  context: ApializeContext<TModel>
+  context: ApializeContext<TModel>,
 ) => unknown | Promise<unknown>;
 
 /**
@@ -163,16 +152,14 @@ export type ApializeRecordSerializer<
  */
 export type ApializeAuthorize<TModel extends ApializeModel = ApializeModel> = (
   req: Request,
-  context: ApializeContext<TModel>
+  context: ApializeContext<TModel>,
 ) => boolean | Promise<boolean>;
 
 // ---------------------------------------------------------------------------
 // Per-operation options
 // ---------------------------------------------------------------------------
 
-export interface ApializeBaseOptions<
-  TModel extends ApializeModel = ApializeModel,
-> {
+export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeModel> {
   /** Express middleware run before the operation handler. */
   middleware?: RequestHandler[];
   /**
@@ -210,8 +197,7 @@ export interface ApializeBaseOptions<
   auto_relation_id_mapping?: boolean;
   /** Map relationships to a custom id field on the target model. */
   relation_id_mapping?:
-    | Array<{ model: ApializeModel; id_field: string; pk_field?: string }>
-    | Record<string, string>;
+    Array<{ model: ApializeModel; id_field: string; pk_field?: string }> | Record<string, string>;
 }
 
 export interface ListOptions<
@@ -348,16 +334,7 @@ export interface RelatedConfig {
 export interface MemberRouteConfig {
   path: string;
   method?:
-    | 'get'
-    | 'post'
-    | 'put'
-    | 'patch'
-    | 'delete'
-    | 'GET'
-    | 'POST'
-    | 'PUT'
-    | 'PATCH'
-    | 'DELETE';
+    'get' | 'post' | 'put' | 'patch' | 'delete' | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   handler: (context: ApializeContext) => unknown | Promise<unknown>;
   middleware?: RequestHandler[];
 }
@@ -427,30 +404,20 @@ export interface ActionEntry<
 // ---------------------------------------------------------------------------
 
 export type OperationType =
-  | 'list'
-  | 'single'
-  | 'search'
-  | 'create'
-  | 'update'
-  | 'patch'
-  | 'destroy'
-  | 'action';
+  'list' | 'single' | 'search' | 'create' | 'update' | 'patch' | 'destroy' | 'action';
 
-export interface ApializeDescriptor<
-  TModel extends ApializeModel = ApializeModel,
-> {
+export interface ApializeDescriptor<TModel extends ApializeModel = ApializeModel> {
   model: TModel;
   operationType: OperationType;
   config: Record<string, unknown>;
 }
 
-export type ApializeRouter<TModel extends ApializeModel = ApializeModel> =
-  Router & {
-    apialize: {
-      _descriptor?: ApializeDescriptor<TModel>;
-      [key: string]: unknown;
-    };
+export type ApializeRouter<TModel extends ApializeModel = ApializeModel> = Router & {
+  apialize: {
+    _descriptor?: ApializeDescriptor<TModel>;
+    [key: string]: unknown;
   };
+};
 
 // ---------------------------------------------------------------------------
 // req.apialize context helpers
@@ -492,49 +459,49 @@ declare global {
 export function list<TModel extends ApializeModel = ApializeModel>(
   model: TModel | ApializeRecordsFunction,
   options?: ListOptions<TModel>,
-  modelOptions?: ModelOptions
+  modelOptions?: ModelOptions,
 ): ApializeRouter<TModel>;
 
 export function single<TModel extends ApializeModel = ApializeModel>(
   model: TModel,
   options?: SingleOptions<TModel>,
-  modelOptions?: ModelOptions
+  modelOptions?: ModelOptions,
 ): ApializeRouter<TModel>;
 
 export function create<TModel extends ApializeModel = ApializeModel>(
   model: TModel,
   options?: CreateOptions<TModel>,
-  modelOptions?: ModelOptions
+  modelOptions?: ModelOptions,
 ): ApializeRouter<TModel>;
 
 export function update<TModel extends ApializeModel = ApializeModel>(
   model: TModel,
   options?: UpdateOptions<TModel>,
-  modelOptions?: ModelOptions
+  modelOptions?: ModelOptions,
 ): ApializeRouter<TModel>;
 
 export function patch<TModel extends ApializeModel = ApializeModel>(
   model: TModel,
   options?: PatchOptions<TModel>,
-  modelOptions?: ModelOptions
+  modelOptions?: ModelOptions,
 ): ApializeRouter<TModel>;
 
 export function destroy<TModel extends ApializeModel = ApializeModel>(
   model: TModel,
   options?: DestroyOptions<TModel>,
-  modelOptions?: ModelOptions
+  modelOptions?: ModelOptions,
 ): ApializeRouter<TModel>;
 
 export function search<TModel extends ApializeModel = ApializeModel>(
   model: TModel | ApializeRecordsFunction,
   options?: SearchOptions<TModel>,
-  modelOptions?: ModelOptions
+  modelOptions?: ModelOptions,
 ): ApializeRouter<TModel>;
 
 export function action<TModel extends ApializeModel = ApializeModel>(
   model: TModel,
   options: ActionOptions<TModel>,
-  modelOptions?: ModelOptions
+  modelOptions?: ModelOptions,
 ): ApializeRouter<TModel>;
 
 export interface CrudOptions<
@@ -554,14 +521,10 @@ export interface CrudOptions<
 export function crud<TModel extends ApializeModel = ApializeModel>(
   model: TModel,
   options?: CrudOptions<TModel>,
-  modelOptions?: ModelOptions
+  modelOptions?: ModelOptions,
 ): Router;
 
-export function apializeContext(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): void;
+export function apializeContext(req: Request, res: Response, next: NextFunction): void;
 
 // ---------------------------------------------------------------------------
 // create_apialize — application-wide default options
@@ -613,47 +576,47 @@ export interface ApializeInstance {
   crud<TModel extends ApializeModel = ApializeModel>(
     model: TModel,
     options?: CrudOptions<TModel>,
-    modelOptions?: ModelOptions
+    modelOptions?: ModelOptions,
   ): Router;
   list<TModel extends ApializeModel = ApializeModel>(
     model: TModel | ApializeRecordsFunction,
     options?: ListOptions<TModel>,
-    modelOptions?: ModelOptions
+    modelOptions?: ModelOptions,
   ): ApializeRouter<TModel>;
   single<TModel extends ApializeModel = ApializeModel>(
     model: TModel,
     options?: SingleOptions<TModel>,
-    modelOptions?: ModelOptions
+    modelOptions?: ModelOptions,
   ): ApializeRouter<TModel>;
   create<TModel extends ApializeModel = ApializeModel>(
     model: TModel,
     options?: CreateOptions<TModel>,
-    modelOptions?: ModelOptions
+    modelOptions?: ModelOptions,
   ): ApializeRouter<TModel>;
   update<TModel extends ApializeModel = ApializeModel>(
     model: TModel,
     options?: UpdateOptions<TModel>,
-    modelOptions?: ModelOptions
+    modelOptions?: ModelOptions,
   ): ApializeRouter<TModel>;
   patch<TModel extends ApializeModel = ApializeModel>(
     model: TModel,
     options?: PatchOptions<TModel>,
-    modelOptions?: ModelOptions
+    modelOptions?: ModelOptions,
   ): ApializeRouter<TModel>;
   destroy<TModel extends ApializeModel = ApializeModel>(
     model: TModel,
     options?: DestroyOptions<TModel>,
-    modelOptions?: ModelOptions
+    modelOptions?: ModelOptions,
   ): ApializeRouter<TModel>;
   search<TModel extends ApializeModel = ApializeModel>(
     model: TModel | ApializeRecordsFunction,
     options?: SearchOptions<TModel>,
-    modelOptions?: ModelOptions
+    modelOptions?: ModelOptions,
   ): ApializeRouter<TModel>;
   action<TModel extends ApializeModel = ApializeModel>(
     model: TModel,
     options: ActionOptions<TModel>,
-    modelOptions?: ModelOptions
+    modelOptions?: ModelOptions,
   ): ApializeRouter<TModel>;
   openapi: OpenAPIFunction;
   mount: OpenAPIFunction['mount'];
@@ -672,9 +635,7 @@ export interface ApializeInstance {
  *   });
  *   app.use('/users', apialize.crud(User));
  */
-export function create_apialize(
-  config?: CreateApializeConfig
-): ApializeInstance;
+export function create_apialize(config?: CreateApializeConfig): ApializeInstance;
 
 /**
  * Historical camelCase alias for {@link create_apialize}. Both names refer to

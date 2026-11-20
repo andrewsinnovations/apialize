@@ -113,10 +113,7 @@ function apializeContext(req, res, next) {
 
   const options = {};
   for (const key in existingOptions) {
-    if (
-      Object.prototype.hasOwnProperty.call(existingOptions, key) &&
-      key !== 'where'
-    ) {
+    if (Object.prototype.hasOwnProperty.call(existingOptions, key) && key !== 'where') {
       options[key] = existingOptions[key];
     }
   }
@@ -127,7 +124,6 @@ function apializeContext(req, res, next) {
   const body = safeGetObject(req && req.body);
 
   if (Array.isArray(body)) {
-
     req.apialize = req.apialize || {};
     req.apialize.values = body;
     req.apialize.options = options;
@@ -247,12 +243,7 @@ function buildHandlers(middleware, handler) {
 }
 
 function getOwnershipWhere(req) {
-  if (
-    req &&
-    req.apialize &&
-    req.apialize.options &&
-    req.apialize.options.where
-  ) {
+  if (req && req.apialize && req.apialize.options && req.apialize.options.where) {
     const where = req.apialize.options.where;
     if (where && typeof where === 'object') {
       return where;
@@ -283,11 +274,7 @@ function tryGetValueFromInstance(instance, key) {
   if (instance && typeof instance[key] !== 'undefined') {
     return instance[key];
   }
-  if (
-    instance &&
-    instance.dataValues &&
-    typeof instance.dataValues[key] !== 'undefined'
-  ) {
+  if (instance && instance.dataValues && typeof instance.dataValues[key] !== 'undefined') {
     return instance.dataValues[key];
   }
   return undefined;
@@ -300,47 +287,29 @@ function getIdFromInstance(instance, idMapping) {
 
 function mergeReqOptionsIntoModelOptions(req, baseModelOptions) {
   const merged = Object.assign({}, baseModelOptions || {});
-  if (
-    req &&
-    req.apialize &&
-    req.apialize.options &&
-    typeof req.apialize.options === 'object'
-  ) {
+  if (req && req.apialize && req.apialize.options && typeof req.apialize.options === 'object') {
     const requestOptions = req.apialize.options;
-
 
     const baseWhere = merged.where;
     const requestWhere = requestOptions.where;
 
-
     for (const key in requestOptions) {
-      if (
-        Object.prototype.hasOwnProperty.call(requestOptions, key) &&
-        key !== 'where'
-      ) {
+      if (Object.prototype.hasOwnProperty.call(requestOptions, key) && key !== 'where') {
         merged[key] = requestOptions[key];
       }
     }
 
-
-    if (
-      baseWhere &&
-      typeof baseWhere === 'object' &&
-      Object.keys(baseWhere).length > 0
-    ) {
+    if (baseWhere && typeof baseWhere === 'object' && Object.keys(baseWhere).length > 0) {
       if (
         requestWhere &&
         typeof requestWhere === 'object' &&
         Object.keys(requestWhere).length > 0
       ) {
-
         merged.where = Object.assign({}, baseWhere, requestWhere);
       } else {
-
         merged.where = baseWhere;
       }
     } else if (requestWhere) {
-
       merged.where = requestWhere;
     }
   }
@@ -401,12 +370,9 @@ function handleValidationError(error, resOrContext) {
   const isValidationError = error && error.name === 'ValidationError';
   if (!isValidationError) return false;
 
-  const res =
-    resOrContext && resOrContext.res ? resOrContext.res : resOrContext;
+  const res = resOrContext && resOrContext.res ? resOrContext.res : resOrContext;
   if (res && typeof res.status === 'function') {
-    res
-      .status(400)
-      .json({ success: false, error: error.message, details: error.details });
+    res.status(400).json({ success: false, error: error.message, details: error.details });
     return true;
   }
 
@@ -432,7 +398,6 @@ function validateAllowedFields(data, allowedFields, blockedFields) {
 
   const fields = Object.keys(data);
 
-
   if (Array.isArray(allowedFields)) {
     for (const field of fields) {
       if (!allowedFields.includes(field)) {
@@ -443,7 +408,6 @@ function validateAllowedFields(data, allowedFields, blockedFields) {
       }
     }
   }
-
 
   if (Array.isArray(blockedFields)) {
     for (const field of fields) {
@@ -470,8 +434,7 @@ module.exports.buildHandlers = buildHandlers;
 module.exports.getOwnershipWhere = getOwnershipWhere;
 module.exports.getProvidedValues = getProvidedValues;
 module.exports.getIdFromInstance = getIdFromInstance;
-module.exports.mergeReqOptionsIntoModelOptions =
-  mergeReqOptionsIntoModelOptions;
+module.exports.mergeReqOptionsIntoModelOptions = mergeReqOptionsIntoModelOptions;
 module.exports.extractOption = extractOption;
 module.exports.extractBooleanOption = extractBooleanOption;
 module.exports.extractMiddleware = extractMiddleware;
@@ -513,8 +476,7 @@ function ensureLeadingSlash(path) {
  * @returns {string|null} The first param name, or null
  */
 function firstParamName(path) {
-  const match =
-    typeof path === 'string' ? path.match(/:([A-Za-z0-9_]+)/) : null;
+  const match = typeof path === 'string' ? path.match(/:([A-Za-z0-9_]+)/) : null;
   return match ? match[1] : null;
 }
 

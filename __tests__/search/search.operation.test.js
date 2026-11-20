@@ -23,7 +23,7 @@ async function buildAppAndModel() {
         defaultValue: DataTypes.NOW,
       },
     },
-    { tableName: 'search_items', timestamps: false }
+    { tableName: 'search_items', timestamps: false },
   );
 
   await sequelize.sync({ force: true });
@@ -40,7 +40,7 @@ async function seed(Item, rows) {
 }
 
 function names(res) {
-  return res.body.data.map((r) => r.name);
+  return res.body.data.map(r => r.name);
 }
 
 describe('search operation: predicate coverage', () => {
@@ -176,20 +176,13 @@ describe('search operation: predicate coverage', () => {
 
     const body = {
       filtering: {
-        and: [
-          { category: 'electronics' },
-          { or: [{ price: { lt: 300 } }, { score: { gte: 9 } }] },
-        ],
+        and: [{ category: 'electronics' }, { or: [{ price: { lt: 300 } }, { score: { gte: 9 } }] }],
       },
       ordering: { order_by: 'price', direction: 'asc' },
     };
     const res = await request(app).post('/items/search').send(body);
     expect(res.status).toBe(200);
-    expect(names(res)).toEqual([
-      'Budget Display',
-      'Mid Display',
-      'Pro Display',
-    ]);
+    expect(names(res)).toEqual(['Budget Display', 'Mid Display', 'Pro Display']);
   });
 
   test('contains, icontains, starts_with, ends_with', async () => {
@@ -332,11 +325,7 @@ describe('search operation: predicate coverage', () => {
         filtering: { name: { not_ends_with: 'er' } },
         ordering: { order_by: 'id', direction: 'asc' },
       });
-    expect(names(r4)).toEqual([
-      'Auto Wrench',
-      'Automatic Transmission',
-      'Manual Bike',
-    ]);
+    expect(names(r4)).toEqual(['Auto Wrench', 'Automatic Transmission', 'Manual Bike']);
   });
 
   test('multi-field substring OR returns matches from any field', async () => {

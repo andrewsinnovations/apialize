@@ -33,7 +33,7 @@ describe('single() with related search operation', () => {
           unique: true,
         },
       },
-      { tableName: 'users', timestamps: false }
+      { tableName: 'users', timestamps: false },
     );
 
     // Post model
@@ -63,7 +63,7 @@ describe('single() with related search operation', () => {
           allowNull: false,
         },
       },
-      { tableName: 'posts', timestamps: false }
+      { tableName: 'posts', timestamps: false },
     );
 
     // Define associations
@@ -92,7 +92,7 @@ describe('single() with related search operation', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['search'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -149,12 +149,8 @@ describe('single() with related search operation', () => {
       expect(searchRes.status).toBe(200);
       expect(searchRes.body.success).toBe(true);
       expect(searchRes.body.data).toHaveLength(2);
-      expect(searchRes.body.data.every((p) => p.user_id === userId1)).toBe(
-        true
-      );
-      expect(searchRes.body.data.every((p) => p.status === 'published')).toBe(
-        true
-      );
+      expect(searchRes.body.data.every(p => p.user_id === userId1)).toBe(true);
+      expect(searchRes.body.data.every(p => p.status === 'published')).toBe(true);
     });
 
     test('should filter search results by parent', async () => {
@@ -164,7 +160,7 @@ describe('single() with related search operation', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['search'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -193,22 +189,18 @@ describe('single() with related search operation', () => {
       });
 
       // Search user1's posts
-      const user1SearchRes = await request(app)
-        .post(`/users/${userId1}/posts/search`)
-        .send({
-          filtering: {},
-        });
+      const user1SearchRes = await request(app).post(`/users/${userId1}/posts/search`).send({
+        filtering: {},
+      });
 
       expect(user1SearchRes.status).toBe(200);
       expect(user1SearchRes.body.data).toHaveLength(1);
       expect(user1SearchRes.body.data[0].user_id).toBe(userId1);
 
       // Search user2's posts
-      const user2SearchRes = await request(app)
-        .post(`/users/${userId2}/posts/search`)
-        .send({
-          filtering: {},
-        });
+      const user2SearchRes = await request(app).post(`/users/${userId2}/posts/search`).send({
+        filtering: {},
+      });
 
       expect(user2SearchRes.status).toBe(200);
       expect(user2SearchRes.body.data).toHaveLength(1);
@@ -222,7 +214,7 @@ describe('single() with related search operation', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['list', 'search', 'get'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -262,9 +254,7 @@ describe('single() with related search operation', () => {
       expect(searchRes.body.data[0].title).toBe('Post 1');
 
       // Test get endpoint
-      const getRes = await request(app).get(
-        `/users/${userId}/posts/${post1Id}`
-      );
+      const getRes = await request(app).get(`/users/${userId}/posts/${post1Id}`);
       expect(getRes.status).toBe(200);
       expect(getRes.body.record.id).toBe(post1Id);
     });
@@ -286,7 +276,7 @@ describe('single() with related search operation', () => {
               },
             },
           ],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -303,11 +293,9 @@ describe('single() with related search operation', () => {
       });
 
       // Test custom search path
-      const searchRes = await request(app)
-        .post(`/users/${userId}/posts/custom-search`)
-        .send({
-          filtering: {},
-        });
+      const searchRes = await request(app).post(`/users/${userId}/posts/custom-search`).send({
+        filtering: {},
+      });
 
       expect(searchRes.status).toBe(200);
       expect(searchRes.body.success).toBe(true);
@@ -321,7 +309,7 @@ describe('single() with related search operation', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['search'] }],
-        })
+        }),
       );
 
       // Create user without posts
@@ -331,11 +319,9 @@ describe('single() with related search operation', () => {
       const userId = userRes.body.id;
 
       // Search for posts
-      const searchRes = await request(app)
-        .post(`/users/${userId}/posts/search`)
-        .send({
-          filtering: {},
-        });
+      const searchRes = await request(app).post(`/users/${userId}/posts/search`).send({
+        filtering: {},
+      });
 
       expect(searchRes.status).toBe(200);
       expect(searchRes.body.success).toBe(true);
@@ -349,7 +335,7 @@ describe('single() with related search operation', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['search'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -401,7 +387,7 @@ describe('single() with related search operation', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['search'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -456,7 +442,7 @@ describe('single() with related search operation', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['search'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -506,11 +492,9 @@ describe('single() with related search operation', () => {
       expect(searchRes.body.success).toBe(true);
       expect(searchRes.body.data).toHaveLength(2);
       // All results should belong to user1, not user2
-      expect(searchRes.body.data.every((p) => p.user_id === userId1)).toBe(
-        true
-      );
+      expect(searchRes.body.data.every(p => p.user_id === userId1)).toBe(true);
       // Should have one published and one draft
-      const statuses = searchRes.body.data.map((p) => p.status).sort();
+      const statuses = searchRes.body.data.map(p => p.status).sort();
       expect(statuses).toEqual(['draft', 'published']);
     });
   });

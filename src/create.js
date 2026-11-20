@@ -1,7 +1,4 @@
-const {
-  createOperationHandler,
-  OPERATION_TYPES,
-} = require('./operationHandler');
+const { createOperationHandler, OPERATION_TYPES } = require('./operationHandler');
 
 /**
  * Creates a REST API endpoint for creating new model instances.
@@ -19,7 +16,7 @@ function create(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     OPERATION_TYPES.CREATE,
     options,
     modelOptions,
-    instanceConfig
+    instanceConfig,
   );
 
   router.post('/', handlers);

@@ -14,7 +14,7 @@ async function buildAppAndModel() {
       name: { type: DataTypes.STRING(100), allowNull: false },
       score: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'items_ieq', timestamps: false }
+    { tableName: 'items_ieq', timestamps: false },
   );
 
   await sequelize.sync({ force: true });
@@ -36,7 +36,7 @@ async function seed(Item) {
 }
 
 function names(res) {
-  return res.body.data.map((r) => r.name);
+  return res.body.data.map(r => r.name);
 }
 
 describe('case-insensitive equality for list and search operations', () => {
@@ -68,9 +68,7 @@ describe('case-insensitive equality for list and search operations', () => {
       const { Item, app } = ctx;
       await seed(Item);
 
-      const res = await request(app).get(
-        '/items?name:ieq=ALPHA&api:order_by=id'
-      );
+      const res = await request(app).get('/items?name:ieq=ALPHA&api:order_by=id');
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['Alpha', 'alpha']);
     });
@@ -95,9 +93,7 @@ describe('case-insensitive equality for list and search operations', () => {
       await seed(Item);
 
       // Test with list operation
-      const listRes = await request(app).get(
-        '/items?name=ALPHA&api:order_by=id'
-      );
+      const listRes = await request(app).get('/items?name=ALPHA&api:order_by=id');
       expect(listRes.status).toBe(200);
       const listNames = names(listRes);
 
@@ -120,9 +116,7 @@ describe('case-insensitive equality for list and search operations', () => {
       await seed(Item);
 
       // Test with list operation using ieq
-      const listRes = await request(app).get(
-        '/items?name:ieq=alpha&api:order_by=id'
-      );
+      const listRes = await request(app).get('/items?name:ieq=alpha&api:order_by=id');
       expect(listRes.status).toBe(200);
       const listNames = names(listRes);
 

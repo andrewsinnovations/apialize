@@ -21,18 +21,20 @@ function createSqlite3Shim(sqlJsOptions = {}) {
       // Sequelize instances define conflicting schemas on the same tables.
       const isFileDb = filename && filename !== ':memory:' && fs.existsSync(filename);
 
-      init().then((sqlModule) => {
-        if (isFileDb) {
-          const buffer = fs.readFileSync(filename);
-          this._db = new sqlModule.Database(buffer);
-        } else {
-          // New isolated database per connection
-          this._db = new sqlModule.Database();
-        }
-        if (callback) callback(null);
-      }).catch((err) => {
-        if (callback) callback(err);
-      });
+      init()
+        .then(sqlModule => {
+          if (isFileDb) {
+            const buffer = fs.readFileSync(filename);
+            this._db = new sqlModule.Database(buffer);
+          } else {
+            // New isolated database per connection
+            this._db = new sqlModule.Database();
+          }
+          if (callback) callback(null);
+        })
+        .catch(err => {
+          if (callback) callback(err);
+        });
     }
 
     _getDb() {

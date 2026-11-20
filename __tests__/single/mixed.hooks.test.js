@@ -16,7 +16,7 @@ async function build() {
       name: { type: DataTypes.STRING(100), allowNull: false },
       description: { type: DataTypes.STRING(255), allowNull: true },
     },
-    { tableName: 'mixed_hooks_categories', timestamps: false }
+    { tableName: 'mixed_hooks_categories', timestamps: false },
   );
 
   const Item = sequelize.define(
@@ -38,7 +38,7 @@ async function build() {
       },
       price: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
     },
-    { tableName: 'mixed_hooks_items', timestamps: false }
+    { tableName: 'mixed_hooks_items', timestamps: false },
   );
 
   // Set up relationships
@@ -55,35 +55,35 @@ async function build() {
     '/items',
     create(Item, {
       pre: [
-        async (_ctx) => {
+        async _ctx => {
           return { createStep: 1 };
         },
-        async (_ctx) => {
+        async _ctx => {
           return { createStep: 2 };
         },
       ],
-      post: async (ctx) => {
+      post: async ctx => {
         ctx.payload.createHook = 'single-post';
       },
-    })
+    }),
   );
 
   // Update operation with mixed hooks (single pre, array post)
   app.use(
     '/items',
     update(Item, {
-      pre: async (_ctx) => {
+      pre: async _ctx => {
         return { updateStep: 1 };
       },
       post: [
-        async (ctx) => {
+        async ctx => {
           ctx.payload.updateHook1 = 'mixed-post1';
         },
-        async (ctx) => {
+        async ctx => {
           ctx.payload.updateHook2 = 'mixed-post2';
         },
       ],
-    })
+    }),
   );
 
   return { sequelize, Item, Category, app };
@@ -122,27 +122,22 @@ describe('mixed hooks: single functions and arrays together', () => {
       '/items',
       single(Item, {
         pre: [
-          async (ctx) => {
+          async ctx => {
             // First pre hook: add basic include
-            ctx.req.apialize.options.include = [
-              { model: Category, as: 'category' },
-            ];
+            ctx.req.apialize.options.include = [{ model: Category, as: 'category' }];
             return { step: 1 };
           },
-          async (ctx) => {
+          async ctx => {
             // Second pre hook: modify attributes for the include
-            ctx.req.apialize.options.include[0].attributes = [
-              'name',
-              'description',
-            ];
+            ctx.req.apialize.options.include[0].attributes = ['name', 'description'];
             return { step: 2, includeModified: true };
           },
         ],
-        post: async (ctx) => {
+        post: async ctx => {
           ctx.payload.includeClauseModified = true;
           ctx.payload.preResult = ctx.preResult;
         },
-      })
+      }),
     );
 
     const response = await request(app).get(`/items/${item.id}`);
@@ -178,22 +173,22 @@ describe('mixed hooks: single functions and arrays together', () => {
       '/items',
       single(Item, {
         pre: [
-          async (ctx) => {
+          async ctx => {
             // First pre hook: limit to basic fields
             ctx.req.apialize.options.attributes = ['id', 'name', 'external_id'];
             return { step: 1 };
           },
-          async (ctx) => {
+          async ctx => {
             // Second pre hook: add one more field
             ctx.req.apialize.options.attributes.push('status');
             return { step: 2, attributesModified: true };
           },
         ],
-        post: async (ctx) => {
+        post: async ctx => {
           ctx.payload.attributesClauseModified = true;
           ctx.payload.preResult = ctx.preResult;
         },
-      })
+      }),
     );
 
     const response = await request(app).get(`/items/${item.id}`);
@@ -232,7 +227,7 @@ describe('mixed hooks: single functions and arrays together', () => {
     app.use(
       '/items',
       single(Item, {
-        post: async (ctx) => {
+        post: async ctx => {
           // mutate nested record and add a top-level field
           if (ctx && ctx.payload && ctx.payload.record) {
             ctx.payload.record.name = 'Name From Post Hook';
@@ -240,7 +235,7 @@ describe('mixed hooks: single functions and arrays together', () => {
           }
           ctx.payload.mutated = true;
         },
-      })
+      }),
     );
 
     const res = await request(app).get(`/items/${item.id}`);

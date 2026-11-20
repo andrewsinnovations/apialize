@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _single,
-  create,
-  _list,
-  _update,
-  _patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { _single, create, _list, _update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
   let sequelize;
@@ -68,7 +60,7 @@ describe('Model-based apialize configuration', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -110,7 +102,7 @@ describe('Model-based apialize configuration', () => {
               ],
             },
           },
-        }
+        },
       );
 
       await ModelWithMiddleware.sync({ force: true });
@@ -119,9 +111,7 @@ describe('Model-based apialize configuration', () => {
       testApp.use(bodyParser.json());
       testApp.use('/items', create(ModelWithMiddleware));
 
-      const createRes = await request(testApp)
-        .post('/items')
-        .send({ name: 'Test' });
+      const createRes = await request(testApp).post('/items').send({ name: 'Test' });
 
       expect(createRes.status).toBe(201);
       expect(middlewareRan).toContain('model-default');
@@ -156,7 +146,7 @@ describe('Model-based apialize configuration', () => {
               ],
             },
           },
-        }
+        },
       );
 
       await ModelWithMiddleware.sync({ force: true });
@@ -172,12 +162,10 @@ describe('Model-based apialize configuration', () => {
               next();
             },
           ],
-        })
+        }),
       );
 
-      const createRes = await request(testApp)
-        .post('/items')
-        .send({ name: 'Test' });
+      const createRes = await request(testApp).post('/items').send({ name: 'Test' });
 
       expect(createRes.status).toBe(201);
       // User middleware should override model middleware (last one wins)
@@ -207,15 +195,15 @@ describe('Model-based apialize configuration', () => {
           timestamps: false,
           apialize: {
             default: {
-              pre: (_context) => {
+              pre: _context => {
                 hooksRan.push('model-pre');
               },
-              post: (_context) => {
+              post: _context => {
                 hooksRan.push('model-post');
               },
             },
           },
-        }
+        },
       );
 
       await ModelWithHooks.sync({ force: true });
@@ -224,9 +212,7 @@ describe('Model-based apialize configuration', () => {
       testApp.use(bodyParser.json());
       testApp.use('/items', create(ModelWithHooks));
 
-      const createRes = await request(testApp)
-        .post('/items')
-        .send({ name: 'Test' });
+      const createRes = await request(testApp).post('/items').send({ name: 'Test' });
 
       expect(createRes.status).toBe(201);
       expect(hooksRan).toEqual(['model-pre', 'model-post']);
@@ -273,7 +259,7 @@ describe('Model-based apialize configuration', () => {
               },
             },
           },
-        }
+        },
       );
 
       await CreateContextModel.sync({ force: true });
@@ -285,24 +271,17 @@ describe('Model-based apialize configuration', () => {
       testApp.use('/items', create(CreateContextModel));
 
       // Create endpoint using admin context
-      testApp.use(
-        '/admin-items',
-        create(CreateContextModel, { apialize_context: 'admin' })
-      );
+      testApp.use('/admin-items', create(CreateContextModel, { apialize_context: 'admin' }));
 
       // Create using default context
       hooksRan.length = 0;
-      const defaultRes = await request(testApp)
-        .post('/items')
-        .send({ name: 'Default Item' });
+      const defaultRes = await request(testApp).post('/items').send({ name: 'Default Item' });
       expect(defaultRes.status).toBe(201);
       expect(hooksRan).toEqual(['default-pre', 'default-post']);
 
       // Create using admin context
       hooksRan.length = 0;
-      const adminRes = await request(testApp)
-        .post('/admin-items')
-        .send({ name: 'Admin Item' });
+      const adminRes = await request(testApp).post('/admin-items').send({ name: 'Admin Item' });
       expect(adminRes.status).toBe(201);
       expect(hooksRan).toEqual(['admin-pre', 'admin-post']);
     });

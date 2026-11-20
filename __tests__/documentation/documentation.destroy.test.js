@@ -41,7 +41,7 @@ async function buildAppAndModel({
           defaultValue: false,
         },
       },
-      { tableName: 'doc_destroy_items', timestamps: false }
+      { tableName: 'doc_destroy_items', timestamps: false },
     );
 
   await sequelize.sync({ force: true });
@@ -245,9 +245,7 @@ describe('Documentation Examples: destroy.md', () => {
       expect(matchRes.status).toBe(200);
 
       // Cannot delete item with different parent_id
-      const nonMatchRes = await request(app).delete(
-        `/items/${nonMatchingItem}`
-      );
+      const nonMatchRes = await request(app).delete(`/items/${nonMatchingItem}`);
       expect(nonMatchRes.status).toBe(404);
     });
   });
@@ -261,7 +259,7 @@ describe('Documentation Examples: destroy.md', () => {
 
       const ctx = await buildAppAndModel({
         destroyOptions: {
-          pre: async (context) => {
+          pre: async context => {
             preHookCalled = true;
             contextId = context.id;
             transactionAvailable = !!context.transaction;
@@ -285,7 +283,7 @@ describe('Documentation Examples: destroy.md', () => {
     test('post hook runs after record deletion and can modify payload', async () => {
       const ctx = await buildAppAndModel({
         destroyOptions: {
-          post: async (context) => {
+          post: async context => {
             context.payload.deletedAt = '2025-01-01T00:00:00.000Z';
             context.payload.recordId = context.id;
           },
@@ -307,10 +305,10 @@ describe('Documentation Examples: destroy.md', () => {
     test('post hook can access preResult from pre hook', async () => {
       const ctx = await buildAppAndModel({
         destroyOptions: {
-          pre: async (context) => {
+          pre: async context => {
             return { deletedId: context.id, timestamp: Date.now() };
           },
-          post: async (context) => {
+          post: async context => {
             context.payload.preData = context.preResult;
           },
         },
@@ -334,21 +332,21 @@ describe('Documentation Examples: destroy.md', () => {
       const ctx = await buildAppAndModel({
         destroyOptions: {
           pre: [
-            async (_ctx) => {
+            async _ctx => {
               executionOrder.push('pre1');
               return { step: 1 };
             },
-            async (_ctx) => {
+            async _ctx => {
               executionOrder.push('pre2');
               return { step: 2 };
             },
           ],
           post: [
-            async (ctx) => {
+            async ctx => {
               executionOrder.push('post1');
               ctx.payload.auditLogged = true;
             },
-            async (ctx) => {
+            async ctx => {
               executionOrder.push('post2');
               ctx.payload.notificationSent = true;
             },
@@ -374,7 +372,7 @@ describe('Documentation Examples: destroy.md', () => {
 
       const ctx = await buildAppAndModel({
         destroyOptions: {
-          pre: async (context) => {
+          pre: async context => {
             capturedId = context.id;
             capturedWhere = context.where;
           },
@@ -472,7 +470,7 @@ describe('Documentation Examples: destroy.md', () => {
     test('post hook can add properties to response', async () => {
       const ctx = await buildAppAndModel({
         destroyOptions: {
-          post: async (context) => {
+          post: async context => {
             context.payload.deletedAt = '2025-01-01T00:00:00.000Z';
           },
         },
@@ -633,11 +631,11 @@ describe('Documentation Examples: destroy.md', () => {
 
       const ctx = await buildAppAndModel({
         destroyOptions: {
-          pre: async (context) => {
+          pre: async context => {
             loggedMessage = `Deleting record: ${context.id}`;
             return { deletedId: context.id };
           },
-          post: async (context) => {
+          post: async context => {
             context.payload.deletedAt = new Date().toISOString();
           },
         },
@@ -659,18 +657,18 @@ describe('Documentation Examples: destroy.md', () => {
       const ctx = await buildAppAndModel({
         destroyOptions: {
           pre: [
-            async (_ctx) => {
+            async _ctx => {
               return { step: 1 };
             },
-            async (_ctx) => {
+            async _ctx => {
               return { step: 2 };
             },
           ],
           post: [
-            async (ctx) => {
+            async ctx => {
               ctx.payload.auditLogged = true;
             },
-            async (ctx) => {
+            async ctx => {
               ctx.payload.notificationSent = true;
             },
           ],
@@ -752,7 +750,7 @@ describe('Documentation Examples: destroy.md', () => {
               tableName: 'doc_destroy_items',
               timestamps: true,
               paranoid: true, // Enables soft delete
-            }
+            },
           ),
       });
       sequelize = ctx.sequelize;

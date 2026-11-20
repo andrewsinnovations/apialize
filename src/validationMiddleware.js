@@ -63,9 +63,7 @@ function validateDataTypes(model, data) {
         attribute.type.constructor.name === 'INTEGER'
       ) {
         if (typeof value !== 'number' || !Number.isInteger(value)) {
-          const error = new Error(
-            `Validation error: Field '${fieldName}' must be an integer`
-          );
+          const error = new Error(`Validation error: Field '${fieldName}' must be an integer`);
           error.name = 'ValidationError';
           error.statusCode = 400;
           throw error;
@@ -79,9 +77,7 @@ function validateDataTypes(model, data) {
           attribute.type.constructor.name === 'FLOAT')
       ) {
         if (typeof value !== 'number') {
-          const error = new Error(
-            `Validation error: Field '${fieldName}' must be a number`
-          );
+          const error = new Error(`Validation error: Field '${fieldName}' must be a number`);
           error.name = 'ValidationError';
           error.statusCode = 400;
           throw error;
@@ -117,11 +113,7 @@ async function validateData(model, data, options = {}) {
           await instance.validate();
         }
       }
-    } else if (
-      data &&
-      typeof data === 'object' &&
-      Object.keys(data).length > 0
-    ) {
+    } else if (data && typeof data === 'object' && Object.keys(data).length > 0) {
       if (isPartial) {
         const fieldsToValidate = Object.keys(data);
         const instance = model.build(data);
@@ -138,7 +130,7 @@ async function validateData(model, data, options = {}) {
     }
 
     if (error.name === 'SequelizeValidationError') {
-      const validationErrors = error.errors.map((err) => ({
+      const validationErrors = error.errors.map(err => ({
         field: err.path,
         message: err.message,
         value: err.value,

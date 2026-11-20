@@ -10,15 +10,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  list,
-  search,
-  single,
-  create,
-  update,
-  patch,
-  destroy,
-} = require('../../src');
+const { list, search, single, create, update, patch, destroy } = require('../../src');
 
 describe('Documentation: Default Configuration Table', () => {
   let sequelize;
@@ -41,7 +33,7 @@ describe('Documentation: Default Configuration Table', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     Item = sequelize.define(
@@ -56,7 +48,7 @@ describe('Documentation: Default Configuration Table', () => {
       {
         tableName: 'doc_default_items',
         timestamps: false,
-      }
+      },
     );
 
     Item.belongsTo(Category, { as: 'category', foreignKey: 'category_id' });
@@ -135,9 +127,7 @@ describe('Documentation: Default Configuration Table', () => {
 
       const res = await request(app).get('/items?status=active');
       expect(res.status).toBe(200);
-      expect(res.body.data.every((item) => item.status === 'active')).toBe(
-        true
-      );
+      expect(res.body.data.every(item => item.status === 'active')).toBe(true);
     });
 
     test('allow_ordering: true (ordering works by default)', async () => {
@@ -149,7 +139,7 @@ describe('Documentation: Default Configuration Table', () => {
       expect(res.status).toBe(200);
       // Should be ordered by price descending
       expect(parseFloat(res.body.data[0].price)).toBeGreaterThan(
-        parseFloat(res.body.data[1].price)
+        parseFloat(res.body.data[1].price),
       );
     });
 
@@ -227,8 +217,8 @@ describe('Documentation: Default Configuration Table', () => {
           {},
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/items');
@@ -247,8 +237,8 @@ describe('Documentation: Default Configuration Table', () => {
           {},
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/items');
@@ -321,9 +311,7 @@ describe('Documentation: Default Configuration Table', () => {
           filtering: { status: 'active' },
         });
       expect(res.status).toBe(200);
-      expect(res.body.data.every((item) => item.status === 'active')).toBe(
-        true
-      );
+      expect(res.body.data.every(item => item.status === 'active')).toBe(true);
     });
 
     test('allow_ordering_on: null (all fields orderable)', async () => {
@@ -400,8 +388,8 @@ describe('Documentation: Default Configuration Table', () => {
           {},
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).post('/items/search').send({});
@@ -423,8 +411,8 @@ describe('Documentation: Default Configuration Table', () => {
           {},
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).post('/items/search').send({});
@@ -481,8 +469,8 @@ describe('Documentation: Default Configuration Table', () => {
           {},
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/items/1');
@@ -501,8 +489,8 @@ describe('Documentation: Default Configuration Table', () => {
           {},
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/items/1');
@@ -1050,8 +1038,8 @@ describe('Documentation: Default Configuration Table', () => {
           {},
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/items');
@@ -1072,8 +1060,8 @@ describe('Documentation: Default Configuration Table', () => {
           {},
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       // With disable_subquery: true (default), pagination with includes should work correctly
@@ -1095,8 +1083,8 @@ describe('Documentation: Default Configuration Table', () => {
           {},
           {
             include: [{ model: Category, as: 'category' }],
-          }
-        )
+          },
+        ),
       );
 
       // With disable_subquery: true (default), pagination with includes should work correctly

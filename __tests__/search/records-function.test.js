@@ -39,7 +39,7 @@ describe('search: records function in place of a model', () => {
 
   test('hands the search body through as filtering, ordering and paging', async () => {
     let seen = null;
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       seen = context;
       return [];
     });
@@ -61,7 +61,7 @@ describe('search: records function in place of a model', () => {
 
   test('preserves and/or filter trees', async () => {
     let filtering = null;
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       filtering = context.filtering;
       return [];
     });
@@ -92,7 +92,7 @@ describe('search: records function in place of a model', () => {
   });
 
   test('accepts the { rows, count } shape so the function can page itself', async () => {
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       const { offset, limit } = context.paging;
       return { rows: RECORDS.slice(offset, offset + limit), count: 12 };
     });
@@ -112,14 +112,12 @@ describe('search: records function in place of a model', () => {
 
   test('count_only returns just the count', async () => {
     let countOnly = null;
-    const app = buildApp((context) => {
+    const app = buildApp(context => {
       countOnly = context.count_only;
       return { rows: [], count: 41 };
     });
 
-    const res = await request(app)
-      .post('/items/search')
-      .send({ count_only: true });
+    const res = await request(app).post('/items/search').send({ count_only: true });
 
     expect(countOnly).toBe(true);
     expect(res.body).toEqual({
@@ -131,11 +129,11 @@ describe('search: records function in place of a model', () => {
   test('max_page_size still caps what the function is asked for', async () => {
     let paging = null;
     const app = buildApp(
-      (context) => {
+      context => {
         paging = context.paging;
         return [];
       },
-      { max_page_size: 10 }
+      { max_page_size: 10 },
     );
 
     await request(app)
@@ -176,7 +174,7 @@ describe('search: records function in place of a model', () => {
           items: context.payload.data,
           total: context.payload.meta.paging.count,
         }),
-      }
+      },
     );
 
     const res = await request(app).post('/items/search').send({});
@@ -186,8 +184,8 @@ describe('search: records function in place of a model', () => {
   });
 
   test('the function may cancel the operation', async () => {
-    const app = buildApp((context) =>
-      context.cancel_operation(409, { success: false, error: 'conflict' })
+    const app = buildApp(context =>
+      context.cancel_operation(409, { success: false, error: 'conflict' }),
     );
 
     const res = await request(app).post('/items/search').send({});
@@ -203,8 +201,6 @@ describe('search: records function in place of a model', () => {
       .post('/items/search')
       .send({ ordering: [{ order_by: 'name', direction: 'DESC' }] });
 
-    expect(res.body.meta.ordering).toEqual([
-      { order_by: 'name', direction: 'DESC' },
-    ]);
+    expect(res.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'DESC' }]);
   });
 });

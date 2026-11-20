@@ -205,7 +205,7 @@ intact. This lets a single record-shaping function be shared across endpoints:
 
 ```javascript
 // One function, reused everywhere.
-const serializeCycle = (cycle) => ({
+const serializeCycle = cycle => ({
   id: cycle.id,
   name: cycle.name,
   owner: cycle.owner && { id: cycle.owner.id, name: cycle.owner.name },

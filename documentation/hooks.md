@@ -38,12 +38,12 @@ Pre hooks run **before** the main database operation:
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('About to create record');
       // Return data to pass to post hooks
       return { startTime: Date.now() };
     },
-  })
+  }),
 );
 ```
 
@@ -55,14 +55,14 @@ Post hooks run **after** the main database operation:
 app.use(
   '/items',
   create(Item, {
-    post: async (context) => {
+    post: async context => {
       console.log('Record created:', context.created);
       // Access pre hook result
       const duration = Date.now() - context.preResult.startTime;
       // Modify response payload
       context.payload.duration = duration;
     },
-  })
+  }),
 );
 ```
 
@@ -163,7 +163,7 @@ The context object includes helper functions for common operations. See [Context
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Apply tenant filter
       context.apply_where({ tenant_id: context.req.user.tenantId });
 
@@ -179,7 +179,7 @@ app.use(
         return;
       }
     },
-  })
+  }),
 );
 ```
 
@@ -205,14 +205,14 @@ Hooks are available in all apialize operations:
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       console.log('Creating item with body:', context.req.body);
       console.log('Request user:', context.req.user);
 
       // Return data to pass to post hooks
       return { startTime: Date.now() };
     },
-  })
+  }),
 );
 ```
 
@@ -222,7 +222,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    post: async (context) => {
+    post: async context => {
       // Access the created record
       console.log('Created:', context.created.id);
 
@@ -232,7 +232,7 @@ app.use(
       // Modify the response payload
       context.payload.createdAt = new Date().toISOString();
     },
-  })
+  }),
 );
 ```
 
@@ -242,14 +242,14 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       return { startTime: Date.now() };
     },
-    post: async (context) => {
+    post: async context => {
       const duration = Date.now() - context.preResult.startTime;
       context.payload.duration = `${duration}ms`;
     },
-  })
+  }),
 );
 ```
 
@@ -262,27 +262,27 @@ app.use(
   '/items',
   create(Item, {
     pre: [
-      async (context) => {
+      async context => {
         console.log('Pre hook 1');
         return { step: 1 };
       },
-      async (context) => {
+      async context => {
         console.log('Pre hook 2');
         // This return value becomes context.preResult
         return { step: 2, finalPre: true };
       },
     ],
     post: [
-      async (context) => {
+      async context => {
         console.log('Post hook 1');
         context.payload.hook1 = true;
       },
-      async (context) => {
+      async context => {
         console.log('Post hook 2');
         context.payload.hook2 = true;
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -296,14 +296,14 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    pre: async (context) => {
+    pre: async context => {
       return { startTime: Date.now() };
     },
-    post: async (context) => {
+    post: async context => {
       const duration = Date.now() - context.preResult.startTime;
       console.log(`List operation took ${duration}ms`);
     },
-  })
+  }),
 );
 ```
 
@@ -313,7 +313,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    post: async (context) => {
+    post: async context => {
       await AuditLog.create(
         {
           action: 'CREATE',
@@ -322,10 +322,10 @@ app.use(
           userId: context.req.user?.id,
           timestamp: new Date(),
         },
-        { transaction: context.transaction }
+        { transaction: context.transaction },
       );
     },
-  })
+  }),
 );
 ```
 
@@ -335,11 +335,11 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       // Add created_by from authenticated user using set_value helper
       context.set_value('created_by', context.req.user?.id);
     },
-  })
+  }),
 );
 ```
 
@@ -349,11 +349,11 @@ app.use(
 app.use(
   '/orders',
   create(Order, {
-    post: async (context) => {
+    post: async context => {
       // Send notification after order is created
       await sendOrderConfirmation(context.created);
     },
-  })
+  }),
 );
 ```
 
@@ -363,17 +363,17 @@ app.use(
 app.use(
   '/users',
   create(User, {
-    post: async (context) => {
+    post: async context => {
       // Create default profile for new user
       await context.models.UserProfile.create(
         {
           user_id: context.created.id,
           settings: { theme: 'default' },
         },
-        { transaction: context.transaction }
+        { transaction: context.transaction },
       );
     },
-  })
+  }),
 );
 ```
 
@@ -383,12 +383,12 @@ app.use(
 app.use(
   '/items',
   single(Item, {
-    post: async (context) => {
+    post: async context => {
       // Add computed fields to response
       context.payload.record.isExpensive = context.record.price > 1000;
       context.payload.meta = { fetchedAt: new Date() };
     },
-  })
+  }),
 );
 ```
 
@@ -398,7 +398,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       if (context.req.body.price < 0) {
         // Use cancel_operation helper to stop execution and return error
         context.cancel_operation(400, {
@@ -408,7 +408,7 @@ app.use(
         return;
       }
     },
-  })
+  }),
 );
 ```
 
@@ -418,13 +418,13 @@ app.use(
 app.use(
   '/items',
   destroy(Item, {
-    post: async (context) => {
+    post: async context => {
       // Clean up related files
       await deleteItemFiles(context.id);
       // Log deletion
       console.log(`Deleted item ${context.id}`);
     },
-  })
+  }),
 );
 ```
 
@@ -438,19 +438,19 @@ Write operations (create, update, patch, destroy) run within a database transact
 app.use(
   '/items',
   create(Item, {
-    post: async (context) => {
+    post: async context => {
       // Create related record in same transaction
       await RelatedModel.create(
         {
           item_id: context.created.id,
           type: 'auto-created',
         },
-        { transaction: context.transaction }
+        { transaction: context.transaction },
       );
 
       // If this fails, the main create also rolls back
     },
-  })
+  }),
 );
 ```
 
@@ -469,7 +469,7 @@ Use `context.models` to access all Sequelize models in hooks:
 app.use(
   '/users',
   create(User, {
-    post: async (context) => {
+    post: async context => {
       const userId = context.created.id;
 
       // Access related models
@@ -478,7 +478,7 @@ app.use(
           title: 'Welcome Post',
           user_id: userId,
         },
-        { transaction: context.transaction }
+        { transaction: context.transaction },
       );
 
       await context.models.UserSettings.create(
@@ -486,10 +486,10 @@ app.use(
           user_id: userId,
           notifications: true,
         },
-        { transaction: context.transaction }
+        { transaction: context.transaction },
       );
     },
-  })
+  }),
 );
 ```
 
@@ -503,7 +503,7 @@ Throwing an error in a hook will abort the operation and roll back any transacti
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       const count = await Item.count({
         where: { category: context.req.body.category },
       });
@@ -511,7 +511,7 @@ app.use(
         throw new Error('Category limit reached');
       }
     },
-  })
+  }),
 );
 ```
 
@@ -523,7 +523,7 @@ Use `cancel_operation` helper to send a custom error response and stop execution
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       if (!isValidCategory(context.req.body.category)) {
         context.cancel_operation(400, {
           success: false,
@@ -532,7 +532,7 @@ app.use(
         return;
       }
     },
-  })
+  }),
 );
 ```
 
@@ -542,7 +542,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    post: async (context) => {
+    post: async context => {
       try {
         await sendNotification(context.created);
       } catch (error) {
@@ -552,7 +552,7 @@ app.use(
         context.payload.warning = 'Notification could not be sent';
       }
     },
-  })
+  }),
 );
 ```
 
@@ -568,21 +568,21 @@ app.use(
   '/items',
   create(Item, {
     post: [
-      async (context) => logCreation(context),
-      async (context) => sendNotification(context),
-      async (context) => updateMetrics(context),
+      async context => logCreation(context),
+      async context => sendNotification(context),
+      async context => updateMetrics(context),
     ],
-  })
+  }),
 );
 
 // Avoid: One hook doing too much
 app.use(
   '/items',
   create(Item, {
-    post: async (context) => {
+    post: async context => {
       // Too many responsibilities in one hook
     },
-  })
+  }),
 );
 ```
 
@@ -594,7 +594,7 @@ Decide whether errors should abort the operation or just be logged:
 app.use(
   '/items',
   create(Item, {
-    post: async (context) => {
+    post: async context => {
       // Critical: Should abort if fails
       await createRequiredRelation(context);
 
@@ -605,7 +605,7 @@ app.use(
         console.error('Non-critical error:', e);
       }
     },
-  })
+  }),
 );
 ```
 
@@ -629,14 +629,14 @@ Use the `cancel_operation` helper to send error responses and stop execution:
 app.use(
   '/items',
   create(Item, {
-    pre: async (context) => {
+    pre: async context => {
       if (invalid) {
         context.cancel_operation(400, { error: 'Invalid' });
         return;
       }
       // Continue with operation...
     },
-  })
+  }),
 );
 ```
 
@@ -647,18 +647,18 @@ app.use(
   '/items',
   create(Item, {
     // Validation in pre hook
-    pre: async (context) => {
+    pre: async context => {
       if (!isValid(context.req.body)) {
         context.cancel_operation(400, { error: 'Validation failed' });
         return;
       }
     },
     // Side effects in post hook
-    post: async (context) => {
+    post: async context => {
       await sendNotification(context.created);
       await updateCache(context.created);
     },
-  })
+  }),
 );
 ```
 
@@ -670,17 +670,17 @@ Add comments explaining what each hook does:
 app.use(
   '/orders',
   create(Order, {
-    pre: async (context) => {
+    pre: async context => {
       // Validate inventory availability before creating order
       await validateInventory(context.req.body.items);
     },
-    post: async (context) => {
+    post: async context => {
       // Reserve inventory items after order is created
       await reserveInventory(context.created.id, context.req.body.items);
       // Send confirmation email to customer
       await sendOrderConfirmation(context.created);
     },
-  })
+  }),
 );
 ```
 

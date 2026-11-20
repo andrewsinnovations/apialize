@@ -24,7 +24,7 @@ async function buildOrderModels() {
       status: { type: DataTypes.STRING(32), defaultValue: 'pending' },
       total: { type: DataTypes.INTEGER, defaultValue: 0 },
     },
-    { tableName: 'doc_actions_orders', timestamps: false }
+    { tableName: 'doc_actions_orders', timestamps: false },
   );
 
   const Payment = sequelize.define(
@@ -34,7 +34,7 @@ async function buildOrderModels() {
       order_id: { type: DataTypes.INTEGER, allowNull: false },
       amount: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'doc_actions_payments', timestamps: false }
+    { tableName: 'doc_actions_payments', timestamps: false },
   );
 
   const OrderEvent = sequelize.define(
@@ -44,7 +44,7 @@ async function buildOrderModels() {
       order_id: { type: DataTypes.INTEGER, allowNull: false },
       kind: { type: DataTypes.STRING(32), allowNull: false },
     },
-    { tableName: 'doc_actions_order_events', timestamps: false }
+    { tableName: 'doc_actions_order_events', timestamps: false },
   );
 
   await sequelize.sync({ force: true });
@@ -71,12 +71,7 @@ describe('Documentation Examples: actions.md', () => {
     }
 
     async function buildApp(user) {
-      const {
-        sequelize: s,
-        Order,
-        Payment,
-        OrderEvent,
-      } = await buildOrderModels();
+      const { sequelize: s, Order, Payment, OrderEvent } = await buildOrderModels();
       sequelize = s;
 
       const app = express();
@@ -87,8 +82,8 @@ describe('Documentation Examples: actions.md', () => {
       app.use(
         '/orders',
         single(Order, {
-          authorize: (req) => Boolean(req.user),
-          load: { where: (ctx) => ({ tenant_id: ctx.req.user.tenantId }) },
+          authorize: req => Boolean(req.user),
+          load: { where: ctx => ({ tenant_id: ctx.req.user.tenantId }) },
           actions: [
             {
               path: 'pay', // → POST /orders/:id/pay
@@ -98,20 +93,20 @@ describe('Documentation Examples: actions.md', () => {
               async handler(ctx) {
                 await ctx.models.Payment.create(
                   { order_id: ctx.record.id, amount: ctx.record.get('total') },
-                  { transaction: ctx.transaction }
+                  { transaction: ctx.transaction },
                 );
                 return { success: true, paidOrder: ctx.record.id };
               },
               // a post hook on the same transaction
-              post: async (ctx) => {
+              post: async ctx => {
                 await ctx.models.OrderEvent.create(
                   { order_id: ctx.record.id, kind: 'paid' },
-                  { transaction: ctx.transaction }
+                  { transaction: ctx.transaction },
                 );
               },
             },
           ],
-        })
+        }),
       );
 
       // As a standalone collection verb (no record id):
@@ -120,7 +115,7 @@ describe('Documentation Examples: actions.md', () => {
         action(Order, {
           path: '/import', // → POST /orders/import
           method: 'post',
-          authorize: (req) => req.user?.isAdmin === true,
+          authorize: req => req.user?.isAdmin === true,
           async handler(ctx) {
             // ctx.record is undefined; the whole batch is one transaction.
             const rows = ctx.req.body.rows || [];
@@ -129,7 +124,7 @@ describe('Documentation Examples: actions.md', () => {
             }
             return { imported: rows.length };
           },
-        })
+        }),
       );
 
       return { app, Order, Payment, OrderEvent };
@@ -217,17 +212,17 @@ describe('Documentation Examples: actions.md', () => {
         '/orders',
         action(Order, {
           path: '/:id/pay',
-          authorize: (req) => Boolean(req.user),
+          authorize: req => Boolean(req.user),
           from: ['pending'],
           to: 'paid',
           load: {
-            where: (ctx) => ({ tenant_id: ctx.req.user.tenantId }),
+            where: ctx => ({ tenant_id: ctx.req.user.tenantId }),
             lock: true, // SELECT … FOR UPDATE (transactional actions only)
           },
           async handler() {
             return { success: true };
           },
-        })
+        }),
       );
 
       const order = await Order.create({ tenant_id: 3, status: 'pending' });
@@ -238,9 +233,7 @@ describe('Documentation Examples: actions.md', () => {
 
       // A record from another tenant is not visible: 404, not 403.
       const other = await Order.create({ tenant_id: 99, status: 'pending' });
-      const denied = await request(app)
-        .post(`/orders/${other.id}/pay`)
-        .send({});
+      const denied = await request(app).post(`/orders/${other.id}/pay`).send({});
       expect(denied.status).toBe(404);
     });
   });
@@ -263,7 +256,7 @@ describe('Documentation Examples: actions.md', () => {
           },
           state: { type: DataTypes.STRING(32), defaultValue: 'pending' },
         },
-        { tableName: 'doc_actions_tickets', timestamps: false }
+        { tableName: 'doc_actions_tickets', timestamps: false },
       );
       await Ticket.sync({ force: true });
 
@@ -285,22 +278,18 @@ describe('Documentation Examples: actions.md', () => {
           async handler() {
             return { success: true };
           },
-        })
+        }),
       );
 
       const ticket = await Ticket.create({ state: 'pending' });
 
-      const res = await request(app)
-        .post(`/tickets/${ticket.id}/close`)
-        .send({});
+      const res = await request(app).post(`/tickets/${ticket.id}/close`).send({});
       expect(res.status).toBe(200);
       // `to` wrote the instance-default status_field (`state`).
       expect((await Ticket.findByPk(ticket.id)).get('state')).toBe('closed');
 
       // The guard reads the same field: a closed ticket can't be closed again.
-      const again = await request(app)
-        .post(`/tickets/${ticket.id}/close`)
-        .send({});
+      const again = await request(app).post(`/tickets/${ticket.id}/close`).send({});
       expect(again.status).toBe(409);
     });
   });
@@ -330,7 +319,7 @@ describe('Documentation Examples: actions.md', () => {
               },
             },
           ],
-        })
+        }),
       );
       openapi.mount(
         app,
@@ -342,7 +331,7 @@ describe('Documentation Examples: actions.md', () => {
           async handler() {
             return { imported: 0 };
           },
-        })
+        }),
       );
 
       const spec = openapi.fromApp(app);

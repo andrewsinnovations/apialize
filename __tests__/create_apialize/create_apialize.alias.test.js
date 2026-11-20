@@ -21,7 +21,7 @@ describe('create_apialize / createApialize alias', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(50), allowNull: false },
       },
-      { tableName: 'alias_items', timestamps: false }
+      { tableName: 'alias_items', timestamps: false },
     );
     await sequelize.sync({ force: true });
     await Item.bulkCreate([{ name: 'Alpha' }, { name: 'Bravo' }]);
@@ -82,7 +82,7 @@ describe('create_apialize / createApialize alias', () => {
         'search',
         'action',
         'defaults',
-      ])
+      ]),
     );
   });
 });

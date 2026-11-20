@@ -60,7 +60,7 @@ describe('validation middleware', () => {
       {
         tableName: 'test_models',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -96,7 +96,7 @@ describe('validation middleware', () => {
       expect(res.body.details.length).toBeGreaterThan(0);
 
       // Check that validation errors contain expected fields
-      const errorFields = res.body.details.map((err) => err.field);
+      const errorFields = res.body.details.map(err => err.field);
       expect(errorFields).toContain('name');
       expect(errorFields).toContain('email');
       expect(errorFields).toContain('age');
@@ -145,7 +145,7 @@ describe('validation middleware', () => {
       expect(res.body.success).toBe(false);
       expect(res.body.error).toBe('Validation failed');
 
-      const errorFields = res.body.details.map((err) => err.field);
+      const errorFields = res.body.details.map(err => err.field);
       expect(errorFields).toContain('name');
       expect(errorFields).toContain('email');
     });

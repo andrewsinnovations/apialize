@@ -29,7 +29,7 @@ describe('Response Flattening - Array Configuration', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     const PersonNames = sequelize.define(
@@ -45,7 +45,7 @@ describe('Response Flattening - Array Configuration', () => {
       {
         timestamps: false,
         tableName: 'person_names',
-      }
+      },
     );
 
     const Address = sequelize.define(
@@ -61,7 +61,7 @@ describe('Response Flattening - Array Configuration', () => {
       {
         timestamps: false,
         tableName: 'addresses',
-      }
+      },
     );
 
     const ContactInfo = sequelize.define(
@@ -75,7 +75,7 @@ describe('Response Flattening - Array Configuration', () => {
       {
         timestamps: false,
         tableName: 'contact_info',
-      }
+      },
     );
 
     // Associations
@@ -213,8 +213,8 @@ describe('Response Flattening - Array Configuration', () => {
               { model: PersonNames, as: 'Names', required: true },
               { model: Address, as: 'Addresses', required: true },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -264,8 +264,8 @@ describe('Response Flattening - Array Configuration', () => {
               { model: PersonNames, as: 'Names', required: true },
               { model: ContactInfo, as: 'Contact', required: true },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -308,8 +308,8 @@ describe('Response Flattening - Array Configuration', () => {
               },
             ],
           },
-          {} // Empty modelOptions - no includes specified
-        )
+          {}, // Empty modelOptions - no includes specified
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -344,8 +344,8 @@ describe('Response Flattening - Array Configuration', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -375,8 +375,8 @@ describe('Response Flattening - Array Configuration', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons');

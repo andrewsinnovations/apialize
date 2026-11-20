@@ -19,7 +19,7 @@ async function build({ createOptions = {}, listModelOptions = {} } = {}) {
       name: { type: DataTypes.STRING(100), allowNull: false },
       desc: { type: DataTypes.STRING(255), allowNull: true },
     },
-    { tableName: 'batch_items', timestamps: false }
+    { tableName: 'batch_items', timestamps: false },
   );
   await sequelize.sync({ force: true });
   const app = express();

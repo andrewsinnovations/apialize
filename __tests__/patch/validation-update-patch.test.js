@@ -60,7 +60,7 @@ describe('validation middleware for update and patch operations', () => {
       {
         tableName: 'test_models',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -100,7 +100,7 @@ describe('validation middleware for update and patch operations', () => {
       expect(res.body.error).toBe('Validation failed');
       expect(res.body.details).toBeInstanceOf(Array);
 
-      const errorFields = res.body.details.map((err) => err.field);
+      const errorFields = res.body.details.map(err => err.field);
       expect(errorFields).toContain('email');
     });
 

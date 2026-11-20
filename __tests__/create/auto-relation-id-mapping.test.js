@@ -3,14 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  create,
-  _update,
-  _patch,
-  _list,
-  _search,
-  _single,
-} = require('../../src');
+const { create, _update, _patch, _list, _search, _single } = require('../../src');
 
 describe('auto_relation_id_mapping feature', () => {
   let sequelize;
@@ -43,7 +36,7 @@ describe('auto_relation_id_mapping feature', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     // Album model with apialize_id configured
@@ -65,7 +58,7 @@ describe('auto_relation_id_mapping feature', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     // Song model without apialize_id configured
@@ -82,7 +75,7 @@ describe('auto_relation_id_mapping feature', () => {
         album_id: { type: DataTypes.INTEGER, allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'songs', timestamps: false }
+      { tableName: 'songs', timestamps: false },
     );
 
     // Set up associations
@@ -109,7 +102,7 @@ describe('auto_relation_id_mapping feature', () => {
         { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
         { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     const [album1, album2, album3] = await Album.bulkCreate(
@@ -130,7 +123,7 @@ describe('auto_relation_id_mapping feature', () => {
           artist_id: artist2.id,
         },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     await Song.bulkCreate([
@@ -212,7 +205,7 @@ describe('auto_relation_id_mapping feature', () => {
           apialize: {
             apialize_id: 'external_id',
           },
-        }
+        },
       );
 
       // Product model referencing Category
@@ -238,7 +231,7 @@ describe('auto_relation_id_mapping feature', () => {
           apialize: {
             apialize_id: 'external_id',
           },
-        }
+        },
       );
 
       Product.belongsTo(Category, {
@@ -262,7 +255,7 @@ describe('auto_relation_id_mapping feature', () => {
         '/products',
         create(Product, {
           auto_relation_id_mapping: true,
-        })
+        }),
       );
 
       // Create a product using the external ID for category
@@ -304,7 +297,7 @@ describe('auto_relation_id_mapping feature', () => {
         {
           tableName: 'test_models',
           timestamps: false,
-        }
+        },
       );
 
       await sequelize.sync({ force: true });
@@ -312,11 +305,7 @@ describe('auto_relation_id_mapping feature', () => {
       const record = await TestModel.create({ uuid: 'test-uuid-123' });
 
       // Test that lookupInternalId returns a number
-      const internalId = await lookupInternalId(
-        TestModel,
-        'uuid',
-        'test-uuid-123'
-      );
+      const internalId = await lookupInternalId(TestModel, 'uuid', 'test-uuid-123');
 
       expect(internalId).toBe(record.id);
       expect(typeof internalId).toBe('number');
@@ -344,16 +333,12 @@ describe('auto_relation_id_mapping feature', () => {
         {
           tableName: 'test_models',
           timestamps: false,
-        }
+        },
       );
 
       await sequelize.sync({ force: true });
 
-      const internalId = await lookupInternalId(
-        TestModel,
-        'uuid',
-        'non-existent'
-      );
+      const internalId = await lookupInternalId(TestModel, 'uuid', 'non-existent');
 
       expect(internalId).toBeNull();
     });

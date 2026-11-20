@@ -36,7 +36,7 @@ describe('Model Options Where Clause Merging', () => {
       {
         tableName: 'test_models',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -68,8 +68,8 @@ describe('Model Options Where Clause Merging', () => {
           {},
           {
             where: { status: 'active' },
-          }
-        )
+          },
+        ),
       );
 
       // Seed test data
@@ -90,9 +90,7 @@ describe('Model Options Where Clause Merging', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((item) => item.status === 'active')).toBe(
-        true
-      );
+      expect(res.body.data.every(item => item.status === 'active')).toBe(true);
     });
 
     test('list endpoint should merge model_options where with query filters', async () => {
@@ -109,8 +107,8 @@ describe('Model Options Where Clause Merging', () => {
           {},
           {
             where: { status: 'active' },
-          }
-        )
+          },
+        ),
       );
 
       // Seed test data
@@ -144,7 +142,7 @@ describe('Model Options Where Clause Merging', () => {
 
       // List endpoint with complex where clause in modelOptions
       const { Op } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+      const { createTestDb } = require('../fixtures/sqljs-test-helper');
       app.use(
         '/filtered-items',
         list(
@@ -154,8 +152,8 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
             where: {
               status: { [Op.in]: ['active', 'pending'] },
             },
-          }
-        )
+          },
+        ),
       );
 
       // Seed test data
@@ -176,11 +174,7 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(
-        res.body.data.every((item) =>
-          ['active', 'pending'].includes(item.status)
-        )
-      ).toBe(true);
+      expect(res.body.data.every(item => ['active', 'pending'].includes(item.status))).toBe(true);
     });
 
     test('should not lose model_options where when request has empty where', async () => {
@@ -198,8 +192,8 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
           {},
           {
             where: { status: 'active' },
-          }
-        )
+          },
+        ),
       );
 
       // Seed test data
@@ -234,8 +228,8 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
           {},
           {
             where: { status: 'active', category: 'A' },
-          }
-        )
+          },
+        ),
       );
 
       // Seed test data

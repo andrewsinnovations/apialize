@@ -43,7 +43,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     const Album = sequelize.define(
@@ -64,7 +64,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     const Song = sequelize.define(
@@ -83,7 +83,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       {
         tableName: 'doc_relmap_songs',
         timestamps: false,
-      }
+      },
     );
 
     // Associations
@@ -118,7 +118,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'doc_relmap_artists2', timestamps: false }
+      { tableName: 'doc_relmap_artists2', timestamps: false },
     );
 
     const Album = sequelize.define(
@@ -133,7 +133,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         title: { type: DataTypes.STRING(100), allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'doc_relmap_albums2', timestamps: false }
+      { tableName: 'doc_relmap_albums2', timestamps: false },
     );
 
     const Song = sequelize.define(
@@ -149,7 +149,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         album_id: { type: DataTypes.INTEGER, allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'doc_relmap_songs2', timestamps: false }
+      { tableName: 'doc_relmap_songs2', timestamps: false },
     );
 
     Album.belongsTo(Artist, { as: 'artist', foreignKey: 'artist_id' });
@@ -173,7 +173,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
         { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     const [album1, album2, album3] = await Album.bulkCreate(
@@ -190,7 +190,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
         },
         { external_id: 'album-req', title: 'Requiem', artist_id: artist2.id },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     await Song.bulkCreate([
@@ -236,18 +236,15 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
           {},
           {
             include: [{ model: Artist, as: 'artist' }],
-          }
-        )
+          },
+        ),
       );
 
       // Filter by artist's external ID
       const res = await request(app).get('/albums?artist.id=artist-beethoven');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((a) => a.title)).toEqual([
-        'Symphony No. 5',
-        'Symphony No. 9',
-      ]);
+      expect(res.body.data.map(a => a.title)).toEqual(['Symphony No. 5', 'Symphony No. 9']);
     });
 
     test('response foreign keys are mapped to external IDs', async () => {
@@ -260,7 +257,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       expect(res.status).toBe(200);
 
       // Foreign keys should be mapped to external IDs
-      const reqSong = res.body.data.find((s) => s.title === 'Requiem - Kyrie');
+      const reqSong = res.body.data.find(s => s.title === 'Requiem - Kyrie');
       expect(reqSong.artist_id).toBe('artist-mozart');
       expect(reqSong.album_id).toBe('album-req');
     });
@@ -279,14 +276,14 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs?album.id=album-sym5');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((s) => s.title)).toEqual([
+      expect(res.body.data.map(s => s.title)).toEqual([
         'Symphony No. 5 - Movement 1',
         'Symphony No. 5 - Movement 2',
       ]);
@@ -306,8 +303,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -331,8 +328,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
           {},
           {
             include: [{ model: Artist, as: 'artist' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get(`/albums/${album1.id}`);
@@ -344,7 +341,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
       const { Artist, Album, app } = await buildAutoMappingApp();
       const [artist1] = await Artist.bulkCreate(
         [{ external_id: 'artist-beethoven', name: 'Beethoven' }],
-        { returning: true }
+        { returning: true },
       );
 
       app.use('/albums', create(Album));
@@ -371,7 +368,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
           { external_id: 'artist-beethoven', name: 'Beethoven' },
           { external_id: 'artist-mozart', name: 'Mozart' },
         ],
-        { returning: true }
+        { returning: true },
       );
       const album = await Album.create({
         external_id: 'album-test',
@@ -413,8 +410,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs?album.id=album-sym5');
@@ -441,8 +438,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // artist.id uses external_id
@@ -469,8 +466,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
           { auto_relation_id_mapping: false },
           {
             include: [{ model: Artist, as: 'artist' }],
-          }
-        )
+          },
+        ),
       );
 
       // Using internal ID should work
@@ -500,14 +497,12 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // in operator
-      const res = await request(app).get(
-        '/songs?album.id:in=album-sym5,album-req'
-      );
+      const res = await request(app).get('/songs?album.id:in=album-sym5,album-req');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
     });
@@ -526,8 +521,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -558,8 +553,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -591,8 +586,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs?api:order_by=-artist.id');
@@ -616,8 +611,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app)
@@ -657,8 +652,8 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
           {},
           {
             include: [{ model: Artist, as: 'artist' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/songs');
@@ -694,7 +689,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
           apialize: {
             apialize_id: 'company_uuid',
           },
-        }
+        },
       );
 
       const Department = sequelize.define(
@@ -719,7 +714,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
           apialize: {
             apialize_id: 'dept_uuid',
           },
-        }
+        },
       );
 
       const Employee = sequelize.define(
@@ -745,7 +740,7 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
           apialize: {
             apialize_id: 'emp_uuid',
           },
-        }
+        },
       );
 
       // Associations
@@ -810,22 +805,16 @@ describe('Documentation Examples: relation_id_mapping.md', () => {
               { model: Department, as: 'Department' },
               { model: Company, as: 'Company' },
             ],
-          }
-        )
+          },
+        ),
       );
 
-      const res = await request(app).get(
-        '/employees/e1111111-1111-1111-1111-111111111111'
-      );
+      const res = await request(app).get('/employees/e1111111-1111-1111-1111-111111111111');
       expect(res.status).toBe(200);
       expect(res.body.record.id).toBe('e1111111-1111-1111-1111-111111111111');
       expect(res.body.record.first_name).toBe('John');
-      expect(res.body.record.department_id).toBe(
-        'd1111111-1111-1111-1111-111111111111'
-      );
-      expect(res.body.record.company_id).toBe(
-        'c1111111-1111-1111-1111-111111111111'
-      );
+      expect(res.body.record.department_id).toBe('d1111111-1111-1111-1111-111111111111');
+      expect(res.body.record.company_id).toBe('c1111111-1111-1111-1111-111111111111');
       expect(res.body.record.department_name).toBe('Engineering');
       expect(res.body.record.company_name).toBe('Tech Corp');
     });

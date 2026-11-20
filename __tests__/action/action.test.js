@@ -16,7 +16,7 @@ async function buildModels() {
       owner: { type: DataTypes.STRING(64) },
       total: { type: DataTypes.INTEGER, defaultValue: 0 },
     },
-    { tableName: 'orders', timestamps: false }
+    { tableName: 'orders', timestamps: false },
   );
 
   const Payment = sequelize.define(
@@ -26,7 +26,7 @@ async function buildModels() {
       order_id: { type: DataTypes.INTEGER, allowNull: false },
       amount: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'payments', timestamps: false }
+    { tableName: 'payments', timestamps: false },
   );
 
   const OrderEvent = sequelize.define(
@@ -36,7 +36,7 @@ async function buildModels() {
       order_id: { type: DataTypes.INTEGER, allowNull: false },
       kind: { type: DataTypes.STRING(32), allowNull: false },
     },
-    { tableName: 'order_events', timestamps: false }
+    { tableName: 'order_events', timestamps: false },
   );
 
   await sequelize.sync({ force: true });
@@ -70,28 +70,24 @@ describe('action — resource action happy path', () => {
             async handler(ctx) {
               await ctx.models.Payment.create(
                 { order_id: ctx.record.id, amount: ctx.record.get('total') },
-                { transaction: ctx.transaction }
+                { transaction: ctx.transaction },
               );
               return { success: true, paidOrder: ctx.record.id };
             },
-            post: async (ctx) => {
+            post: async ctx => {
               await ctx.models.OrderEvent.create(
                 { order_id: ctx.record.id, kind: 'paid' },
-                { transaction: ctx.transaction }
+                { transaction: ctx.transaction },
               );
             },
           },
         ],
-      })
+      }),
     );
 
-    const created = await request(app)
-      .post('/orders')
-      .send({ owner: 'a', total: 50 });
+    const created = await request(app).post('/orders').send({ owner: 'a', total: 50 });
 
-    const res = await request(app)
-      .post(`/orders/${created.body.id}/pay`)
-      .send({});
+    const res = await request(app).post(`/orders/${created.body.id}/pay`).send({});
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true, paidOrder: created.body.id });
@@ -122,22 +118,18 @@ describe('action — resource action happy path', () => {
             async handler(ctx) {
               await ctx.models.Payment.create(
                 { order_id: ctx.record.id, amount: 10 },
-                { transaction: ctx.transaction }
+                { transaction: ctx.transaction },
               );
               throw new Error('boom');
             },
           },
         ],
-      })
+      }),
     );
 
-    const created = await request(app)
-      .post('/orders')
-      .send({ owner: 'a', total: 50 });
+    const created = await request(app).post('/orders').send({ owner: 'a', total: 50 });
 
-    const res = await request(app)
-      .post(`/orders/${created.body.id}/pay`)
-      .send({});
+    const res = await request(app).post(`/orders/${created.body.id}/pay`).send({});
 
     expect(res.status).toBe(500);
     expect(await Payment.count()).toBe(0);
@@ -176,21 +168,17 @@ describe('action — transition guard', () => {
               handlerCalled = true;
               await ctx.models.Payment.create(
                 { order_id: ctx.record.id, amount: 10 },
-                { transaction: ctx.transaction }
+                { transaction: ctx.transaction },
               );
             },
           },
         ],
-      })
+      }),
     );
 
-    const created = await request(app)
-      .post('/orders')
-      .send({ owner: 'a', status: 'shipped' });
+    const created = await request(app).post('/orders').send({ owner: 'a', status: 'shipped' });
 
-    const res = await request(app)
-      .post(`/orders/${created.body.id}/pay`)
-      .send({});
+    const res = await request(app).post(`/orders/${created.body.id}/pay`).send({});
 
     expect(res.status).toBe(409);
     expect(res.body.success).toBe(false);
@@ -217,7 +205,7 @@ describe('action — scoped load', () => {
       single(Order, {
         authorize: () => true,
         // Scope every action's load to the request's principal.
-        load: { where: (ctx) => ({ owner: ctx.req.headers['x-owner'] }) },
+        load: { where: ctx => ({ owner: ctx.req.headers['x-owner'] }) },
         actions: [
           {
             path: 'pay',
@@ -229,7 +217,7 @@ describe('action — scoped load', () => {
             },
           },
         ],
-      })
+      }),
     );
     return app;
   }
@@ -239,9 +227,7 @@ describe('action — scoped load', () => {
     sequelize = s;
     const app = buildScopedApp(Order);
 
-    const created = await request(app)
-      .post('/orders')
-      .send({ owner: 'alice', status: 'pending' });
+    const created = await request(app).post('/orders').send({ owner: 'alice', status: 'pending' });
 
     const res = await request(app)
       .post(`/orders/${created.body.id}/pay`)
@@ -256,9 +242,7 @@ describe('action — scoped load', () => {
     sequelize = s;
     const app = buildScopedApp(Order);
 
-    const created = await request(app)
-      .post('/orders')
-      .send({ owner: 'alice', status: 'pending' });
+    const created = await request(app).post('/orders').send({ owner: 'alice', status: 'pending' });
 
     const res = await request(app)
       .post(`/orders/${created.body.id}/pay`)
@@ -273,10 +257,7 @@ describe('action — scoped load', () => {
     sequelize = s;
     const app = buildScopedApp(Order);
 
-    const res = await request(app)
-      .post('/orders/99999/pay')
-      .set('x-owner', 'alice')
-      .send({});
+    const res = await request(app).post('/orders/99999/pay').set('x-owner', 'alice').send({});
 
     expect(res.status).toBe(404);
   });
@@ -312,16 +293,12 @@ describe('action — authorization', () => {
             },
           },
         ],
-      })
+      }),
     );
 
-    const created = await request(app)
-      .post('/orders')
-      .send({ owner: 'a', status: 'pending' });
+    const created = await request(app).post('/orders').send({ owner: 'a', status: 'pending' });
 
-    const res = await request(app)
-      .post(`/orders/${created.body.id}/pay`)
-      .send({});
+    const res = await request(app).post(`/orders/${created.body.id}/pay`).send({});
 
     expect(res.status).toBe(403);
     expect(res.body).toEqual({ success: false, error: 'Forbidden' });
@@ -338,7 +315,7 @@ describe('action — authorization', () => {
     app.use(
       '/orders',
       single(Order, {
-        authorize: (req) => req.headers['x-allow'] === 'yes',
+        authorize: req => req.headers['x-allow'] === 'yes',
         actions: [
           {
             path: 'pay',
@@ -348,16 +325,12 @@ describe('action — authorization', () => {
             },
           },
         ],
-      })
+      }),
     );
 
-    const created = await request(app)
-      .post('/orders')
-      .send({ owner: 'a', status: 'pending' });
+    const created = await request(app).post('/orders').send({ owner: 'a', status: 'pending' });
 
-    const denied = await request(app)
-      .post(`/orders/${created.body.id}/pay`)
-      .send({});
+    const denied = await request(app).post(`/orders/${created.body.id}/pay`).send({});
     expect(denied.status).toBe(403);
 
     const allowed = await request(app)
@@ -376,7 +349,7 @@ describe('action — authorization', () => {
         path: '/import',
         method: 'post',
         handler: () => ({}),
-      })
+      }),
     ).toThrow(/authorize gate or public/);
   });
 
@@ -387,7 +360,7 @@ describe('action — authorization', () => {
     expect(() =>
       single(Order, {
         actions: [{ path: 'pay', method: 'post', handler: () => ({}) }],
-      })
+      }),
     ).toThrow(/authorize gate or public/);
   });
 });
@@ -419,7 +392,7 @@ describe('action — collection action', () => {
           sawTransaction = !!ctx.transaction;
           return { imported: 1 };
         },
-      })
+      }),
     );
 
     const res = await request(app).post('/orders/import').send({});
@@ -452,12 +425,12 @@ describe('action — collection action', () => {
             }
             await ctx.model.create(
               { owner: row.owner, status: 'pending' },
-              { transaction: ctx.transaction }
+              { transaction: ctx.transaction },
             );
           }
           return { imported: rows.length };
         },
-      })
+      }),
     );
 
     const res = await request(app)
@@ -479,7 +452,7 @@ describe('action — collection action', () => {
         public: true,
         from: ['pending'],
         handler: () => ({}),
-      })
+      }),
     ).toThrow(/resource action/);
   });
 });
@@ -514,12 +487,10 @@ describe('action — transaction: false', () => {
             },
           },
         ],
-      })
+      }),
     );
 
-    const created = await request(app)
-      .post('/orders')
-      .send({ owner: 'a', status: 'pending' });
+    const created = await request(app).post('/orders').send({ owner: 'a', status: 'pending' });
 
     const res = await request(app).get(`/orders/${created.body.id}/summary`);
     expect(res.status).toBe(200);
@@ -539,7 +510,7 @@ describe('action — transaction: false', () => {
         transaction: false,
         load: { lock: true },
         handler: () => ({}),
-      })
+      }),
     ).toThrow(/lock requires a transaction/);
   });
 });
@@ -562,7 +533,7 @@ describe('action — default record envelope & lock', () => {
         external_id: { type: DataTypes.STRING(32), unique: true },
         status: { type: DataTypes.STRING(32), defaultValue: 'pending' },
       },
-      { tableName: 'widgets', timestamps: false }
+      { tableName: 'widgets', timestamps: false },
     );
     await Widget.sync({ force: true });
 
@@ -586,12 +557,10 @@ describe('action — default record envelope & lock', () => {
             },
           },
         ],
-      })
+      }),
     );
 
-    await request(app)
-      .post('/widgets')
-      .send({ external_id: 'w1', status: 'pending' });
+    await request(app).post('/widgets').send({ external_id: 'w1', status: 'pending' });
 
     const res = await request(app).post('/widgets/w1/activate').send({});
     expect(res.status).toBe(200);
@@ -625,16 +594,12 @@ describe('action — default record envelope & lock', () => {
             },
           },
         ],
-      })
+      }),
     );
 
-    const created = await request(app)
-      .post('/orders')
-      .send({ owner: 'a', status: 'pending' });
+    const created = await request(app).post('/orders').send({ owner: 'a', status: 'pending' });
 
-    const res = await request(app)
-      .post(`/orders/${created.body.id}/pay`)
-      .send({});
+    const res = await request(app).post(`/orders/${created.body.id}/pay`).send({});
     expect(res.status).toBe(200);
     const dbOrder = await Order.findByPk(created.body.id);
     expect(dbOrder.get('status')).toBe('paid');
@@ -671,7 +636,7 @@ describe('action — OpenAPI', () => {
             },
           },
         ],
-      })
+      }),
     );
     openapi.mount(
       app,
@@ -683,7 +648,7 @@ describe('action — OpenAPI', () => {
         async handler() {
           return { ok: true };
         },
-      })
+      }),
     );
 
     const spec = openapi.fromApp(app);
@@ -691,9 +656,7 @@ describe('action — OpenAPI', () => {
     expect(spec.paths['/orders/{id}/pay']).toBeDefined();
     expect(spec.paths['/orders/{id}/pay'].post).toBeDefined();
     const payOp = spec.paths['/orders/{id}/pay'].post;
-    expect(
-      payOp.parameters.some((p) => p.name === 'id' && p.in === 'path')
-    ).toBe(true);
+    expect(payOp.parameters.some(p => p.name === 'id' && p.in === 'path')).toBe(true);
     // resource action with a `from` guard documents 403 and 409
     expect(payOp.responses['403']).toBeDefined();
     expect(payOp.responses['404']).toBeDefined();

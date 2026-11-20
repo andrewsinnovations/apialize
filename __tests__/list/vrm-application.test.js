@@ -68,19 +68,13 @@ describe('VRM Multi-Tenant Application', () => {
           include: [{ model: Organization, as: 'organization' }],
         });
         if (!user) {
-          return res
-            .status(401)
-            .json({ success: false, error: 'Invalid credentials' });
+          return res.status(401).json({ success: false, error: 'Invalid credentials' });
         }
         if (!verifyPassword(password, user.password)) {
-          return res
-            .status(401)
-            .json({ success: false, error: 'Invalid credentials' });
+          return res.status(401).json({ success: false, error: 'Invalid credentials' });
         }
         if (!user.isActive) {
-          return res
-            .status(403)
-            .json({ success: false, error: 'Account is disabled' });
+          return res.status(403).json({ success: false, error: 'Account is disabled' });
         }
         const token = generateToken();
         sessions.set(token, {
@@ -105,9 +99,7 @@ describe('VRM Multi-Tenant Application', () => {
           },
         });
       } catch (_error) {
-        res
-          .status(500)
-          .json({ success: false, error: 'Internal server error' });
+        res.status(500).json({ success: false, error: 'Internal server error' });
       }
     });
 
@@ -122,9 +114,7 @@ describe('VRM Multi-Tenant Application', () => {
       const token = extractTokenFromReq(req);
       const session = token ? sessions.get(token) : null;
       if (!session) {
-        return res
-          .status(401)
-          .json({ success: false, error: 'Not authenticated' });
+        return res.status(401).json({ success: false, error: 'Not authenticated' });
       }
       res.json({
         success: true,
@@ -147,15 +137,11 @@ describe('VRM Multi-Tenant Application', () => {
     const requireAuthMw = (req, res, next) => {
       const token = extractTokenFromReq(req);
       if (!token) {
-        return res
-          .status(401)
-          .json({ success: false, error: 'Authorization token required' });
+        return res.status(401).json({ success: false, error: 'Authorization token required' });
       }
       const session = sessions.get(token);
       if (!session) {
-        return res
-          .status(401)
-          .json({ success: false, error: 'Invalid or expired token' });
+        return res.status(401).json({ success: false, error: 'Invalid or expired token' });
       }
       req.session = session;
       next();
@@ -190,12 +176,12 @@ describe('VRM Multi-Tenant Application', () => {
         where: { organizationId },
         attributes: ['id'],
       });
-      const customerIds = customers.map((c) => c.id);
+      const customerIds = customers.map(c => c.id);
       const customerVehicles = await CustomerVehicle.findAll({
         where: { customerId: customerIds },
         attributes: ['vehicleId'],
       });
-      const vehicleIds = customerVehicles.map((cv) => cv.vehicleId);
+      const vehicleIds = customerVehicles.map(cv => cv.vehicleId);
       if (vehicleIds.length > 0) {
         req.apialize.apply_where({ id: vehicleIds });
       } else {
@@ -220,7 +206,7 @@ describe('VRM Multi-Tenant Application', () => {
         where: { organizationId },
         attributes: ['id'],
       });
-      const customerIds = customers.map((c) => c.id);
+      const customerIds = customers.map(c => c.id);
       if (customerIds.length > 0) {
         req.apialize.apply_where({ customerId: customerIds });
       } else {
@@ -240,27 +226,27 @@ describe('VRM Multi-Tenant Application', () => {
     };
     app.use(
       '/api/service-records',
-      list(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      list(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      search(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      search(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      create(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      create(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      single(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      single(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      patch(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      patch(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      destroy(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      destroy(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
 
     const partsOptions = {
@@ -292,15 +278,11 @@ describe('VRM Multi-Tenant Application', () => {
   const requireAuth = (req, res, next) => {
     const token = extractToken(req);
     if (!token) {
-      return res
-        .status(401)
-        .json({ success: false, error: 'Authorization token required' });
+      return res.status(401).json({ success: false, error: 'Authorization token required' });
     }
     const session = sessions.get(token);
     if (!session) {
-      return res
-        .status(401)
-        .json({ success: false, error: 'Invalid or expired token' });
+      return res.status(401).json({ success: false, error: 'Invalid or expired token' });
     }
     req.session = session;
     next();
@@ -344,12 +326,7 @@ describe('VRM Multi-Tenant Application', () => {
     beforeEach(async () => {
       org1 = await createOrganization('Downtown Auto', 'downtown-auto');
       org2 = await createOrganization('Elite Motors', 'elite-motors');
-      await createUser(
-        org1.id,
-        'downtown_user',
-        'pass123',
-        'user@downtown.com'
-      );
+      await createUser(org1.id, 'downtown_user', 'pass123', 'user@downtown.com');
       await createUser(org2.id, 'elite_user', 'pass456', 'user@elite.com');
       const login1 = await login('downtown_user', 'pass123');
       const login2 = await login('elite_user', 'pass456');
@@ -381,19 +358,12 @@ describe('VRM Multi-Tenant Application', () => {
         },
       ]);
 
-      const res1 = await request(app)
-        .get('/api/customers')
-        .set(authHeader(token1));
+      const res1 = await request(app).get('/api/customers').set(authHeader(token1));
       expect(res1.status).toBe(200);
       expect(res1.body.meta.paging.count).toBe(2);
-      expect(res1.body.data.map((c) => c.firstName).sort()).toEqual([
-        'Jane',
-        'John',
-      ]);
+      expect(res1.body.data.map(c => c.firstName).sort()).toEqual(['Jane', 'John']);
 
-      const res2 = await request(app)
-        .get('/api/customers')
-        .set(authHeader(token2));
+      const res2 = await request(app).get('/api/customers').set(authHeader(token2));
       expect(res2.status).toBe(200);
       expect(res2.body.meta.paging.count).toBe(1);
       expect(res2.body.data[0].firstName).toBe('Bob');
@@ -468,9 +438,7 @@ describe('VRM Multi-Tenant Application', () => {
         startDate: '2021-01-01',
       });
 
-      const res = await request(app)
-        .get('/api/vehicles')
-        .set(authHeader(token));
+      const res = await request(app).get('/api/vehicles').set(authHeader(token));
       expect(res.status).toBe(200);
       expect(res.body.meta.paging.count).toBe(1);
       expect(res.body.data[0].make).toBe('Honda');
@@ -499,9 +467,7 @@ describe('VRM Multi-Tenant Application', () => {
         startDate: '2022-01-01',
       });
 
-      const res = await request(app)
-        .get('/api/vehicles')
-        .set(authHeader(token));
+      const res = await request(app).get('/api/vehicles').set(authHeader(token));
       expect(res.status).toBe(200);
       expect(res.body.meta.paging.count).toBe(0);
     });
@@ -560,15 +526,10 @@ describe('VRM Multi-Tenant Application', () => {
         },
       ]);
 
-      const res = await request(app)
-        .get('/api/service-records')
-        .set(authHeader(token));
+      const res = await request(app).get('/api/service-records').set(authHeader(token));
       expect(res.status).toBe(200);
       expect(res.body.meta.paging.count).toBe(2);
-      expect(res.body.data.map((s) => s.serviceType).sort()).toEqual([
-        'maintenance',
-        'repair',
-      ]);
+      expect(res.body.data.map(s => s.serviceType).sort()).toEqual(['maintenance', 'repair']);
     });
 
     test('service records include vehicle and customer details', async () => {
@@ -581,9 +542,7 @@ describe('VRM Multi-Tenant Application', () => {
         status: 'completed',
       });
 
-      const res = await request(app)
-        .get('/api/service-records')
-        .set(authHeader(token));
+      const res = await request(app).get('/api/service-records').set(authHeader(token));
       expect(res.status).toBe(200);
       expect(res.body.data[0].vehicle.make).toBe('Ford');
       expect(res.body.data[0].customer.firstName).toBe('Service');
@@ -657,16 +616,8 @@ describe('VRM Multi-Tenant Application', () => {
 
   describe('Full User Journey', () => {
     test('complete workflow: login, manage customers and vehicles, create service', async () => {
-      const org = await createOrganization(
-        'Premium Auto Service',
-        'premium-auto'
-      );
-      await createUser(
-        org.id,
-        'service_advisor',
-        'welcome123',
-        'advisor@premium.com'
-      );
+      const org = await createOrganization('Premium Auto Service', 'premium-auto');
+      await createUser(org.id, 'service_advisor', 'welcome123', 'advisor@premium.com');
 
       const loginRes = await request(app)
         .post('/auth/login')
@@ -674,16 +625,13 @@ describe('VRM Multi-Tenant Application', () => {
       expect(loginRes.status).toBe(200);
       const token = loginRes.body.token;
 
-      const customerRes = await request(app)
-        .post('/api/customers')
-        .set(authHeader(token))
-        .send({
-          firstName: 'Michael',
-          lastName: 'Roberts',
-          email: 'michael.roberts@email.com',
-          phoneNumber: '+1-555-9999',
-          membershipTier: 'silver',
-        });
+      const customerRes = await request(app).post('/api/customers').set(authHeader(token)).send({
+        firstName: 'Michael',
+        lastName: 'Roberts',
+        email: 'michael.roberts@email.com',
+        phoneNumber: '+1-555-9999',
+        membershipTier: 'silver',
+      });
       expect(customerRes.status).toBe(201);
       const customerExternalId = customerRes.body.id;
       const createdCustomer = await db.models.Customer.findOne({
@@ -691,9 +639,7 @@ describe('VRM Multi-Tenant Application', () => {
       });
       const customerInternalId = createdCustomer.id;
 
-      const listRes = await request(app)
-        .get('/api/customers')
-        .set(authHeader(token));
+      const listRes = await request(app).get('/api/customers').set(authHeader(token));
       expect(listRes.status).toBe(200);
       expect(listRes.body.data.length).toBe(1);
       expect(listRes.body.data[0].firstName).toBe('Michael');
@@ -715,9 +661,7 @@ describe('VRM Multi-Tenant Application', () => {
         isPrimary: true,
       });
 
-      const vehiclesRes = await request(app)
-        .get('/api/vehicles')
-        .set(authHeader(token));
+      const vehiclesRes = await request(app).get('/api/vehicles').set(authHeader(token));
       expect(vehiclesRes.status).toBe(200);
       expect(vehiclesRes.body.data.length).toBe(1);
       expect(vehiclesRes.body.data[0].make).toBe('BMW');
@@ -747,9 +691,7 @@ describe('VRM Multi-Tenant Application', () => {
         .send({ membershipTier: 'gold' });
       expect(updateRes.status).toBe(200);
 
-      const servicesRes = await request(app)
-        .get('/api/service-records')
-        .set(authHeader(token));
+      const servicesRes = await request(app).get('/api/service-records').set(authHeader(token));
       expect(servicesRes.status).toBe(200);
       expect(servicesRes.body.data.length).toBe(1);
       expect(servicesRes.body.data[0].description).toContain('5000 miles');
@@ -763,9 +705,7 @@ describe('VRM Multi-Tenant Application', () => {
       expect(searchRes.body.data[0].firstName).toBe('Michael');
 
       await request(app).post('/auth/logout').set(authHeader(token));
-      const afterLogoutRes = await request(app)
-        .get('/api/customers')
-        .set(authHeader(token));
+      const afterLogoutRes = await request(app).get('/api/customers').set(authHeader(token));
       expect(afterLogoutRes.status).toBe(401);
     });
   });
@@ -789,7 +729,7 @@ describe('VRM Multi-Tenant Application', () => {
           list(db.models.Part, {
             middleware: [requireAuth],
             allow_filtering: false,
-          })
+          }),
         );
         await db.models.Part.bulkCreate([
           {
@@ -837,7 +777,7 @@ describe('VRM Multi-Tenant Application', () => {
             allow_ordering: false,
             default_order_by: 'id',
             default_order_dir: 'ASC',
-          })
+          }),
         );
         const res = await request(testApp)
           .get('/test-customers?api:order_by=firstName&api:order_dir=DESC')
@@ -867,7 +807,7 @@ describe('VRM Multi-Tenant Application', () => {
           list(db.models.Customer, {
             middleware: authAndScope,
             meta_show_filters: true,
-          })
+          }),
         );
         const res = await request(testApp)
           .get('/test-customers?membershipTier=gold&firstName:icontains=jo')
@@ -893,16 +833,14 @@ describe('VRM Multi-Tenant Application', () => {
           list(db.models.Customer, {
             middleware: authAndScope,
             meta_show_ordering: true,
-          })
+          }),
         );
         const res = await request(testApp)
           .get('/test-customers?api:order_by=firstName&api:order_dir=DESC')
           .set(authHeader(token));
         expect(res.status).toBe(200);
         expect(res.body.meta.ordering).toBeDefined();
-        expect(res.body.meta.ordering).toEqual([
-          { order_by: 'firstName', direction: 'DESC' },
-        ]);
+        expect(res.body.meta.ordering).toEqual([{ order_by: 'firstName', direction: 'DESC' }]);
       });
     });
 
@@ -929,20 +867,18 @@ describe('VRM Multi-Tenant Application', () => {
           '/test-customers',
           list(db.models.Customer, {
             middleware: authAndScope,
-            pre: async (_context) => {
+            pre: async _context => {
               return { preExecuted: true, timestamp: Date.now() };
             },
-            post: async (context) => {
+            post: async context => {
               expect(context.preResult).toBeDefined();
               expect(context.preResult.preExecuted).toBe(true);
               context.payload.meta.hookExecuted = true;
               context.payload.meta.recordCount = context.payload.data.length;
             },
-          })
+          }),
         );
-        const res = await request(testApp)
-          .get('/test-customers')
-          .set(authHeader(token));
+        const res = await request(testApp).get('/test-customers').set(authHeader(token));
         expect(res.status).toBe(200);
         expect(res.body.meta.hookExecuted).toBe(true);
         expect(res.body.meta.recordCount).toBe(2);
@@ -1016,7 +952,7 @@ describe('VRM Multi-Tenant Application', () => {
           .set(authHeader(token));
         expect(res.status).toBe(200);
         expect(res.body.meta.paging.count).toBe(2);
-        const tiers = res.body.data.map((c) => c.membershipTier).sort();
+        const tiers = res.body.data.map(c => c.membershipTier).sort();
         expect(tiers).toEqual(['bronze', 'silver']);
       });
 
@@ -1026,9 +962,7 @@ describe('VRM Multi-Tenant Application', () => {
           .set(authHeader(token));
         expect(res.status).toBe(200);
         expect(res.body.meta.paging.count).toBe(3);
-        expect(res.body.data.every((c) => !c.email.includes('alice'))).toBe(
-          true
-        );
+        expect(res.body.data.every(c => !c.email.includes('alice'))).toBe(true);
       });
     });
 
@@ -1068,7 +1002,7 @@ describe('VRM Multi-Tenant Application', () => {
             where: { organizationId },
             attributes: ['id'],
           });
-          const customerIds = customers.map((c) => c.id);
+          const customerIds = customers.map(c => c.id);
           if (customerIds.length > 0) {
             req.apialize.apply_where({ customerId: customerIds });
           } else {
@@ -1106,13 +1040,11 @@ describe('VRM Multi-Tenant Application', () => {
                 { model: db.models.Vehicle, as: 'vehicle' },
                 { model: db.models.Customer, as: 'customer' },
               ],
-            }
-          )
+            },
+          ),
         );
 
-        const res = await request(testApp)
-          .get('/test-services')
-          .set(authHeader(token));
+        const res = await request(testApp).get('/test-services').set(authHeader(token));
         expect(res.status).toBe(200);
         expect(res.body.data.length).toBe(1);
         const record = res.body.data[0];
@@ -1194,7 +1126,7 @@ describe('VRM Multi-Tenant Application', () => {
             where: { organizationId },
             attributes: ['id'],
           });
-          const customerIds = customers.map((c) => c.id);
+          const customerIds = customers.map(c => c.id);
           if (customerIds.length > 0) {
             req.apialize.apply_where({ customerId: customerIds });
           } else {
@@ -1218,13 +1150,11 @@ describe('VRM Multi-Tenant Application', () => {
                 { model: db.models.Vehicle, as: 'vehicle' },
                 { model: db.models.Customer, as: 'customer' },
               ],
-            }
-          )
+            },
+          ),
         );
 
-        const res = await request(testApp)
-          .get('/test-services')
-          .set(authHeader(token));
+        const res = await request(testApp).get('/test-services').set(authHeader(token));
         expect(res.status).toBe(200);
         expect(res.body.meta.paging.count).toBe(3);
         expect(res.body.data.length).toBe(3);

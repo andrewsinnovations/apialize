@@ -35,7 +35,7 @@ describe('Context snake_case aliases', () => {
           allowNull: true,
         },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -67,20 +67,18 @@ describe('Context snake_case aliases', () => {
         '/items',
         patch(Item, {
           id_mapping: 'external_id',
-          pre: async (context) => {
+          pre: async context => {
             preIdMapping = context.id_mapping;
             expect(context.id_mapping).toBe('external_id');
           },
-          post: async (context) => {
+          post: async context => {
             postIdMapping = context.id_mapping;
             expect(context.id_mapping).toBe('external_id');
           },
-        })
+        }),
       );
 
-      const res = await request(app)
-        .patch('/items/ext-4')
-        .send({ name: 'Patched' });
+      const res = await request(app).patch('/items/ext-4').send({ name: 'Patched' });
 
       expect(res.status).toBe(200);
       expect(preIdMapping).toBe('external_id');

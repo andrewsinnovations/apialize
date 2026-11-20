@@ -24,7 +24,7 @@ describe('context.models - availability across operations', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING },
       },
-      { timestamps: false, tableName: 'users' }
+      { timestamps: false, tableName: 'users' },
     );
 
     const Post = sequelize.define(
@@ -34,7 +34,7 @@ describe('context.models - availability across operations', () => {
         title: { type: DataTypes.STRING },
         user_id: { type: DataTypes.INTEGER },
       },
-      { timestamps: false, tableName: 'posts' }
+      { timestamps: false, tableName: 'posts' },
     );
 
     User.hasMany(Post, { foreignKey: 'user_id', as: 'posts' });
@@ -56,11 +56,11 @@ describe('context.models - availability across operations', () => {
     app.use(
       '/users',
       create(User, {
-        pre: async (context) => {
+        pre: async context => {
           capturedModels = context.models;
           return context;
         },
-      })
+      }),
     );
 
     const res = await request(app).post('/users').send({ name: 'Alice' });
@@ -79,11 +79,11 @@ describe('context.models - availability across operations', () => {
     app.use(
       '/users',
       create(User, {
-        post: async (context) => {
+        post: async context => {
           capturedModels = context.models;
           return context;
         },
-      })
+      }),
     );
 
     const res = await request(app).post('/users').send({ name: 'Bob' });
@@ -100,7 +100,7 @@ describe('context.models - availability across operations', () => {
     app.use(
       '/users',
       create(User, {
-        post: async (context) => {
+        post: async context => {
           // Use context.models to create a related post
           const userId = context.created.id;
           await context.models.Post.create({
@@ -109,7 +109,7 @@ describe('context.models - availability across operations', () => {
           });
           return context;
         },
-      })
+      }),
     );
 
     const res = await request(app).post('/users').send({ name: 'Dave' });
@@ -138,12 +138,12 @@ describe('context.models - availability across operations', () => {
       '/users',
       create(User, {
         middleware: [testMiddleware],
-        pre: async (context) => {
+        pre: async context => {
           // In pre hook, context should have models
           capturedModels = context.models;
           return context;
         },
-      })
+      }),
     );
 
     const res = await request(app).post('/users').send({ name: 'Eve' });

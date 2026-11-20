@@ -31,7 +31,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
       },
       {
         timestamps: false,
-      }
+      },
     );
 
     Team = sequelize.define(
@@ -55,7 +55,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
       },
       {
         timestamps: false,
-      }
+      },
     );
 
     Team.belongsTo(Category, { foreignKey: 'category_id', as: 'Category' });
@@ -79,19 +79,19 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
     router.use(
       list(Team, {
         relation_id_mapping: relationMapping,
-      })
+      }),
     );
 
     router.use(
       search(Team, {
         relation_id_mapping: relationMapping,
-      })
+      }),
     );
 
     router.use(
       single(Team, {
         relation_id_mapping: relationMapping,
-      })
+      }),
     );
 
     app.use('/teams', router);
@@ -113,9 +113,7 @@ describe('Relation ID Mapping - Reverse Filter (UUID to external_id)', () => {
       expect(response.body.data).toBeDefined();
       expect(response.body.data.length).toBe(1);
       expect(response.body.data[0].name).toBe('Team 1');
-      expect(response.body.data[0].category_id).toBe(
-        createdCategory.external_id
-      );
+      expect(response.body.data[0].category_id).toBe(createdCategory.external_id);
     });
   });
 });

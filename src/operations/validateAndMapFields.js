@@ -1,12 +1,6 @@
 const { getProvidedValues, validateAllowedFields } = require('../utils');
-const {
-  checkFieldAllowed,
-  mapFieldsToInternal,
-} = require('../fieldAliasUtils');
-const {
-  reverseMapForeignKeys,
-  reverseMapForeignKeysInBulk,
-} = require('../operationUtils');
+const { checkFieldAllowed, mapFieldsToInternal } = require('../fieldAliasUtils');
+const { reverseMapForeignKeys, reverseMapForeignKeysInBulk } = require('../operationUtils');
 
 /**
  * Sends a standardized error response.
@@ -38,7 +32,7 @@ function validateFields(data, config, context) {
           fieldName,
           config.allowedFields,
           config.blockedFields,
-          config.aliases
+          config.aliases,
         );
         if (!fieldCheck.allowed) {
           respondWithError(context, 400, fieldCheck.error);
@@ -49,7 +43,7 @@ function validateFields(data, config, context) {
       const fieldValidation = validateAllowedFields(
         item,
         config.allowedFields,
-        config.blockedFields
+        config.blockedFields,
       );
       if (!fieldValidation.valid) {
         respondWithError(context, 400, fieldValidation.error);
@@ -73,7 +67,7 @@ function applyAliasMapping(req, aliases) {
   if (!aliases || !req.body) return req.body;
 
   req.body = Array.isArray(req.body)
-    ? req.body.map((item) => mapFieldsToInternal(item, aliases))
+    ? req.body.map(item => mapFieldsToInternal(item, aliases))
     : mapFieldsToInternal(req.body, aliases);
 
   if (req.apialize) {
@@ -109,7 +103,7 @@ async function prepareWriteRequest(req, context, config, data) {
         req.body,
         context.model,
         config.relation_id_mapping,
-        context.transaction
+        context.transaction,
       );
     } else {
       const provided = getProvidedValues(req);
@@ -117,15 +111,11 @@ async function prepareWriteRequest(req, context, config, data) {
         provided,
         context.model,
         config.relation_id_mapping,
-        context.transaction
+        context.transaction,
       );
     }
   } catch (error) {
-    respondWithError(
-      context,
-      400,
-      error.message || 'Invalid foreign key reference'
-    );
+    respondWithError(context, 400, error.message || 'Invalid foreign key reference');
     return false;
   }
 

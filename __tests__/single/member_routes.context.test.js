@@ -25,7 +25,7 @@ describe('member_routes - context parameter', () => {
         external_id: { type: DataTypes.STRING, unique: true },
         name: { type: DataTypes.STRING },
       },
-      { timestamps: false, tableName: 'users' }
+      { timestamps: false, tableName: 'users' },
     );
 
     const Post = sequelize.define(
@@ -35,7 +35,7 @@ describe('member_routes - context parameter', () => {
         title: { type: DataTypes.STRING },
         user_id: { type: DataTypes.INTEGER },
       },
-      { timestamps: false, tableName: 'posts' }
+      { timestamps: false, tableName: 'posts' },
     );
 
     const Comment = sequelize.define(
@@ -45,7 +45,7 @@ describe('member_routes - context parameter', () => {
         text: { type: DataTypes.STRING },
         post_id: { type: DataTypes.INTEGER },
       },
-      { timestamps: false, tableName: 'comments' }
+      { timestamps: false, tableName: 'comments' },
     );
 
     User.hasMany(Post, { foreignKey: 'user_id', as: 'posts' });
@@ -81,7 +81,7 @@ describe('member_routes - context parameter', () => {
             },
           },
         ],
-      })
+      }),
     );
 
     await User.create({ external_id: 'user-1', name: 'Alice' });
@@ -121,7 +121,7 @@ describe('member_routes - context parameter', () => {
             },
           },
         ],
-      })
+      }),
     );
 
     await User.create({ external_id: 'user-1', name: 'Alice' });
@@ -181,7 +181,7 @@ describe('member_routes - context parameter', () => {
             },
           },
         ],
-      })
+      }),
     );
 
     // Create test data
@@ -229,7 +229,7 @@ describe('member_routes - context parameter', () => {
             },
           },
         ],
-      })
+      }),
     );
 
     await User.create({ external_id: 'user-1', name: 'Bob' });
@@ -258,14 +258,13 @@ describe('member_routes - context parameter', () => {
                 hasApplyWhere: typeof context.applyWhere === 'function',
                 hasApply_where: typeof context.apply_where === 'function',
                 hasSetValue: typeof context.set_value === 'function',
-                hasCancelOperation:
-                  typeof context.cancel_operation === 'function',
+                hasCancelOperation: typeof context.cancel_operation === 'function',
                 hasModels: !!context.models,
               };
             },
           },
         ],
-      })
+      }),
     );
 
     await User.create({ external_id: 'user-1', name: 'Charlie' });
@@ -310,14 +309,12 @@ describe('member_routes - context parameter', () => {
             },
           },
         ],
-      })
+      }),
     );
 
     const user = await User.create({ external_id: 'user-1', name: 'Dave' });
 
-    const res = await request(app)
-      .post('/users/1/create-post')
-      .send({ title: 'My New Post' });
+    const res = await request(app).post('/users/1/create-post').send({ title: 'My New Post' });
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);

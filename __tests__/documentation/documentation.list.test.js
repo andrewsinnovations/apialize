@@ -45,7 +45,7 @@ async function buildAppAndModel({
           defaultValue: DataTypes.NOW,
         },
       },
-      { tableName: 'doc_items', timestamps: false }
+      { tableName: 'doc_items', timestamps: false },
     );
 
   Item.apialize = { ...(modelApialize || {}) };
@@ -131,11 +131,7 @@ describe('Documentation Examples: list.md', () => {
       const res = await request(app).get('/items');
       expect(res.body.meta.paging.size).toBe(100);
       // Items returned in insertion order (by id ASC)
-      expect(res.body.data.map((d) => d.name)).toEqual([
-        'Third',
-        'First',
-        'Second',
-      ]);
+      expect(res.body.data.map(d => d.name)).toEqual(['Third', 'First', 'Second']);
     });
 
     // Documentation example: GET /items?category=electronics&api:order_by=-price&api:page_size=10
@@ -151,19 +147,16 @@ describe('Documentation Examples: list.md', () => {
       ]);
 
       const res = await request(app).get(
-        '/items?category=electronics&api:order_by=-price&api:page_size=10'
+        '/items?category=electronics&api:order_by=-price&api:page_size=10',
       );
 
       expect(res.status).toBe(200);
       expect(res.body.meta.paging.count).toBe(2); // Only electronics
       expect(res.body.meta.paging.size).toBe(10);
       // Ordered by price DESC
-      expect(res.body.data.map((d) => d.name)).toEqual([
-        'Laptop',
-        'Headphones',
-      ]);
+      expect(res.body.data.map(d => d.name)).toEqual(['Laptop', 'Headphones']);
       expect(parseFloat(res.body.data[0].price)).toBeGreaterThan(
-        parseFloat(res.body.data[1].price)
+        parseFloat(res.body.data[1].price),
       );
     });
   });
@@ -210,9 +203,7 @@ describe('Documentation Examples: list.md', () => {
       ]);
 
       // Blocked fields return 400
-      const blockedPassword = await request(app).get(
-        '/items?password=secret123'
-      );
+      const blockedPassword = await request(app).get('/items?password=secret123');
       expect(blockedPassword.status).toBe(400);
 
       const blockedKey = await request(app).get('/items?secret_key=key123');
@@ -260,7 +251,7 @@ describe('Documentation Examples: list.md', () => {
       // Allowed
       const allowed = await request(app).get('/items?api:order_by=name');
       expect(allowed.status).toBe(200);
-      expect(allowed.body.data.map((d) => d.name)).toEqual(['Alpha', 'Zeta']);
+      expect(allowed.body.data.map(d => d.name)).toEqual(['Alpha', 'Zeta']);
 
       // Blocked: price not in whitelist
       const blocked = await request(app).get('/items?api:order_by=price');
@@ -281,14 +272,10 @@ describe('Documentation Examples: list.md', () => {
       ]);
 
       // Blocked fields return 400
-      const blockedPassword = await request(app).get(
-        '/items?api:order_by=password'
-      );
+      const blockedPassword = await request(app).get('/items?api:order_by=password');
       expect(blockedPassword.status).toBe(400);
 
-      const blockedKey = await request(app).get(
-        '/items?api:order_by=secret_key'
-      );
+      const blockedKey = await request(app).get('/items?api:order_by=secret_key');
       expect(blockedKey.status).toBe(400);
 
       // Other fields still work
@@ -313,7 +300,7 @@ describe('Documentation Examples: list.md', () => {
       const res = await request(app).get('/items?api:order_by=name');
       expect(res.status).toBe(200);
       // Returns in default order (id ASC = insertion order)
-      expect(res.body.data.map((d) => d.name)).toEqual(['Zeta', 'Alpha']);
+      expect(res.body.data.map(d => d.name)).toEqual(['Zeta', 'Alpha']);
     });
 
     // Documentation: default_order_by and default_order_dir
@@ -349,14 +336,8 @@ describe('Documentation Examples: list.md', () => {
 
       const res = await request(app).get('/items');
       expect(res.status).toBe(200);
-      expect(res.body.data.map((d) => d.name)).toEqual([
-        'Newest',
-        'Middle',
-        'Oldest',
-      ]);
-      expect(res.body.meta.ordering).toEqual([
-        { order_by: 'created_at', direction: 'DESC' },
-      ]);
+      expect(res.body.data.map(d => d.name)).toEqual(['Newest', 'Middle', 'Oldest']);
+      expect(res.body.meta.ordering).toEqual([{ order_by: 'created_at', direction: 'DESC' }]);
     });
   });
 
@@ -422,9 +403,7 @@ describe('Documentation Examples: list.md', () => {
       const res = await request(app).get('/items?api:order_by=name');
       expect(res.status).toBe(200);
       expect(res.body.meta).toHaveProperty('ordering');
-      expect(res.body.meta.ordering).toEqual([
-        { order_by: 'name', direction: 'ASC' },
-      ]);
+      expect(res.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'ASC' }]);
     });
   });
 
@@ -444,10 +423,7 @@ describe('Documentation Examples: list.md', () => {
       const res = await request(app).get('/items?name:icontains=phone');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((d) => d.name).sort()).toEqual([
-        'Android Phone',
-        'iPhone 15',
-      ]);
+      expect(res.body.data.map(d => d.name).sort()).toEqual(['Android Phone', 'iPhone 15']);
     });
 
     // Documentation: :not_icontains - Case-insensitive does not contain
@@ -483,10 +459,7 @@ describe('Documentation Examples: list.md', () => {
       const res = await request(app).get('/items?name:starts_with=Product');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((d) => d.name).sort()).toEqual([
-        'Product Alpha',
-        'Product Beta',
-      ]);
+      expect(res.body.data.map(d => d.name).sort()).toEqual(['Product Alpha', 'Product Beta']);
     });
 
     // Documentation: :ends_with - Ends with
@@ -522,10 +495,7 @@ describe('Documentation Examples: list.md', () => {
       const res = await request(app).get('/items?price:gte=100');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((d) => d.name).sort()).toEqual([
-        'Expensive',
-        'Mid',
-      ]);
+      expect(res.body.data.map(d => d.name).sort()).toEqual(['Expensive', 'Mid']);
     });
 
     // Documentation: :in - In list (comma-separated)
@@ -540,15 +510,10 @@ describe('Documentation Examples: list.md', () => {
         { name: 'Chair', category: 'furniture', price: 150 },
       ]);
 
-      const res = await request(app).get(
-        '/items?category:in=electronics,books'
-      );
+      const res = await request(app).get('/items?category:in=electronics,books');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((d) => d.category).sort()).toEqual([
-        'books',
-        'electronics',
-      ]);
+      expect(res.body.data.map(d => d.category).sort()).toEqual(['books', 'electronics']);
     });
 
     // Documentation: :neq - Not equal
@@ -566,7 +531,7 @@ describe('Documentation Examples: list.md', () => {
       const res = await request(app).get('/items?status:neq=deleted');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.status !== 'deleted')).toBe(true);
+      expect(res.body.data.every(d => d.status !== 'deleted')).toBe(true);
     });
 
     // Documentation: :gt - Greater than
@@ -620,10 +585,7 @@ describe('Documentation Examples: list.md', () => {
       const res = await request(app).get('/items?price:lte=100');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((d) => d.name).sort()).toEqual([
-        'Cheap',
-        'Medium',
-      ]);
+      expect(res.body.data.map(d => d.name).sort()).toEqual(['Cheap', 'Medium']);
     });
 
     // Documentation: :not_in - Not in list
@@ -638,9 +600,7 @@ describe('Documentation Examples: list.md', () => {
         { name: 'Chair', category: 'furniture', price: 150 },
       ]);
 
-      const res = await request(app).get(
-        '/items?category:not_in=electronics,books'
-      );
+      const res = await request(app).get('/items?category:not_in=electronics,books');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].category).toBe('furniture');
@@ -664,14 +624,8 @@ describe('Documentation Examples: list.md', () => {
 
       const res = await request(app).get('/items?api:order_by=-name');
       expect(res.status).toBe(200);
-      expect(res.body.data.map((d) => d.name)).toEqual([
-        'Zeta',
-        'Mid',
-        'Alpha',
-      ]);
-      expect(res.body.meta.ordering).toEqual([
-        { order_by: 'name', direction: 'DESC' },
-      ]);
+      expect(res.body.data.map(d => d.name)).toEqual(['Zeta', 'Mid', 'Alpha']);
+      expect(res.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'DESC' }]);
     });
 
     // Documentation: Multiple fields with global direction
@@ -688,16 +642,10 @@ describe('Documentation Examples: list.md', () => {
         { name: 'Beta', category: 'A', price: 150 },
       ]);
 
-      const res = await request(app).get(
-        '/items?api:order_by=category,name&api:order_dir=ASC'
-      );
+      const res = await request(app).get('/items?api:order_by=category,name&api:order_dir=ASC');
       expect(res.status).toBe(200);
       // Category A first (Alpha order: Beta, Zeta), then B (Alpha)
-      expect(res.body.data.map((d) => d.name)).toEqual([
-        'Beta',
-        'Zeta',
-        'Alpha',
-      ]);
+      expect(res.body.data.map(d => d.name)).toEqual(['Beta', 'Zeta', 'Alpha']);
       expect(res.body.meta.ordering).toEqual([
         { order_by: 'category', direction: 'ASC' },
         { order_by: 'name', direction: 'ASC' },
@@ -723,7 +671,7 @@ describe('Documentation Examples: list.md', () => {
       const page1 = await request(app).get('/items?api:page=1&api:page_size=2');
       expect(page1.status).toBe(200);
       expect(page1.body.data).toHaveLength(2);
-      expect(page1.body.data.map((d) => d.name)).toEqual(['Item1', 'Item2']);
+      expect(page1.body.data.map(d => d.name)).toEqual(['Item1', 'Item2']);
       expect(page1.body.meta.paging).toMatchObject({
         page: 1,
         size: 2,
@@ -733,7 +681,7 @@ describe('Documentation Examples: list.md', () => {
 
       const page2 = await request(app).get('/items?api:page=2&api:page_size=2');
       expect(page2.status).toBe(200);
-      expect(page2.body.data.map((d) => d.name)).toEqual(['Item3', 'Item4']);
+      expect(page2.body.data.map(d => d.name)).toEqual(['Item3', 'Item4']);
     });
   });
 
@@ -763,10 +711,8 @@ describe('Documentation Examples: list.md', () => {
       expect(res.body.data).toHaveLength(2);
       expect(res.body.meta.paging.size).toBe(2);
       // Uses model default ordering
-      expect(res.body.data.map((d) => d.name)).toEqual(['Gamma', 'Beta']);
-      expect(res.body.meta.ordering).toEqual([
-        { order_by: 'name', direction: 'DESC' },
-      ]);
+      expect(res.body.data.map(d => d.name)).toEqual(['Gamma', 'Beta']);
+      expect(res.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'DESC' }]);
     });
   });
 
@@ -781,9 +727,7 @@ describe('Documentation Examples: list.md', () => {
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
-      await seed(Item, [
-        { name: 'Item1', category: 'A', price: 100, external_id: 'ext-123' },
-      ]);
+      await seed(Item, [{ name: 'Item1', category: 'A', price: 100, external_id: 'ext-123' }]);
 
       const res = await request(app).get('/items');
       expect(res.status).toBe(200);
@@ -833,7 +777,7 @@ describe('Documentation Examples: list.md', () => {
           name: { type: DataTypes.STRING },
           external_id: { type: DataTypes.STRING },
         },
-        { tableName: 'doc_list_categories', timestamps: false }
+        { tableName: 'doc_list_categories', timestamps: false },
       );
 
       const Product = sequelizeInstance.define(
@@ -848,7 +792,7 @@ describe('Documentation Examples: list.md', () => {
           price: { type: DataTypes.DECIMAL(10, 2) },
           category_id: { type: DataTypes.INTEGER },
         },
-        { tableName: 'doc_list_products', timestamps: false }
+        { tableName: 'doc_list_products', timestamps: false },
       );
 
       Product.belongsTo(Category, { foreignKey: 'category_id' });
@@ -874,7 +818,7 @@ describe('Documentation Examples: list.md', () => {
         '/products',
         list(Product, {
           relation_id_mapping: [{ model: Category, id_field: 'external_id' }],
-        })
+        }),
       );
 
       const res = await request(app).get('/products');
@@ -895,14 +839,9 @@ describe('Documentation Examples: list.md', () => {
       // Re-mount with modelOptions
       const appWithOptions = express();
       appWithOptions.use(express.json());
-      appWithOptions.use(
-        '/items',
-        list(ctx.Item, {}, { attributes: ['id', 'name', 'price'] })
-      );
+      appWithOptions.use('/items', list(ctx.Item, {}, { attributes: ['id', 'name', 'price'] }));
 
-      await seed(Item, [
-        { name: 'Laptop', category: 'electronics', price: 999 },
-      ]);
+      await seed(Item, [{ name: 'Laptop', category: 'electronics', price: 999 }]);
 
       const res = await request(appWithOptions).get('/items');
       expect(res.status).toBe(200);
@@ -925,7 +864,7 @@ describe('Documentation Examples: list.md', () => {
           },
           name: { type: DataTypes.STRING },
         },
-        { tableName: 'doc_list_inc_categories', timestamps: false }
+        { tableName: 'doc_list_inc_categories', timestamps: false },
       );
 
       const Product = sequelizeInstance.define(
@@ -940,7 +879,7 @@ describe('Documentation Examples: list.md', () => {
           price: { type: DataTypes.DECIMAL(10, 2) },
           category_id: { type: DataTypes.INTEGER },
         },
-        { tableName: 'doc_list_inc_products', timestamps: false }
+        { tableName: 'doc_list_inc_products', timestamps: false },
       );
 
       Product.belongsTo(Category, { foreignKey: 'category_id' });
@@ -960,10 +899,7 @@ describe('Documentation Examples: list.md', () => {
       app.use(express.json());
 
       // modelOptions is the second argument to list()
-      app.use(
-        '/products',
-        list(Product, {}, { include: [{ model: Category, as: 'Category' }] })
-      );
+      app.use('/products', list(Product, {}, { include: [{ model: Category, as: 'Category' }] }));
 
       const res = await request(app).get('/products');
       expect(res.status).toBe(200);
@@ -986,17 +922,12 @@ describe('Documentation Examples: list.md', () => {
       // Create app with modelOptions.where
       const appWithWhere = express();
       appWithWhere.use(express.json());
-      appWithWhere.use(
-        '/items',
-        list(Item, {}, { where: { category: 'electronics' } })
-      );
+      appWithWhere.use('/items', list(Item, {}, { where: { category: 'electronics' } }));
 
       const res = await request(appWithWhere).get('/items');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.category === 'electronics')).toBe(
-        true
-      );
+      expect(res.body.data.every(d => d.category === 'electronics')).toBe(true);
     });
   });
 
@@ -1016,7 +947,7 @@ describe('Documentation Examples: list.md', () => {
           name: { type: DataTypes.STRING },
           country: { type: DataTypes.STRING },
         },
-        { tableName: 'doc_list_filt_authors', timestamps: false }
+        { tableName: 'doc_list_filt_authors', timestamps: false },
       );
 
       const Book = sequelizeInstance.define(
@@ -1030,7 +961,7 @@ describe('Documentation Examples: list.md', () => {
           title: { type: DataTypes.STRING },
           author_id: { type: DataTypes.INTEGER },
         },
-        { tableName: 'doc_list_filt_books', timestamps: false }
+        { tableName: 'doc_list_filt_books', timestamps: false },
       );
 
       Book.belongsTo(Author, { foreignKey: 'author_id' });
@@ -1053,8 +984,8 @@ describe('Documentation Examples: list.md', () => {
         list(
           Book,
           { allow_filtering_on: ['Author.country'] },
-          { include: [{ model: Author, as: 'Author' }] }
-        )
+          { include: [{ model: Author, as: 'Author' }] },
+        ),
       );
 
       const res = await request(app).get('/books?Author.country=USA');
@@ -1073,11 +1004,11 @@ describe('Documentation Examples: list.md', () => {
 
       const ctx = await buildAppAndModel({
         listOptions: {
-          pre: async (_context) => {
+          pre: async _context => {
             preHookCalled = true;
             return { timestamp: 12345 };
           },
-          post: async (context) => {
+          post: async context => {
             postHookCalled = true;
             // Verify pre result is accessible
             expect(context.preResult).toEqual({ timestamp: 12345 });
@@ -1124,7 +1055,7 @@ describe('Documentation Examples: list.md', () => {
       expect(res.status).toBe(200);
       // Only category A items returned due to middleware
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.category === 'A')).toBe(true);
+      expect(res.body.data.every(d => d.category === 'A')).toBe(true);
     });
   });
 });

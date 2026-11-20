@@ -36,11 +36,11 @@ describe('req.apialize Helper Functions', () => {
       {
         tableName: 'context_helper_items',
         timestamps: false,
-      }
+      },
     );
 
     // Add a scope for testing
-    Item.addScope('byTenant', (tenantId) => ({
+    Item.addScope('byTenant', tenantId => ({
       where: { tenant_id: tenantId },
     }));
 
@@ -102,74 +102,69 @@ describe('req.apialize Helper Functions', () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Apply tenant filtering using req.apialize helper
           context.apply_where({ tenant_id: 1 });
           return { tenantFiltered: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(3); // Only tenant 1 items
-    expect(response.body.data.every((item) => item.tenant_id === 1)).toBe(true);
+    expect(response.body.data.every(item => item.tenant_id === 1)).toBe(true);
   });
 
   test('req.apialize.apply_where should merge multiple conditions', async () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Apply multiple conditions
           context.apply_where({ tenant_id: 1 });
           context.apply_where({ status: 'active' });
           context.apply_where({ price: { [Op.gt]: 100 } });
           return { multipleFiltersApplied: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(2); // Laptop and Desk (active, tenant 1, price > 100)
-    expect(response.body.data.map((item) => item.name).sort()).toEqual([
-      'Desk',
-      'Laptop',
-    ]);
+    expect(response.body.data.map(item => item.name).sort()).toEqual(['Desk', 'Laptop']);
   });
 
   test('req.apialize.applyScope should apply Sequelize scopes', async () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Apply scopes using req.apialize helper
           context.apply_scope('byTenant', 1);
           context.apply_scope('activeOnly');
           return { scopesApplied: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(2); // Active items in tenant 1
-    expect(
-      response.body.data.every(
-        (item) => item.tenant_id === 1 && item.status === 'active'
-      )
-    ).toBe(true);
+    expect(response.body.data.every(item => item.tenant_id === 1 && item.status === 'active')).toBe(
+      true,
+    );
   });
 
   test('req.apialize.apply_where_if_not_exists should only add non-existing conditions', async () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // First add a condition
           context.apply_where({ tenant_id: 1 });
 
@@ -181,25 +176,23 @@ describe('req.apialize Helper Functions', () => {
 
           return { conditionalApplied: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(2); // tenant_id stays 1, status added as active
-    expect(
-      response.body.data.every(
-        (item) => item.tenant_id === 1 && item.status === 'active'
-      )
-    ).toBe(true);
+    expect(response.body.data.every(item => item.tenant_id === 1 && item.status === 'active')).toBe(
+      true,
+    );
   });
 
   test('req.apialize.remove_where should remove specified conditions', async () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Add some conditions
           context.apply_where({
             tenant_id: 1,
@@ -212,24 +205,21 @@ describe('req.apialize Helper Functions', () => {
 
           return { conditionRemoved: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(2); // Laptop and Desk (active, tenant 1, no category filter)
-    expect(response.body.data.map((item) => item.name).sort()).toEqual([
-      'Desk',
-      'Laptop',
-    ]);
+    expect(response.body.data.map(item => item.name).sort()).toEqual(['Desk', 'Laptop']);
   });
 
   test('req.apialize.replace_where should replace entire where clause', async () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Start with some conditions
           context.apply_where({
             tenant_id: 1,
@@ -243,23 +233,21 @@ describe('req.apialize Helper Functions', () => {
 
           return { whereReplaced: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(2); // Only electronics items (both tenants)
-    expect(
-      response.body.data.every((item) => item.category === 'electronics')
-    ).toBe(true);
+    expect(response.body.data.every(item => item.category === 'electronics')).toBe(true);
   });
 
   test('req.apialize.apply_multiple_where should apply array of conditions', async () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Apply multiple conditions at once
           context.apply_multiple_where([
             { tenant_id: 1 },
@@ -269,24 +257,21 @@ describe('req.apialize Helper Functions', () => {
 
           return { multipleApplied: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(2); // Laptop and Desk
-    expect(response.body.data.map((item) => item.name).sort()).toEqual([
-      'Desk',
-      'Laptop',
-    ]);
+    expect(response.body.data.map(item => item.name).sort()).toEqual(['Desk', 'Laptop']);
   });
 
   test('req.apialize.apply_where should overwrite existing conditions', async () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Apply initial condition
           context.apply_where({ tenant_id: 1 });
 
@@ -295,7 +280,7 @@ describe('req.apialize Helper Functions', () => {
 
           return { overwriteTest: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
@@ -310,7 +295,7 @@ describe('req.apialize Helper Functions', () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Apply multiple conditions in sequence
           context.apply_where({ tenant_id: 1 });
           context.apply_where({ status: 'active' });
@@ -318,7 +303,7 @@ describe('req.apialize Helper Functions', () => {
 
           return { sequentialTest: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
@@ -351,14 +336,14 @@ describe('req.apialize Helper Functions', () => {
       '/items',
       list(Item, {
         middleware: [userMiddleware, tenantMiddleware],
-      })
+      }),
     );
 
     const response = await request(app).get('/items');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(3); // Only tenant 1 items
-    expect(response.body.data.every((item) => item.tenant_id === 1)).toBe(true);
+    expect(response.body.data.every(item => item.tenant_id === 1)).toBe(true);
   });
 
   test('helper functions should be available directly on context object', async () => {
@@ -367,13 +352,12 @@ describe('req.apialize Helper Functions', () => {
     app.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           // Test that helper functions are available directly on context
           contextHelperCheck = {
             hasApplyWhere: typeof context.apply_where === 'function',
             hasApplyScope: typeof context.applyScope === 'function',
-            hasApplyMultipleWhere:
-              typeof context.apply_multiple_where === 'function',
+            hasApplyMultipleWhere: typeof context.apply_multiple_where === 'function',
             hasRemoveWhere: typeof context.remove_where === 'function',
             hasReplaceWhere: typeof context.replace_where === 'function',
           };
@@ -383,7 +367,7 @@ describe('req.apialize Helper Functions', () => {
 
           return { contextCheck: true };
         },
-      })
+      }),
     );
 
     const response = await request(app).get('/items');

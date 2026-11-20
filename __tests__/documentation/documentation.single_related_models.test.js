@@ -32,7 +32,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -45,7 +45,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -60,7 +60,7 @@ describe('Documentation: single_related_models.md examples', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['list', 'get'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -68,12 +68,8 @@ describe('Documentation: single_related_models.md examples', () => {
       const userRes = await request(app).post('/users').send({ name: 'John' });
       const userId = userRes.body.id;
 
-      await request(app)
-        .post('/posts')
-        .send({ user_id: userId, title: 'First Post' });
-      await request(app)
-        .post('/posts')
-        .send({ user_id: userId, title: 'Second Post' });
+      await request(app).post('/posts').send({ user_id: userId, title: 'First Post' });
+      await request(app).post('/posts').send({ user_id: userId, title: 'Second Post' });
 
       // GET /users/:id - single user
       const singleRes = await request(app).get(`/users/${userId}`);
@@ -105,7 +101,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -119,7 +115,7 @@ describe('Documentation: single_related_models.md examples', () => {
           title: { type: DataTypes.STRING(100), allowNull: false },
           content: { type: DataTypes.TEXT, allowNull: true },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -136,18 +132,10 @@ describe('Documentation: single_related_models.md examples', () => {
           related: [
             {
               model: Post,
-              operations: [
-                'list',
-                'search',
-                'get',
-                'post',
-                'put',
-                'patch',
-                'delete',
-              ],
+              operations: ['list', 'search', 'get', 'post', 'put', 'patch', 'delete'],
             },
           ],
-        })
+        }),
       );
 
       // Create user
@@ -191,15 +179,11 @@ describe('Documentation: single_related_models.md examples', () => {
       expect(patchRes.status).toBe(200);
 
       // Verify patch
-      const verifyRes = await request(app).get(
-        `/users/${userId}/posts/${postId}`
-      );
+      const verifyRes = await request(app).get(`/users/${userId}/posts/${postId}`);
       expect(verifyRes.body.record.title).toBe('Patched');
 
       // DELETE
-      const deleteRes = await request(app).delete(
-        `/users/${userId}/posts/${postId}`
-      );
+      const deleteRes = await request(app).delete(`/users/${userId}/posts/${postId}`);
       expect(deleteRes.status).toBe(200);
 
       // Verify deletion
@@ -221,7 +205,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const RelatedThing = sequelize.define(
         'RelatedThing',
@@ -234,7 +218,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'related_things', timestamps: false }
+        { tableName: 'related_things', timestamps: false },
       );
 
       User.hasMany(RelatedThing, { foreignKey: 'user_id' });
@@ -249,7 +233,7 @@ describe('Documentation: single_related_models.md examples', () => {
         '/users',
         single(User, {
           related: [{ model: RelatedThing, operations: ['list'] }],
-        })
+        }),
       );
 
       // Path should be /related_things (snake_case + pluralized)
@@ -270,7 +254,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -283,7 +267,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -304,7 +288,7 @@ describe('Documentation: single_related_models.md examples', () => {
               operations: ['list', 'get'],
             },
           ],
-        })
+        }),
       );
 
       // Custom path /articles should work
@@ -327,7 +311,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -340,7 +324,7 @@ describe('Documentation: single_related_models.md examples', () => {
           author_id: { type: DataTypes.INTEGER, allowNull: false }, // Custom FK name
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'author_id' });
@@ -362,7 +346,7 @@ describe('Documentation: single_related_models.md examples', () => {
               operations: ['list', 'get'],
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get(`/users/${user.id}/posts`);
@@ -384,7 +368,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -397,7 +381,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -425,7 +409,7 @@ describe('Documentation: single_related_models.md examples', () => {
               operations: ['list'],
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get(`/users/${user.id}/posts`);
@@ -449,7 +433,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -462,7 +446,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
       const Comment = sequelize.define(
         'Comment',
@@ -475,7 +459,7 @@ describe('Documentation: single_related_models.md examples', () => {
           post_id: { type: DataTypes.INTEGER, allowNull: false },
           text: { type: DataTypes.TEXT, allowNull: false },
         },
-        { tableName: 'comments', timestamps: false }
+        { tableName: 'comments', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -506,7 +490,7 @@ describe('Documentation: single_related_models.md examples', () => {
               ],
             },
           ],
-        })
+        }),
       );
 
       // GET /users/:userId/posts
@@ -515,22 +499,18 @@ describe('Documentation: single_related_models.md examples', () => {
       expect(postsRes.body.data).toHaveLength(1);
 
       // GET /users/:userId/posts/:postId
-      const postRes = await request(app).get(
-        `/users/${user.id}/posts/${post.id}`
-      );
+      const postRes = await request(app).get(`/users/${user.id}/posts/${post.id}`);
       expect(postRes.status).toBe(200);
 
       // GET /users/:userId/posts/:postId/comments
-      const commentsRes = await request(app).get(
-        `/users/${user.id}/posts/${post.id}/comments`
-      );
+      const commentsRes = await request(app).get(`/users/${user.id}/posts/${post.id}/comments`);
       expect(commentsRes.status).toBe(200);
       expect(commentsRes.body.data).toHaveLength(2);
 
       // GET /users/:userId/posts/:postId/comments/:commentId
       const commentId = commentsRes.body.data[0].id;
       const commentRes = await request(app).get(
-        `/users/${user.id}/posts/${post.id}/comments/${commentId}`
+        `/users/${user.id}/posts/${post.id}/comments/${commentId}`,
       );
       expect(commentRes.status).toBe(200);
 
@@ -564,7 +544,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -577,7 +557,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -601,7 +581,7 @@ describe('Documentation: single_related_models.md examples', () => {
               operations: ['list', 'get', 'post'],
             },
           ],
-        })
+        }),
       );
 
       // Use external_id in URL
@@ -634,7 +614,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -647,7 +627,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -666,7 +646,7 @@ describe('Documentation: single_related_models.md examples', () => {
               operations: ['post'],
             },
           ],
-        })
+        }),
       );
 
       // POST without user_id in body - FK should be auto-set
@@ -694,7 +674,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -712,7 +692,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -738,13 +718,11 @@ describe('Documentation: single_related_models.md examples', () => {
               operations: ['list', 'get'],
             },
           ],
-        })
+        }),
       );
 
       // GET post by external_id
-      const res = await request(app).get(
-        `/users/${user.id}/posts/post-uuid-123`
-      );
+      const res = await request(app).get(`/users/${user.id}/posts/post-uuid-123`);
       expect(res.status).toBe(200);
       expect(res.body.record.title).toBe('Post 1');
     });
@@ -763,7 +741,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -776,7 +754,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -796,19 +774,15 @@ describe('Documentation: single_related_models.md examples', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['list', 'get'] }],
-        })
+        }),
       );
 
       // User 1's post - should work
-      const res1 = await request(app).get(
-        `/users/${user1.id}/posts/${post1.id}`
-      );
+      const res1 = await request(app).get(`/users/${user1.id}/posts/${post1.id}`);
       expect(res1.status).toBe(200);
 
       // User 2's post through User 1's endpoint - should 404
-      const res2 = await request(app).get(
-        `/users/${user1.id}/posts/${post2.id}`
-      );
+      const res2 = await request(app).get(`/users/${user1.id}/posts/${post2.id}`);
       expect(res2.status).toBe(404);
     });
   });
@@ -826,7 +800,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const Post = sequelize.define(
         'Post',
@@ -839,7 +813,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           title: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'posts', timestamps: false }
+        { tableName: 'posts', timestamps: false },
       );
       const Comment = sequelize.define(
         'Comment',
@@ -852,7 +826,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           text: { type: DataTypes.TEXT, allowNull: false },
         },
-        { tableName: 'comments', timestamps: false }
+        { tableName: 'comments', timestamps: false },
       );
       const Notification = sequelize.define(
         'Notification',
@@ -865,7 +839,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           message: { type: DataTypes.STRING(255), allowNull: false },
         },
-        { tableName: 'notifications', timestamps: false }
+        { tableName: 'notifications', timestamps: false },
       );
 
       User.hasMany(Post, { foreignKey: 'user_id' });
@@ -896,7 +870,7 @@ describe('Documentation: single_related_models.md examples', () => {
               options: { default_page_size: 20 },
             },
           ],
-        })
+        }),
       );
 
       // GET /users/:id/posts
@@ -910,9 +884,7 @@ describe('Documentation: single_related_models.md examples', () => {
       expect(commentsRes.body.data).toHaveLength(1);
 
       // GET /users/:id/notifications (custom path)
-      const notificationsRes = await request(app).get(
-        `/users/${user.id}/notifications`
-      );
+      const notificationsRes = await request(app).get(`/users/${user.id}/notifications`);
       expect(notificationsRes.status).toBe(200);
       expect(notificationsRes.body.data).toHaveLength(1);
       expect(notificationsRes.body.meta.paging.size).toBe(20);
@@ -932,7 +904,7 @@ describe('Documentation: single_related_models.md examples', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'users', timestamps: false }
+        { tableName: 'users', timestamps: false },
       );
       const AuditLog = sequelize.define(
         'AuditLog',
@@ -945,7 +917,7 @@ describe('Documentation: single_related_models.md examples', () => {
           user_id: { type: DataTypes.INTEGER, allowNull: false },
           action: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'audit_logs', timestamps: false }
+        { tableName: 'audit_logs', timestamps: false },
       );
 
       User.hasMany(AuditLog, { foreignKey: 'user_id' });
@@ -966,7 +938,7 @@ describe('Documentation: single_related_models.md examples', () => {
               operations: ['list'], // Read-only
             },
           ],
-        })
+        }),
       );
 
       // LIST should work
@@ -980,9 +952,7 @@ describe('Documentation: single_related_models.md examples', () => {
       expect(postRes.status).toBe(404);
 
       // DELETE should not exist (404)
-      const deleteRes = await request(app).delete(
-        `/users/${user.id}/activity/1`
-      );
+      const deleteRes = await request(app).delete(`/users/${user.id}/activity/1`);
       expect(deleteRes.status).toBe(404);
     });
   });

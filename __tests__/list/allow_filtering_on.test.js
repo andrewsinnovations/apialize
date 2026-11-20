@@ -55,7 +55,7 @@ describe('Filtering Field Controls', () => {
       {
         tableName: 'items',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -109,17 +109,13 @@ describe('Filtering Field Controls', () => {
       const res1 = await request(app).get('/items?category=electronics');
       expect(res1.status).toBe(200);
       expect(res1.body.data.length).toBe(2);
-      expect(
-        res1.body.data.every((item) => item.category === 'electronics')
-      ).toBe(true);
+      expect(res1.body.data.every(item => item.category === 'electronics')).toBe(true);
 
       // Filter by status (allowed)
       const res2 = await request(app).get('/items?status=active');
       expect(res2.status).toBe(200);
       expect(res2.body.data.length).toBe(2);
-      expect(res2.body.data.every((item) => item.status === 'active')).toBe(
-        true
-      );
+      expect(res2.body.data.every(item => item.status === 'active')).toBe(true);
     });
 
     test('returns 400 when filtering on field not in allow_filtering_on list', async () => {
@@ -181,15 +177,11 @@ describe('Filtering Field Controls', () => {
       });
       await seedData(Item);
 
-      const res = await request(app).get(
-        '/items?category=electronics&status=active'
-      );
+      const res = await request(app).get('/items?category=electronics&status=active');
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(2);
       expect(
-        res.body.data.every(
-          (item) => item.category === 'electronics' && item.status === 'active'
-        )
+        res.body.data.every(item => item.category === 'electronics' && item.status === 'active'),
       ).toBe(true);
     });
 

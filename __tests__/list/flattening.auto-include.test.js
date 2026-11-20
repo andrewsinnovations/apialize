@@ -29,7 +29,7 @@ describe('Response Flattening - Auto Include Creation', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     const PersonNames = sequelize.define(
@@ -45,7 +45,7 @@ describe('Response Flattening - Auto Include Creation', () => {
       {
         timestamps: false,
         tableName: 'person_names',
-      }
+      },
     );
 
     // Associations
@@ -124,8 +124,8 @@ describe('Response Flattening - Auto Include Creation', () => {
               attributes: ['first_name', 'last_name'],
             },
           },
-          {} // Empty modelOptions - no include specified
-        )
+          {}, // Empty modelOptions - no include specified
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -157,8 +157,8 @@ describe('Response Flattening - Auto Include Creation', () => {
               attributes: ['first_name', 'last_name'],
             },
           },
-          {} // No explicit include
-        )
+          {}, // No explicit include
+        ),
       );
 
       const res = await request(app).get('/persons?first_name=John');
@@ -185,8 +185,8 @@ describe('Response Flattening - Auto Include Creation', () => {
               attributes: ['first_name', 'last_name'],
             },
           },
-          {} // No explicit include
-        )
+          {}, // No explicit include
+        ),
       );
 
       const res = await request(app).get('/persons?api:order_by=last_name');
@@ -211,15 +211,11 @@ describe('Response Flattening - Auto Include Creation', () => {
             flattening: {
               model: PersonNames,
               as: 'Names',
-              attributes: [
-                'first_name',
-                ['last_name', 'surname'],
-                ['age', 'person_age'],
-              ],
+              attributes: ['first_name', ['last_name', 'surname'], ['age', 'person_age']],
             },
-          }
+          },
           // No modelOptions with include
-        )
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -262,8 +258,8 @@ describe('Response Flattening - Auto Include Creation', () => {
                 where: { is_preferred: true }, // Additional filter
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -291,9 +287,9 @@ describe('Response Flattening - Auto Include Creation', () => {
               as: 'Names',
               attributes: ['first_name', ['last_name', 'surname']],
             },
-          }
+          },
           // No modelOptions with include
-        )
+        ),
       );
 
       const res = await request(app)
@@ -332,7 +328,7 @@ describe('Response Flattening - Auto Include Creation', () => {
             attributes: ['first_name'],
             required: false, // Should include persons without names
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -341,9 +337,7 @@ describe('Response Flattening - Auto Include Creation', () => {
       expect(res.body.data).toHaveLength(4); // All 4 persons including one without names
 
       // Find the person without names
-      const personWithoutNames = res.body.data.find(
-        (p) => p.login === 'no.name@example.com'
-      );
+      const personWithoutNames = res.body.data.find(p => p.login === 'no.name@example.com');
       expect(personWithoutNames).toBeDefined();
       expect(personWithoutNames.first_name).toBeUndefined();
     });
@@ -371,8 +365,8 @@ describe('Response Flattening - Auto Include Creation', () => {
           },
           {
             include: [{ model: PersonNames, as: 'Names', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons');
@@ -395,7 +389,7 @@ describe('Response Flattening - Auto Include Creation', () => {
             as: 'Names',
             attributes: ['first_name', 'age'],
           },
-        })
+        }),
       );
 
       // Test range filtering
@@ -418,7 +412,7 @@ describe('Response Flattening - Auto Include Creation', () => {
             as: 'Names',
             attributes: ['first_name', 'last_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -442,7 +436,7 @@ describe('Response Flattening - Auto Include Creation', () => {
             as: 'Names',
             attributes: ['first_name'],
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/persons?api:page=1&api:page_size=2');
@@ -470,7 +464,7 @@ describe('Response Flattening - Auto Include Creation', () => {
           first_name: { type: DataTypes.STRING, allowNull: true },
           last_name: { type: DataTypes.STRING, allowNull: true },
         },
-        { timestamps: false, tableName: 'person_names' }
+        { timestamps: false, tableName: 'person_names' },
       );
 
       const Person = sequelize.define(
@@ -485,7 +479,7 @@ describe('Response Flattening - Auto Include Creation', () => {
           primary_name_id: { type: DataTypes.INTEGER, allowNull: true },
           backup_name_id: { type: DataTypes.INTEGER, allowNull: true },
         },
-        { timestamps: false, tableName: 'persons' }
+        { timestamps: false, tableName: 'persons' },
       );
 
       Person.belongsTo(PersonNames, {
@@ -543,7 +537,7 @@ describe('Response Flattening - Auto Include Creation', () => {
               ],
             },
           ],
-        })
+        }),
       );
 
       const res = await request(app).get('/persons');
@@ -575,8 +569,8 @@ describe('Response Flattening - Auto Include Creation', () => {
           },
           {
             include: [{ model: PersonNames, as: 'PrimaryName' }],
-          }
-        )
+          },
+        ),
       );
 
       const res = await request(app).get('/persons');

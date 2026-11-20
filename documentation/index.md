@@ -139,8 +139,8 @@ app.use(
     {
       // Model options (shared configuration)
       include: [{ model: Category }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -166,7 +166,7 @@ const Item = sequelize.define(
         aliases: { externalName: 'internalColumn' },
       },
     },
-  }
+  },
 );
 ```
 

@@ -232,14 +232,14 @@ describe('VRM Multi-Tenant Application', () => {
         attributes: ['id'],
       });
 
-      const customerIds = customers.map((c) => c.id);
+      const customerIds = customers.map(c => c.id);
 
       const customerVehicles = await CustomerVehicle.findAll({
         where: { customerId: customerIds },
         attributes: ['vehicleId'],
       });
 
-      const vehicleIds = customerVehicles.map((cv) => cv.vehicleId);
+      const vehicleIds = customerVehicles.map(cv => cv.vehicleId);
 
       if (vehicleIds.length > 0) {
         req.apialize.apply_where({ id: vehicleIds });
@@ -270,7 +270,7 @@ describe('VRM Multi-Tenant Application', () => {
         attributes: ['id'],
       });
 
-      const customerIds = customers.map((c) => c.id);
+      const customerIds = customers.map(c => c.id);
 
       if (customerIds.length > 0) {
         req.apialize.apply_where({ customerId: customerIds });
@@ -294,27 +294,27 @@ describe('VRM Multi-Tenant Application', () => {
 
     app.use(
       '/api/service-records',
-      list(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      list(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      search(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      search(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      create(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      create(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      single(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      single(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      patch(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      patch(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
     app.use(
       '/api/service-records',
-      destroy(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions)
+      destroy(ServiceRecord, serviceRecordOptions, serviceRecordModelOptions),
     );
 
     const partsOptions = {
@@ -406,9 +406,7 @@ describe('VRM Multi-Tenant Application', () => {
   }
 
   async function login(username, password) {
-    const res = await request(app)
-      .post('/auth/login')
-      .send({ username, password });
+    const res = await request(app).post('/auth/login').send({ username, password });
     return res;
   }
 
@@ -422,12 +420,7 @@ describe('VRM Multi-Tenant Application', () => {
 
     beforeEach(async () => {
       org1 = await createOrganization('Test Dealership', 'test-dealership');
-      user1 = await createUser(
-        org1.id,
-        'testuser',
-        'password123',
-        'test@example.com'
-      );
+      user1 = await createUser(org1.id, 'testuser', 'password123', 'test@example.com');
     });
 
     test('successful login returns token and user info', async () => {
@@ -503,12 +496,7 @@ describe('VRM Multi-Tenant Application', () => {
       org1 = await createOrganization('Downtown Auto', 'downtown-auto');
       org2 = await createOrganization('Elite Motors', 'elite-motors');
 
-      await createUser(
-        org1.id,
-        'downtown_user',
-        'pass123',
-        'user@downtown.com'
-      );
+      await createUser(org1.id, 'downtown_user', 'pass123', 'user@downtown.com');
       await createUser(org2.id, 'elite_user', 'pass456', 'user@elite.com');
 
       const login1 = await login('downtown_user', 'pass123');
@@ -517,14 +505,11 @@ describe('VRM Multi-Tenant Application', () => {
     });
 
     test('creating a customer automatically assigns to user organization', async () => {
-      const res = await request(app)
-        .post('/api/customers')
-        .set(authHeader(token1))
-        .send({
-          firstName: 'New',
-          lastName: 'Customer',
-          email: 'new@example.com',
-        });
+      const res = await request(app).post('/api/customers').set(authHeader(token1)).send({
+        firstName: 'New',
+        lastName: 'Customer',
+        email: 'new@example.com',
+      });
 
       expect(res.status).toBe(201);
 
@@ -547,24 +532,19 @@ describe('VRM Multi-Tenant Application', () => {
     });
 
     test('create a new customer', async () => {
-      const res = await request(app)
-        .post('/api/customers')
-        .set(authHeader(token))
-        .send({
-          firstName: 'Alice',
-          lastName: 'Wonder',
-          email: 'alice@wonder.com',
-          phoneNumber: '+1-555-1234',
-          membershipTier: 'gold',
-        });
+      const res = await request(app).post('/api/customers').set(authHeader(token)).send({
+        firstName: 'Alice',
+        lastName: 'Wonder',
+        email: 'alice@wonder.com',
+        phoneNumber: '+1-555-1234',
+        membershipTier: 'gold',
+      });
 
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.id).toBeDefined();
 
-      const getRes = await request(app)
-        .get(`/api/customers/${res.body.id}`)
-        .set(authHeader(token));
+      const getRes = await request(app).get(`/api/customers/${res.body.id}`).set(authHeader(token));
 
       expect(getRes.status).toBe(200);
       expect(getRes.body.record.firstName).toBe('Alice');

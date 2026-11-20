@@ -51,7 +51,7 @@ async function buildAppAndModel({
           defaultValue: DataTypes.NOW,
         },
       },
-      { tableName: 'doc_search_items', timestamps: false }
+      { tableName: 'doc_search_items', timestamps: false },
     );
 
   Item.apialize = { ...(modelApialize || {}) };
@@ -70,7 +70,7 @@ async function seed(Item, rows) {
 }
 
 function names(res) {
-  return res.body.data.map((r) => r.name);
+  return res.body.data.map(r => r.name);
 }
 
 describe('Documentation Examples: search.md', () => {
@@ -170,7 +170,7 @@ describe('Documentation Examples: search.md', () => {
       // Ordered by price DESC
       expect(names(res)).toEqual(['Laptop', 'Headphones']);
       expect(parseFloat(res.body.data[0].price)).toBeGreaterThan(
-        parseFloat(res.body.data[1].price)
+        parseFloat(res.body.data[1].price),
       );
     });
   });
@@ -322,9 +322,7 @@ describe('Documentation Examples: search.md', () => {
       const res = await request(app).post('/items/search').send({});
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['Newest', 'Middle', 'Oldest']);
-      expect(res.body.meta.ordering).toEqual([
-        { order_by: 'created_at', direction: 'DESC' },
-      ]);
+      expect(res.body.meta.ordering).toEqual([{ order_by: 'created_at', direction: 'DESC' }]);
     });
   });
 
@@ -373,9 +371,7 @@ describe('Documentation Examples: search.md', () => {
         .send({ ordering: { order_by: 'name', direction: 'asc' } });
       expect(res.status).toBe(200);
       expect(res.body.meta).toHaveProperty('ordering');
-      expect(res.body.meta.ordering).toEqual([
-        { order_by: 'name', direction: 'ASC' },
-      ]);
+      expect(res.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'ASC' }]);
     });
   });
 
@@ -395,7 +391,7 @@ describe('Documentation Examples: search.md', () => {
           item_name: { type: DataTypes.STRING(100), allowNull: false },
           item_category: { type: DataTypes.STRING(50), allowNull: false },
         },
-        { tableName: 'doc_search_aliased_items', timestamps: false }
+        { tableName: 'doc_search_aliased_items', timestamps: false },
       );
 
       await sequelizeInstance.sync({ force: true });
@@ -414,7 +410,7 @@ describe('Documentation Examples: search.md', () => {
         search(Item, {
           aliases: { name: 'item_name', category: 'item_category' },
           path: '/',
-        })
+        }),
       );
 
       // Filter using external alias name
@@ -448,7 +444,7 @@ describe('Documentation Examples: search.md', () => {
           item_name: { type: DataTypes.STRING(100), allowNull: false },
           item_price: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
         },
-        { tableName: 'doc_search_aliased_items2', timestamps: false }
+        { tableName: 'doc_search_aliased_items2', timestamps: false },
       );
 
       await sequelizeInstance.sync({ force: true });
@@ -467,7 +463,7 @@ describe('Documentation Examples: search.md', () => {
         search(Item, {
           aliases: { name: 'item_name', price: 'item_price' },
           path: '/',
-        })
+        }),
       );
 
       const res = await request(app)
@@ -478,9 +474,7 @@ describe('Documentation Examples: search.md', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((item) => parseFloat(item.price) >= 100)).toBe(
-        true
-      );
+      expect(res.body.data.every(item => parseFloat(item.price) >= 100)).toBe(true);
     });
 
     test('aliases work with ordering', async () => {
@@ -497,7 +491,7 @@ describe('Documentation Examples: search.md', () => {
           item_name: { type: DataTypes.STRING(100), allowNull: false },
           item_price: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
         },
-        { tableName: 'doc_search_aliased_items3', timestamps: false }
+        { tableName: 'doc_search_aliased_items3', timestamps: false },
       );
 
       await sequelizeInstance.sync({ force: true });
@@ -516,7 +510,7 @@ describe('Documentation Examples: search.md', () => {
         search(Item, {
           aliases: { name: 'item_name', price: 'item_price' },
           path: '/',
-        })
+        }),
       );
 
       const res = await request(app)
@@ -566,9 +560,7 @@ describe('Documentation Examples: search.md', () => {
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
-      await seed(Item, [
-        { name: 'Laptop', category: 'electronics', price: 999 },
-      ]);
+      await seed(Item, [{ name: 'Laptop', category: 'electronics', price: 999 }]);
 
       const res = await request(app).post('/items/search').send({});
       expect(res.status).toBe(200);
@@ -595,9 +587,7 @@ describe('Documentation Examples: search.md', () => {
       const res = await request(app).post('/items/search').send({});
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.category === 'electronics')).toBe(
-        true
-      );
+      expect(res.body.data.every(d => d.category === 'electronics')).toBe(true);
     });
   });
 
@@ -713,9 +703,7 @@ describe('Documentation Examples: search.md', () => {
         .send({ ordering: { order_by: 'name', direction: 'asc' } });
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['Alpha', 'Mid', 'Zeta']);
-      expect(res.body.meta.ordering).toEqual([
-        { order_by: 'name', direction: 'ASC' },
-      ]);
+      expect(res.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'ASC' }]);
     });
 
     // Documentation: Multiple fields ordering (array)
@@ -819,10 +807,7 @@ describe('Documentation Examples: search.md', () => {
       const gteRes = await request(app)
         .post('/items/search')
         .send({ filtering: { price: { gte: 100 } } });
-      expect(gteRes.body.data.map((d) => d.name).sort()).toEqual([
-        'Expensive',
-        'Mid',
-      ]);
+      expect(gteRes.body.data.map(d => d.name).sort()).toEqual(['Expensive', 'Mid']);
 
       // gt
       const gtRes = await request(app)
@@ -834,10 +819,7 @@ describe('Documentation Examples: search.md', () => {
       const lteRes = await request(app)
         .post('/items/search')
         .send({ filtering: { price: { lte: 100 } } });
-      expect(lteRes.body.data.map((d) => d.name).sort()).toEqual([
-        'Cheap',
-        'Mid',
-      ]);
+      expect(lteRes.body.data.map(d => d.name).sort()).toEqual(['Cheap', 'Mid']);
 
       // lt
       const ltRes = await request(app)
@@ -867,10 +849,7 @@ describe('Documentation Examples: search.md', () => {
         });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((d) => d.category).sort()).toEqual([
-        'books',
-        'electronics',
-      ]);
+      expect(res.body.data.map(d => d.category).sort()).toEqual(['books', 'electronics']);
     });
 
     // Documentation: not_in - Not in list
@@ -916,9 +895,7 @@ describe('Documentation Examples: search.md', () => {
       // Note: SQLite's LIKE is case-insensitive, so both Phone matches appear
       // In production databases like PostgreSQL, this would be case-sensitive
       expect(containsRes.body.data.length).toBeGreaterThanOrEqual(1);
-      expect(containsRes.body.data.some((d) => d.name.includes('Phone'))).toBe(
-        true
-      );
+      expect(containsRes.body.data.some(d => d.name.includes('Phone'))).toBe(true);
     });
 
     // Documentation: icontains (case-insensitive)
@@ -997,18 +974,12 @@ describe('Documentation Examples: search.md', () => {
       const notStartsRes = await request(app)
         .post('/items/search')
         .send({ filtering: { name: { not_starts_with: 'Draft' } } });
-      expect(notStartsRes.body.data.map((d) => d.name).sort()).toEqual([
-        'Final Draft',
-        'Real Item',
-      ]);
+      expect(notStartsRes.body.data.map(d => d.name).sort()).toEqual(['Final Draft', 'Real Item']);
 
       const notEndsRes = await request(app)
         .post('/items/search')
         .send({ filtering: { name: { not_ends_with: 'Draft' } } });
-      expect(notEndsRes.body.data.map((d) => d.name).sort()).toEqual([
-        'Draft Item',
-        'Real Item',
-      ]);
+      expect(notEndsRes.body.data.map(d => d.name).sort()).toEqual(['Draft Item', 'Real Item']);
     });
   });
 
@@ -1080,7 +1051,7 @@ describe('Documentation Examples: search.md', () => {
           },
           name: { type: DataTypes.STRING(100), allowNull: false },
         },
-        { tableName: 'doc_labels', timestamps: false }
+        { tableName: 'doc_labels', timestamps: false },
       );
 
       const Artist = sequelizeInstance.define(
@@ -1094,7 +1065,7 @@ describe('Documentation Examples: search.md', () => {
           name: { type: DataTypes.STRING(100), allowNull: false },
           label_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'doc_artists', timestamps: false }
+        { tableName: 'doc_artists', timestamps: false },
       );
 
       const Album = sequelizeInstance.define(
@@ -1108,7 +1079,7 @@ describe('Documentation Examples: search.md', () => {
           title: { type: DataTypes.STRING(100), allowNull: false },
           artist_id: { type: DataTypes.INTEGER, allowNull: false },
         },
-        { tableName: 'doc_albums', timestamps: false }
+        { tableName: 'doc_albums', timestamps: false },
       );
 
       // Set up associations
@@ -1120,16 +1091,15 @@ describe('Documentation Examples: search.md', () => {
       await sequelizeInstance.sync({ force: true });
 
       // Seed data
-      const [sony, warner] = await Label.bulkCreate(
-        [{ name: 'Sony' }, { name: 'Warner' }],
-        { returning: true }
-      );
+      const [sony, warner] = await Label.bulkCreate([{ name: 'Sony' }, { name: 'Warner' }], {
+        returning: true,
+      });
       const [beethoven, prince] = await Artist.bulkCreate(
         [
           { name: 'Ludwig van Beethoven', label_id: sony.id },
           { name: 'Prince', label_id: warner.id },
         ],
-        { returning: true }
+        { returning: true },
       );
       await Album.bulkCreate([
         { title: 'Symphony No. 5', artist_id: beethoven.id },
@@ -1153,8 +1123,8 @@ describe('Documentation Examples: search.md', () => {
                 include: [{ model: Label, as: 'label' }],
               },
             ],
-          }
-        )
+          },
+        ),
       );
 
       sequelize = sequelizeInstance;
@@ -1175,10 +1145,7 @@ describe('Documentation Examples: search.md', () => {
 
       expect(warnerRes.status).toBe(200);
       expect(warnerRes.body.data).toHaveLength(2);
-      expect(warnerRes.body.data.map((d) => d.title).sort()).toEqual([
-        '1999',
-        'Purple Rain',
-      ]);
+      expect(warnerRes.body.data.map(d => d.title).sort()).toEqual(['1999', 'Purple Rain']);
     });
   });
 
@@ -1190,11 +1157,11 @@ describe('Documentation Examples: search.md', () => {
 
       const ctx = await buildAppAndModel({
         searchOptions: {
-          pre: async (_context) => {
+          pre: async _context => {
             preHookCalled = true;
             return { timestamp: 12345 };
           },
-          post: async (context) => {
+          post: async context => {
             postHookCalled = true;
             // Verify pre result is accessible
             expect(context.preResult).toEqual({ timestamp: 12345 });
@@ -1219,11 +1186,11 @@ describe('Documentation Examples: search.md', () => {
     test('hooks example with queryTime calculation', async () => {
       const ctx = await buildAppAndModel({
         searchOptions: {
-          pre: async (_context) => {
+          pre: async _context => {
             console.log('Query starting');
             return { startTime: Date.now() };
           },
-          post: async (context) => {
+          post: async context => {
             const duration = Date.now() - context.preResult.startTime;
             context.payload.meta.queryTime = duration;
           },
@@ -1266,7 +1233,7 @@ describe('Documentation Examples: search.md', () => {
       expect(res.status).toBe(200);
       // Only category A items returned due to middleware
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.category === 'A')).toBe(true);
+      expect(res.body.data.every(d => d.category === 'A')).toBe(true);
     });
   });
 
@@ -1368,12 +1335,10 @@ describe('Documentation Examples: search.md', () => {
       expect(res.status).toBe(200);
       // Only category A items (user-scoped)
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.every((d) => d.category === 'A')).toBe(true);
+      expect(res.body.data.every(d => d.category === 'A')).toBe(true);
       // Ordered by created_at DESC (default)
       expect(names(res)).toEqual(['New A', 'Old A']);
-      expect(res.body.meta.ordering).toEqual([
-        { order_by: 'created_at', direction: 'DESC' },
-      ]);
+      expect(res.body.meta.ordering).toEqual([{ order_by: 'created_at', direction: 'DESC' }]);
     });
 
     // Documentation: Multi-field Ordering with Pagination example
@@ -1441,10 +1406,7 @@ describe('Documentation Examples: search.md', () => {
             and: [
               { category: 'electronics' },
               {
-                or: [
-                  { price: { lt: 100 } },
-                  { name: { icontains: 'premium' } },
-                ],
+                or: [{ price: { lt: 100 } }, { name: { icontains: 'premium' } }],
               },
             ],
           },
@@ -1455,11 +1417,7 @@ describe('Documentation Examples: search.md', () => {
       // Premium Phone: electronics AND name icontains 'premium'
       // Basic Laptop: electronics AND price < 100
       expect(res.body.data).toHaveLength(3);
-      expect(names(res).sort()).toEqual([
-        'Basic Laptop',
-        'Budget Phone',
-        'Premium Phone',
-      ]);
+      expect(names(res).sort()).toEqual(['Basic Laptop', 'Budget Phone', 'Premium Phone']);
     });
   });
 });

@@ -34,7 +34,7 @@ describe('single() with related models', () => {
           unique: true,
         },
       },
-      { tableName: 'users', timestamps: false }
+      { tableName: 'users', timestamps: false },
     );
 
     // Post model
@@ -59,7 +59,7 @@ describe('single() with related models', () => {
           allowNull: false,
         },
       },
-      { tableName: 'posts', timestamps: false }
+      { tableName: 'posts', timestamps: false },
     );
 
     // Comment model
@@ -84,7 +84,7 @@ describe('single() with related models', () => {
           allowNull: false,
         },
       },
-      { tableName: 'comments', timestamps: false }
+      { tableName: 'comments', timestamps: false },
     );
 
     // Define associations
@@ -120,7 +120,7 @@ describe('single() with related models', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['list'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -160,9 +160,7 @@ describe('single() with related models', () => {
       expect(postsRes.body.data).toHaveLength(2);
       expect(postsRes.body.data[0].title).toMatch(/First Post|Second Post/);
       expect(postsRes.body.data[1].title).toMatch(/First Post|Second Post/);
-      expect(postsRes.body.data.every((post) => post.user_id === userId)).toBe(
-        true
-      );
+      expect(postsRes.body.data.every(post => post.user_id === userId)).toBe(true);
     });
 
     test('should create single related record endpoint', async () => {
@@ -172,7 +170,7 @@ describe('single() with related models', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['get'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -188,9 +186,7 @@ describe('single() with related models', () => {
       const postId = postRes.body.id;
 
       // Test the single related record endpoint (note pluralized path)
-      const singlePostRes = await request(app).get(
-        `/users/${userId}/posts/${postId}`
-      );
+      const singlePostRes = await request(app).get(`/users/${userId}/posts/${postId}`);
       expect(singlePostRes.status).toBe(200);
       expect(singlePostRes.body.success).toBe(true);
       expect(singlePostRes.body.record.title).toBe('Test Post');
@@ -204,7 +200,7 @@ describe('single() with related models', () => {
         '/users',
         single(User, {
           related: [{ model: Post, operations: ['get'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -228,9 +224,7 @@ describe('single() with related models', () => {
       const postId = postRes.body.id;
 
       // Try to access user2's post through user1's endpoint - should return 404 (note pluralized path)
-      const singlePostRes = await request(app).get(
-        `/users/${user1Id}/posts/${postId}`
-      );
+      const singlePostRes = await request(app).get(`/users/${user1Id}/posts/${postId}`);
       expect(singlePostRes.status).toBe(404);
     });
   });
@@ -242,10 +236,8 @@ describe('single() with related models', () => {
       app.use(
         '/users',
         single(User, {
-          related: [
-            { model: Post, foreignKey: 'user_id', operations: ['list'] },
-          ],
-        })
+          related: [{ model: Post, foreignKey: 'user_id', operations: ['list'] }],
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -273,7 +265,7 @@ describe('single() with related models', () => {
         '/users',
         single(User, {
           related: [{ model: Post, path: 'articles', operations: ['list'] }],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -310,7 +302,7 @@ describe('single() with related models', () => {
               operations: ['list'],
             },
           ],
-        })
+        }),
       );
       app.use('/posts', create(Post));
 
@@ -352,7 +344,7 @@ describe('single() with related models', () => {
             { model: Post, operations: ['list'] },
             { model: Comment, operations: ['list'] },
           ],
-        })
+        }),
       );
       app.use('/posts', create(Post));
       app.use('/comments', create(Comment));
@@ -394,7 +386,7 @@ describe('single() with related models', () => {
         '/posts',
         single(Post, {
           related: [{ model: Comment, operations: ['list'] }],
-        })
+        }),
       );
       app.use('/comments', create(Comment));
 
@@ -424,9 +416,7 @@ describe('single() with related models', () => {
       expect(commentsRes.status).toBe(200);
       expect(commentsRes.body.success).toBe(true);
       expect(commentsRes.body.data).toHaveLength(2);
-      expect(
-        commentsRes.body.data.every((comment) => comment.post_id === postId)
-      ).toBe(true);
+      expect(commentsRes.body.data.every(comment => comment.post_id === postId)).toBe(true);
     });
   });
 
@@ -450,7 +440,7 @@ describe('single() with related models', () => {
             allowNull: false,
           },
         },
-        { tableName: 'related_things', timestamps: false }
+        { tableName: 'related_things', timestamps: false },
       );
 
       await RelatedThing.sync({ force: true });
@@ -461,7 +451,7 @@ describe('single() with related models', () => {
         '/users',
         single(User, {
           related: [{ model: RelatedThing, operations: ['list'] }],
-        })
+        }),
       );
       app.use('/related-things', create(RelatedThing));
 
@@ -471,14 +461,10 @@ describe('single() with related models', () => {
         .send({ name: 'John Doe', email: 'john@example.com' });
       const userId = userRes.body.id;
 
-      await request(app)
-        .post('/related-things')
-        .send({ name: 'Test Thing', user_id: userId });
+      await request(app).post('/related-things').send({ name: 'Test Thing', user_id: userId });
 
       // Test that the path is converted to snake_case and pluralized
-      const thingsRes = await request(app).get(
-        `/users/${userId}/related_things`
-      );
+      const thingsRes = await request(app).get(`/users/${userId}/related_things`);
       expect(thingsRes.status).toBe(200);
       expect(thingsRes.body.success).toBe(true);
       expect(thingsRes.body.data).toHaveLength(1);
@@ -495,18 +481,10 @@ describe('single() with related models', () => {
           related: [
             {
               model: Post,
-              operations: [
-                'list',
-                'search',
-                'post',
-                'get',
-                'put',
-                'patch',
-                'delete',
-              ],
+              operations: ['list', 'search', 'post', 'get', 'put', 'patch', 'delete'],
             },
           ],
-        })
+        }),
       );
 
       // Create a user
@@ -539,13 +517,11 @@ describe('single() with related models', () => {
       expect(getRes.body.record.title).toBe('New Post');
 
       // UPDATE: PUT /:id/posts/:postId
-      const updateRes = await request(app)
-        .put(`/users/${userId}/posts/${postId}`)
-        .send({
-          title: 'Updated Post',
-          content: 'Updated content',
-          user_id: userId,
-        });
+      const updateRes = await request(app).put(`/users/${userId}/posts/${postId}`).send({
+        title: 'Updated Post',
+        content: 'Updated content',
+        user_id: userId,
+      });
       expect(updateRes.status).toBe(200);
       expect(updateRes.body.success).toBe(true);
 
@@ -557,9 +533,7 @@ describe('single() with related models', () => {
       expect(patchRes.body.success).toBe(true);
 
       // Verify patch worked
-      const verifyRes = await request(app).get(
-        `/users/${userId}/posts/${postId}`
-      );
+      const verifyRes = await request(app).get(`/users/${userId}/posts/${postId}`);
       expect(verifyRes.body.record.title).toBe('Updated Post');
       expect(verifyRes.body.record.content).toBe('Patched content');
 
@@ -572,9 +546,7 @@ describe('single() with related models', () => {
       expect(searchRes.body.data[0].title).toBe('Updated Post');
 
       // DELETE: DELETE /:id/posts/:postId
-      const deleteRes = await request(app).delete(
-        `/users/${userId}/posts/${postId}`
-      );
+      const deleteRes = await request(app).delete(`/users/${userId}/posts/${postId}`);
       expect(deleteRes.status).toBe(200);
       expect(deleteRes.body.success).toBe(true);
 
@@ -595,7 +567,7 @@ describe('single() with related models', () => {
               operations: ['list', 'get'], // Only read operations
             },
           ],
-        })
+        }),
       );
       app.use('/posts', create(Post)); // For creating test data
 
@@ -628,9 +600,7 @@ describe('single() with related models', () => {
         .send({ title: 'Should fail' });
       expect(updateRes.status).toBe(404);
 
-      const deleteRes = await request(app).delete(
-        `/users/${userId}/posts/${postId}`
-      );
+      const deleteRes = await request(app).delete(`/users/${userId}/posts/${postId}`);
       expect(deleteRes.status).toBe(404);
     });
   });

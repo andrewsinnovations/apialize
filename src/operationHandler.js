@@ -1,9 +1,4 @@
-const {
-  express,
-  ensureFn,
-  isRecordProvider,
-  buildHandlers,
-} = require('./utils');
+const { express, ensureFn, isRecordProvider, buildHandlers } = require('./utils');
 const { resolveErrorLogger } = require('./logger');
 const {
   withTransactionAndHooks,
@@ -189,7 +184,7 @@ function validateProviderForOperation(operationType) {
   if (PROVIDER_OPERATIONS.indexOf(operationType) === -1) {
     throw new Error(
       `[${operationType}] does not accept a function; only list and search may ` +
-        'be given a records function in place of a model'
+        'be given a records function in place of a model',
     );
   }
 }
@@ -210,7 +205,6 @@ function generateAutoRelationIdMapping(model) {
     const associationName = associationNames[i];
     const association = model.associations[associationName];
 
-
     if (association.associationType !== 'BelongsTo') {
       continue;
     }
@@ -219,7 +213,6 @@ function generateAutoRelationIdMapping(model) {
     if (!targetModel) {
       continue;
     }
-
 
     const hasApializeConfig =
       targetModel.options &&
@@ -238,12 +231,7 @@ function generateAutoRelationIdMapping(model) {
   return autoMapping;
 }
 
-function buildOperationConfig(
-  model,
-  options = {},
-  operationType,
-  instanceConfig = {}
-) {
+function buildOperationConfig(model, options = {}, operationType, instanceConfig = {}) {
   const defaults = OPERATION_DEFAULTS[operationType];
   if (!defaults) {
     throw new Error(`Unknown operation type: ${operationType}`);
@@ -256,14 +244,13 @@ function buildOperationConfig(
     options,
     operationType,
     context,
-    instanceOptions
+    instanceOptions,
   );
 
   const config = { ...defaults, ...mergedOptions };
 
   const isListOrSearch =
-    operationType === OPERATION_TYPES.LIST ||
-    operationType === OPERATION_TYPES.SEARCH;
+    operationType === OPERATION_TYPES.LIST || operationType === OPERATION_TYPES.SEARCH;
 
   if (mergedOptions.allow_include_deleted !== undefined) {
     config.allowIncludeDeleted = mergedOptions.allow_include_deleted;
@@ -346,7 +333,6 @@ function buildOperationConfig(
     }
   }
 
-
   const shouldAutoGenerateMapping =
     config.auto_relation_id_mapping === true && !config.relation_id_mapping;
 
@@ -373,10 +359,7 @@ function validateOperationConfig(config, operationType, model) {
     throw new Error(`[${operationType}] serialize must be a function`);
   }
 
-  if (
-    config.serialize_record &&
-    typeof config.serialize_record !== 'function'
-  ) {
+  if (config.serialize_record && typeof config.serialize_record !== 'function') {
     throw new Error(`[${operationType}] serialize_record must be a function`);
   }
 
@@ -389,34 +372,21 @@ function validateOperationConfig(config, operationType, model) {
   }
 
   if (config.id_mapping && config.id_mapping !== 'id' && model) {
-    const hasRawAttributes =
-      model.rawAttributes && typeof model.rawAttributes === 'object';
+    const hasRawAttributes = model.rawAttributes && typeof model.rawAttributes === 'object';
     if (hasRawAttributes && !(config.id_mapping in model.rawAttributes)) {
       const availableFields = Object.keys(model.rawAttributes).join(', ');
       throw new Error(
-        `[${operationType}] id_mapping field '${config.id_mapping}' does not exist on model. Available fields: ${availableFields}`
+        `[${operationType}] id_mapping field '${config.id_mapping}' does not exist on model. Available fields: ${availableFields}`,
       );
     }
   }
 
-  if (
-    config.pre &&
-    typeof config.pre !== 'function' &&
-    !Array.isArray(config.pre)
-  ) {
-    throw new Error(
-      `[${operationType}] pre hook must be a function or array of functions`
-    );
+  if (config.pre && typeof config.pre !== 'function' && !Array.isArray(config.pre)) {
+    throw new Error(`[${operationType}] pre hook must be a function or array of functions`);
   }
 
-  if (
-    config.post &&
-    typeof config.post !== 'function' &&
-    !Array.isArray(config.post)
-  ) {
-    throw new Error(
-      `[${operationType}] post hook must be a function or array of functions`
-    );
+  if (config.post && typeof config.post !== 'function' && !Array.isArray(config.post)) {
+    throw new Error(`[${operationType}] post hook must be a function or array of functions`);
   }
 
   if (operationType === OPERATION_TYPES.CREATE) {
@@ -429,17 +399,11 @@ function validateOperationConfig(config, operationType, model) {
   }
 
   const isListOrSearch =
-    operationType === OPERATION_TYPES.LIST ||
-    operationType === OPERATION_TYPES.SEARCH;
+    operationType === OPERATION_TYPES.LIST || operationType === OPERATION_TYPES.SEARCH;
 
   if (isListOrSearch) {
-    if (
-      typeof config.defaultPageSize !== 'number' ||
-      config.defaultPageSize <= 0
-    ) {
-      throw new Error(
-        `[${operationType}] defaultPageSize must be a positive number`
-      );
+    if (typeof config.defaultPageSize !== 'number' || config.defaultPageSize <= 0) {
+      throw new Error(`[${operationType}] defaultPageSize must be a positive number`);
     }
   }
 }
@@ -468,10 +432,8 @@ function createOperationHandler(
   operationType,
   options = {},
   modelOptions = {},
-  instanceConfig = {}
+  instanceConfig = {},
 ) {
-
-
   const provider = isRecordProvider(model) ? model : null;
   if (provider) {
     validateProviderForOperation(operationType);
@@ -481,12 +443,7 @@ function createOperationHandler(
 
   const configModel = provider ? null : model;
 
-  const config = buildOperationConfig(
-    configModel,
-    options,
-    operationType,
-    instanceConfig
-  );
+  const config = buildOperationConfig(configModel, options, operationType, instanceConfig);
   validateOperationConfig(config, operationType, configModel);
 
   const processor = OPERATION_PROCESSORS[operationType];
@@ -494,21 +451,17 @@ function createOperationHandler(
     throw new Error(`No processor found for operation type: ${operationType}`);
   }
 
-
   const context = resolveApializeContext(
     options,
-    resolveInstanceConfig(instanceConfig, operationType)
+    resolveInstanceConfig(instanceConfig, operationType),
   );
-  const instanceModelOptions = resolveInstanceModelOptions(
-    instanceConfig,
-    operationType
-  );
+  const instanceModelOptions = resolveInstanceModelOptions(instanceConfig, operationType);
   const effectiveModelOptions = mergeModelAndUserModelOptions(
     configModel,
     modelOptions,
     operationType,
     context,
-    instanceModelOptions
+    instanceModelOptions,
   );
 
   const router = express.Router({ mergeParams: true });
@@ -528,20 +481,14 @@ function createOperationHandler(
         operationType === OPERATION_TYPES.SEARCH ||
         operationType === OPERATION_TYPES.LIST ||
         operationType === OPERATION_TYPES.SINGLE;
-      const executeWithContext = isReadOnlyOperation
-        ? withHooksOnly
-        : withTransactionAndHooks;
+      const executeWithContext = isReadOnlyOperation ? withHooksOnly : withTransactionAndHooks;
 
       let contextExtras = { operationType };
       if (provider) {
         contextExtras.provider = provider;
       }
       if (operationType === OPERATION_TYPES.DESTROY) {
-        const {
-          extractIdFromRequest,
-          getOwnershipWhere,
-          buildWhereClause,
-        } = require('./utils');
+        const { extractIdFromRequest, getOwnershipWhere, buildWhereClause } = require('./utils');
         const id = extractIdFromRequest(req);
         const ownershipWhere = getOwnershipWhere(req);
         const where = buildWhereClause(ownershipWhere, config.id_mapping, id);
@@ -561,9 +508,9 @@ function createOperationHandler(
           serializeRecord: config.serialize_record,
           authorize: config.authorize,
         },
-        async (context) => {
+        async context => {
           return await processor(context, config, req, res);
-        }
+        },
       );
 
       if (!res.headersSent) {
@@ -572,11 +519,7 @@ function createOperationHandler(
           const isForbidden = payload._apializeForbidden === true;
 
           let statusCode = 200;
-          if (
-            !isCancelled &&
-            !isForbidden &&
-            operationType === OPERATION_TYPES.CREATE
-          ) {
+          if (!isCancelled && !isForbidden && operationType === OPERATION_TYPES.CREATE) {
             statusCode = 201;
           }
 
@@ -606,16 +549,12 @@ function createOperationHandler(
           req,
           res,
         });
-      } catch (_loggingError) {
-
-      }
+      } catch (_loggingError) {}
 
       if (!res.headersSent) {
         const isDevelopment = process.env.NODE_ENV === 'development';
         let statusCode = 500;
-        let errorMessage = isDevelopment
-          ? error.message
-          : 'Internal Server Error';
+        let errorMessage = isDevelopment ? error.message : 'Internal Server Error';
 
         if (error.name === 'ValidationError' || error.statusCode === 400) {
           statusCode = 400;
@@ -643,7 +582,7 @@ function create(model, options, modelOptions) {
     model,
     OPERATION_TYPES.CREATE,
     options,
-    modelOptions
+    modelOptions,
   );
 
   router.post('/', ...handlers);
@@ -655,7 +594,7 @@ function update(model, options, modelOptions) {
     model,
     OPERATION_TYPES.UPDATE,
     options,
-    modelOptions
+    modelOptions,
   );
 
   router.put('/:id', ...handlers);
@@ -667,7 +606,7 @@ function patch(model, options, modelOptions) {
     model,
     OPERATION_TYPES.PATCH,
     options,
-    modelOptions
+    modelOptions,
   );
 
   router.patch('/:id', ...handlers);
@@ -679,7 +618,7 @@ function destroy(model, options, modelOptions) {
     model,
     OPERATION_TYPES.DESTROY,
     options,
-    modelOptions
+    modelOptions,
   );
 
   router.delete('/:id', ...handlers);
@@ -691,7 +630,7 @@ function list(model, options, modelOptions) {
     model,
     OPERATION_TYPES.LIST,
     options,
-    modelOptions
+    modelOptions,
   );
 
   const disableAutomaticFiltering = function (req, _res, next) {
@@ -709,13 +648,8 @@ function single(model, options, modelOptions, instanceConfig) {
     OPERATION_TYPES.SINGLE,
     options,
     modelOptions,
-    instanceConfig
+    instanceConfig,
   );
-
-
-
-
-
 
   const {
     buildWhereClause,
@@ -727,26 +661,23 @@ function single(model, options, modelOptions, instanceConfig) {
 
   const headContext = resolveApializeContext(
     options,
-    resolveInstanceConfig(instanceConfig, OPERATION_TYPES.SINGLE)
+    resolveInstanceConfig(instanceConfig, OPERATION_TYPES.SINGLE),
   );
   const headInstanceModelOptions = resolveInstanceModelOptions(
     instanceConfig,
-    OPERATION_TYPES.SINGLE
+    OPERATION_TYPES.SINGLE,
   );
   const headModelOptions = mergeModelAndUserModelOptions(
     model,
     modelOptions,
     OPERATION_TYPES.SINGLE,
     headContext,
-    headInstanceModelOptions
+    headInstanceModelOptions,
   );
 
   const headHandlers = buildHandlers(config.middleware, async (req, res) => {
     try {
-      const effectiveModel = applyEndpointConfiguration(
-        model,
-        headModelOptions
-      );
+      const effectiveModel = applyEndpointConfiguration(model, headModelOptions);
 
       const effectiveOptions = {
         ...options,
@@ -764,33 +695,18 @@ function single(model, options, modelOptions, instanceConfig) {
           idMapping: config.id_mapping,
           authorize: config.authorize,
         },
-        async (context) => {
+        async context => {
           const paramValue = req.params[config.param_name];
           const ownershipWhere = getOwnershipWhere(req);
-          const where = buildWhereClause(
-            ownershipWhere,
-            config.id_mapping,
-            paramValue
-          );
+          const where = buildWhereClause(ownershipWhere, config.id_mapping, paramValue);
 
           const modelWhere = (headModelOptions && headModelOptions.where) || {};
           const reqOptionsWhere =
-            (req.apialize &&
-              req.apialize.options &&
-              req.apialize.options.where) ||
-            {};
-          const fullWhere = Object.assign(
-            {},
-            modelWhere,
-            reqOptionsWhere,
-            where
-          );
+            (req.apialize && req.apialize.options && req.apialize.options.where) || {};
+          const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, where);
 
           const countOptions = { where: fullWhere };
-          if (
-            isParanoidModel(effectiveModel) &&
-            config.allowIncludeDeleted !== false
-          ) {
+          if (isParanoidModel(effectiveModel) && config.allowIncludeDeleted !== false) {
             if (shouldIncludeDeleted(req)) {
               countOptions.paranoid = false;
             }
@@ -801,7 +717,7 @@ function single(model, options, modelOptions, instanceConfig) {
           context.exists = count > 0;
           context.payload = { exists: context.exists };
           return context.payload;
-        }
+        },
       );
 
       if (!res.headersSent) {
@@ -824,9 +740,7 @@ function single(model, options, modelOptions, instanceConfig) {
           req,
           res,
         });
-      } catch (_loggingError) {
-
-      }
+      } catch (_loggingError) {}
 
       if (!res.headersSent) {
         res.status(500).end();

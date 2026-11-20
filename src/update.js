@@ -1,7 +1,4 @@
-const {
-  createOperationHandler,
-  OPERATION_TYPES,
-} = require('./operationHandler');
+const { createOperationHandler, OPERATION_TYPES } = require('./operationHandler');
 
 function update(model, options = {}, modelOptions = {}, instanceConfig = {}) {
   const { router, handlers } = createOperationHandler(
@@ -9,7 +6,7 @@ function update(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     OPERATION_TYPES.UPDATE,
     options,
     modelOptions,
-    instanceConfig
+    instanceConfig,
   );
 
   router.put('/:id', handlers);

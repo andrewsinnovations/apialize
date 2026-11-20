@@ -80,7 +80,7 @@ describe('All operations with apialize_context', () => {
             },
             admin: {
               pre: [
-                (ctx) => {
+                ctx => {
                   ctx._adminDestroy = true;
                 },
               ],
@@ -103,7 +103,7 @@ describe('All operations with apialize_context', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -136,16 +136,12 @@ describe('All operations with apialize_context', () => {
     app.use('/large-items', search(TestModel, { apialize_context: 'large' }));
 
     // Search with default context
-    const defaultRes = await request(app)
-      .post('/items/search')
-      .send({ filtering: {} });
+    const defaultRes = await request(app).post('/items/search').send({ filtering: {} });
     expect(defaultRes.status).toBe(200);
     expect(defaultRes.body.data.length).toBe(10);
 
     // Search with large context
-    const largeRes = await request(app)
-      .post('/large-items/search')
-      .send({ filtering: {} });
+    const largeRes = await request(app).post('/large-items/search').send({ filtering: {} });
     expect(largeRes.status).toBe(200);
     expect(largeRes.body.data.length).toBe(50);
   });

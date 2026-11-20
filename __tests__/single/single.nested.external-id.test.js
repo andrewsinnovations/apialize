@@ -41,7 +41,7 @@ describe('single() with nested related models using external_id mapping', () => 
         modelName: 'Artist',
         tableName: 'artists',
         timestamps: true,
-      }
+      },
     );
 
     // Album model
@@ -78,7 +78,7 @@ describe('single() with nested related models using external_id mapping', () => 
         modelName: 'Album',
         tableName: 'albums',
         timestamps: true,
-      }
+      },
     );
 
     // Song model
@@ -123,7 +123,7 @@ describe('single() with nested related models using external_id mapping', () => 
         modelName: 'Song',
         tableName: 'songs',
         timestamps: true,
-      }
+      },
     );
 
     // Define associations
@@ -177,7 +177,7 @@ describe('single() with nested related models using external_id mapping', () => 
             ],
           },
         ],
-      })
+      }),
     );
   });
 
@@ -187,9 +187,7 @@ describe('single() with nested related models using external_id mapping', () => 
 
   test('should resolve nested parent IDs correctly with external_id mapping', async () => {
     // Create test data
-    const artistRes = await request(app)
-      .post('/artists')
-      .send({ name: 'Test Artist' });
+    const artistRes = await request(app).post('/artists').send({ name: 'Test Artist' });
 
     const artist = await Artist.findByPk(artistRes.body.id);
 
@@ -221,9 +219,7 @@ describe('single() with nested related models using external_id mapping', () => 
 
   test('should return 404 for song that does not belong to specified album', async () => {
     // Create test data
-    const artistRes = await request(app)
-      .post('/artists')
-      .send({ name: 'Test Artist' });
+    const artistRes = await request(app).post('/artists').send({ name: 'Test Artist' });
 
     const artist = await Artist.findByPk(artistRes.body.id);
 
@@ -256,9 +252,7 @@ describe('single() with nested related models using external_id mapping', () => 
 
   test('should list songs correctly scoped to album', async () => {
     // Create test data
-    const artistRes = await request(app)
-      .post('/artists')
-      .send({ name: 'Test Artist' });
+    const artistRes = await request(app).post('/artists').send({ name: 'Test Artist' });
 
     const artist = await Artist.findByPk(artistRes.body.id);
 
@@ -298,11 +292,11 @@ describe('single() with nested related models using external_id mapping', () => 
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(2);
 
-    const songTitles = response.body.data.map((s) => s.title).sort();
+    const songTitles = response.body.data.map(s => s.title).sort();
     expect(songTitles).toEqual(['Song 1', 'Song 2']);
 
     // Verify all songs belong to the correct album
-    response.body.data.forEach((song) => {
+    response.body.data.forEach(song => {
       expect(song.albumId).toBe(album.id);
     });
   });

@@ -15,7 +15,7 @@ async function build({ listOptions = {}, modelOptions = {} } = {}) {
       category: { type: DataTypes.STRING(50), allowNull: false },
       price: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
     },
-    { tableName: 'count_only_items', timestamps: false }
+    { tableName: 'count_only_items', timestamps: false },
   );
 
   await sequelize.sync({ force: true });
@@ -35,12 +35,8 @@ async function seedItems(app) {
   await request(app)
     .post('/items')
     .send({ name: 'Headphones', category: 'electronics', price: 149.99 });
-  await request(app)
-    .post('/items')
-    .send({ name: 'Coffee Maker', category: 'home', price: 79.99 });
-  await request(app)
-    .post('/items')
-    .send({ name: 'Blender', category: 'home', price: 49.99 });
+  await request(app).post('/items').send({ name: 'Coffee Maker', category: 'home', price: 79.99 });
+  await request(app).post('/items').send({ name: 'Blender', category: 'home', price: 49.99 });
   await request(app)
     .post('/items')
     .send({ name: 'Keyboard', category: 'electronics', price: 89.99 });
@@ -73,9 +69,7 @@ describe('list count_only', () => {
     sequelize = s;
     await seedItems(app);
 
-    const res = await request(app).get(
-      '/items?category=electronics&api:count_only=true'
-    );
+    const res = await request(app).get('/items?category=electronics&api:count_only=true');
     expect(res.status).toBe(200);
     expect(res.body.meta.paging.count).toBe(3);
     expect(res.body.data).toBeUndefined();
@@ -86,9 +80,7 @@ describe('list count_only', () => {
     sequelize = s;
     await seedItems(app);
 
-    const res = await request(app).get(
-      '/items?category=nonexistent&api:count_only=true'
-    );
+    const res = await request(app).get('/items?category=nonexistent&api:count_only=true');
     expect(res.status).toBe(200);
     expect(res.body.meta.paging.count).toBe(0);
   });
@@ -158,9 +150,7 @@ describe('list count_only', () => {
     sequelize = s;
     await seedItems(app);
 
-    const res = await request(app).get(
-      '/items?price:gte=100&api:count_only=true'
-    );
+    const res = await request(app).get('/items?price:gte=100&api:count_only=true');
     expect(res.status).toBe(200);
     expect(res.body.meta.paging.count).toBe(2);
   });

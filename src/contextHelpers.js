@@ -152,17 +152,11 @@ function mergeOtherScopeOptions(currentOptions, scopeOptions) {
  */
 function mergeScopeOptions(currentOptions, scopeOptions) {
   if (scopeOptions.where) {
-    currentOptions.where = mergeWhereOptions(
-      currentOptions.where,
-      scopeOptions.where
-    );
+    currentOptions.where = mergeWhereOptions(currentOptions.where, scopeOptions.where);
   }
 
   if (scopeOptions.include) {
-    currentOptions.include = mergeIncludeOptions(
-      currentOptions.include,
-      scopeOptions.include
-    );
+    currentOptions.include = mergeIncludeOptions(currentOptions.include, scopeOptions.include);
   }
 
   if (scopeOptions.attributes) {
@@ -286,8 +280,7 @@ function applySingleScope(scopeConfig) {
     return;
   }
 
-  const isObjectWithName =
-    scopeType === 'object' && scopeConfig && scopeConfig.name;
+  const isObjectWithName = scopeType === 'object' && scopeConfig && scopeConfig.name;
   if (isObjectWithName) {
     const scopeArgs = scopeConfig.args || [];
     const args = [];
@@ -375,7 +368,7 @@ function applyInclude(include) {
 
   req.apialize.options.include = mergeIncludeOptions(
     req.apialize.options.include,
-    incomingIncludes
+    incomingIncludes,
   );
 
   return req.apialize.options.include;

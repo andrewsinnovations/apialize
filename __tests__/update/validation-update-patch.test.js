@@ -60,7 +60,7 @@ describe('validation middleware for update and patch operations', () => {
       {
         tableName: 'test_models',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });

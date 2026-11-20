@@ -18,7 +18,7 @@ async function build({ singleOptions = {}, modelOptions = {} } = {}) {
       },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'head_users', timestamps: false }
+    { tableName: 'head_users', timestamps: false },
   );
 
   await sequelize.sync({ force: true });
@@ -45,9 +45,7 @@ describe('single HEAD endpoint', () => {
     const { sequelize: s, app } = await build();
     sequelize = s;
 
-    const created = await request(app)
-      .post('/users')
-      .send({ external_id: 'h1', name: 'Alice' });
+    const created = await request(app).post('/users').send({ external_id: 'h1', name: 'Alice' });
 
     const res = await request(app).head(`/users/${created.body.id}`);
     expect(res.status).toBe(200);
@@ -69,9 +67,7 @@ describe('single HEAD endpoint', () => {
     });
     sequelize = s;
 
-    await request(app)
-      .post('/users')
-      .send({ external_id: 'ext-123', name: 'Bob' });
+    await request(app).post('/users').send({ external_id: 'ext-123', name: 'Bob' });
 
     const found = await request(app).head('/users/ext-123');
     expect(found.status).toBe(200);
@@ -89,7 +85,7 @@ describe('single HEAD endpoint', () => {
         name: { type: DataTypes.STRING(100), allowNull: false },
         active: { type: DataTypes.BOOLEAN, defaultValue: true },
       },
-      { tableName: 'head_items', timestamps: false }
+      { tableName: 'head_items', timestamps: false },
     );
     await sequelizeInst.sync({ force: true });
     sequelize = sequelizeInst;
@@ -99,9 +95,7 @@ describe('single HEAD endpoint', () => {
     app.use('/items', create(Item));
     app.use('/items', single(Item, {}, { where: { active: true } }));
 
-    const created = await request(app)
-      .post('/items')
-      .send({ name: 'Widget', active: true });
+    const created = await request(app).post('/items').send({ name: 'Widget', active: true });
 
     // Directly deactivate in DB
     await Item.update({ active: false }, { where: { id: created.body.id } });
@@ -121,12 +115,8 @@ describe('single HEAD endpoint', () => {
     });
     sequelize = s;
 
-    const alice = await request(app)
-      .post('/users')
-      .send({ external_id: 'mw1', name: 'Alice' });
-    const bob = await request(app)
-      .post('/users')
-      .send({ external_id: 'mw2', name: 'Bob' });
+    const alice = await request(app).post('/users').send({ external_id: 'mw1', name: 'Alice' });
+    const bob = await request(app).post('/users').send({ external_id: 'mw2', name: 'Bob' });
 
     const aliceHead = await request(app).head(`/users/${alice.body.id}`);
     expect(aliceHead.status).toBe(200);
@@ -169,19 +159,15 @@ describe('single HEAD endpoint', () => {
   test('HEAD runs pre hooks that add where conditions', async () => {
     const { sequelize: s, app } = await build({
       singleOptions: {
-        pre: async (context) => {
+        pre: async context => {
           context.req.apialize.apply_where({ name: 'Alice' });
         },
       },
     });
     sequelize = s;
 
-    const alice = await request(app)
-      .post('/users')
-      .send({ external_id: 'pre1', name: 'Alice' });
-    const bob = await request(app)
-      .post('/users')
-      .send({ external_id: 'pre2', name: 'Bob' });
+    const alice = await request(app).post('/users').send({ external_id: 'pre1', name: 'Alice' });
+    const bob = await request(app).post('/users').send({ external_id: 'pre2', name: 'Bob' });
 
     const aliceHead = await request(app).head(`/users/${alice.body.id}`);
     expect(aliceHead.status).toBe(200);
@@ -193,7 +179,7 @@ describe('single HEAD endpoint', () => {
   test('HEAD runs pre hooks that cancel the operation', async () => {
     const { sequelize: s, app } = await build({
       singleOptions: {
-        pre: async (context) => {
+        pre: async context => {
           context.cancel_operation(403);
         },
       },
@@ -214,7 +200,7 @@ describe('single HEAD endpoint', () => {
 
     const { sequelize: s, app } = await build({
       singleOptions: {
-        post: async (context) => {
+        post: async context => {
           postHookRan = true;
           payloadInPostHook = context.payload;
         },

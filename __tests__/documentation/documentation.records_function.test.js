@@ -9,15 +9,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
-const {
-  list,
-  search,
-  single,
-  create,
-  update,
-  patch,
-  destroy,
-} = require('../../src');
+const { list, search, single, create, update, patch, destroy } = require('../../src');
 
 describe('Documentation Examples: records_function.md', () => {
   function buildApp(mount) {
@@ -33,15 +25,15 @@ describe('Documentation Examples: records_function.md', () => {
         fetchItems: async () => [{ id: 1, name: 'Alpha' }],
       };
 
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
-          list(async (context) => {
+          list(async context => {
             void context;
             const rows = await someUpstreamApi.fetchItems();
             return rows;
-          })
-        )
+          }),
+        ),
       );
 
       const res = await request(app).get('/items');
@@ -59,25 +51,25 @@ describe('Documentation Examples: records_function.md', () => {
     test('options are supplied exactly as they are for a model', async () => {
       const fetchItems = () => [{ id: 1, name: 'Alpha' }];
 
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
           list(fetchItems, {
             default_page_size: 25,
             block_filtering_on: ['internal_notes'],
-            authorize: (req) => Boolean(req.user),
-            post: (context) => {
+            authorize: req => Boolean(req.user),
+            post: context => {
               context.payload.meta.source = 'upstream';
             },
-          })
-        )
+          }),
+        ),
       );
 
       const denied = await request(app).get('/items');
       expect(denied.status).toBe(403);
 
       // Simulate an authenticated request.
-      const authedApp = buildApp((app) => {
+      const authedApp = buildApp(app => {
         app.use((req, _res, next) => {
           req.user = { id: 1 };
           next();
@@ -87,11 +79,11 @@ describe('Documentation Examples: records_function.md', () => {
           list(fetchItems, {
             default_page_size: 25,
             block_filtering_on: ['internal_notes'],
-            authorize: (req) => Boolean(req.user),
-            post: (context) => {
+            authorize: req => Boolean(req.user),
+            post: context => {
               context.payload.meta.source = 'upstream';
             },
-          })
+          }),
         );
       });
 
@@ -107,9 +99,7 @@ describe('Documentation Examples: records_function.md', () => {
     test('search keeps its mount and accepts a custom path', async () => {
       const fetchItems = () => [{ id: 1, name: 'Alpha' }];
 
-      const app = buildApp((app) =>
-        app.use('/items', search(fetchItems, { path: '/query' }))
-      );
+      const app = buildApp(app => app.use('/items', search(fetchItems, { path: '/query' })));
 
       const res = await request(app).post('/items/query').send({});
       expect(res.status).toBe(200);
@@ -131,14 +121,14 @@ describe('Documentation Examples: records_function.md', () => {
     test('a list filter arrives in the documented shape', async () => {
       let filtering = null;
 
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
-          list((context) => {
+          list(context => {
             filtering = context.filtering;
             return [];
-          })
-        )
+          }),
+        ),
       );
 
       await request(app).get('/items?name:contains=al&category=A');
@@ -152,14 +142,14 @@ describe('Documentation Examples: records_function.md', () => {
     test('search and/or branches are passed through as-is', async () => {
       let filtering = null;
 
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
-          search((context) => {
+          search(context => {
             filtering = context.filtering;
             return [];
-          })
-        )
+          }),
+        ),
       );
 
       await request(app)
@@ -174,17 +164,17 @@ describe('Documentation Examples: records_function.md', () => {
     test('aliases are resolved in, and mapped back out', async () => {
       let filtering = null;
 
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
           list(
-            (context) => {
+            context => {
               filtering = context.filtering;
               return [{ id: 1, person_name: 'Alpha' }];
             },
-            { aliases: { name: 'person_name' } }
-          )
-        )
+            { aliases: { name: 'person_name' } },
+          ),
+        ),
       );
 
       const res = await request(app).get('/items?name=Alpha');
@@ -196,14 +186,14 @@ describe('Documentation Examples: records_function.md', () => {
     test('context.model is null and there is no model behind the endpoint', async () => {
       let model = 'unset';
 
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
-          list((context) => {
+          list(context => {
             model = context.model;
             return [];
-          })
-        )
+          }),
+        ),
       );
 
       await request(app).get('/items');
@@ -214,11 +204,11 @@ describe('Documentation Examples: records_function.md', () => {
 
   describe('What the Function Returns', () => {
     test('an array reports its own length as the count', async () => {
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
-          list(() => [{ id: 1 }, { id: 2 }])
-        )
+          list(() => [{ id: 1 }, { id: 2 }]),
+        ),
       );
 
       const res = await request(app).get('/items');
@@ -226,11 +216,11 @@ describe('Documentation Examples: records_function.md', () => {
     });
 
     test('{ rows, count } reports an unpaged total', async () => {
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
-          list(() => ({ rows: [{ id: 1 }], count: 57 }))
-        )
+          list(() => ({ rows: [{ id: 1 }], count: 57 })),
+        ),
       );
 
       const res = await request(app).get('/items?api:page_size=10');
@@ -240,11 +230,11 @@ describe('Documentation Examples: records_function.md', () => {
     });
 
     test('returning nothing is an empty result set', async () => {
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
-          list(() => {})
-        )
+          list(() => {}),
+        ),
       );
 
       const res = await request(app).get('/items');
@@ -254,11 +244,11 @@ describe('Documentation Examples: records_function.md', () => {
     });
 
     test('anything else fails with a 500', async () => {
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
-          list(() => 42, { error: () => {} })
-        )
+          list(() => 42, { error: () => {} }),
+        ),
       );
 
       const res = await request(app).get('/items');
@@ -276,11 +266,11 @@ describe('Documentation Examples: records_function.md', () => {
         }),
       };
 
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/partners',
           list(
-            async (context) => {
+            async context => {
               const body = await upstream.query({
                 offset: context.paging.offset,
                 limit: context.paging.limit,
@@ -292,9 +282,9 @@ describe('Documentation Examples: records_function.md', () => {
               default_page_size: 50,
               allow_filtering_on: ['status'],
               authorize: () => true,
-            }
-          )
-        )
+            },
+          ),
+        ),
       );
 
       const res = await request(app).get('/partners?status=active&api:page=2');
@@ -317,7 +307,7 @@ describe('Documentation Examples: records_function.md', () => {
         all: async () => [{ name: 'Bravo' }, { name: 'Alpha' }],
       };
 
-      const fetchItems = async (context) => {
+      const fetchItems = async context => {
         const rows = await cache.all();
         const [{ order_by, direction }] = context.ordering;
 
@@ -327,13 +317,13 @@ describe('Documentation Examples: records_function.md', () => {
         });
       };
 
-      const app = buildApp((app) => app.use('/items', list(fetchItems)));
+      const app = buildApp(app => app.use('/items', list(fetchItems)));
 
       const asc = await request(app).get('/items?api:order_by=name');
-      expect(asc.body.data.map((row) => row.name)).toEqual(['Alpha', 'Bravo']);
+      expect(asc.body.data.map(row => row.name)).toEqual(['Alpha', 'Bravo']);
 
       const desc = await request(app).get('/items?api:order_by=-name');
-      expect(desc.body.data.map((row) => row.name)).toEqual(['Bravo', 'Alpha']);
+      expect(desc.body.data.map(row => row.name)).toEqual(['Bravo', 'Alpha']);
     });
 
     test('answering a count-only request cheaply', async () => {
@@ -342,14 +332,14 @@ describe('Documentation Examples: records_function.md', () => {
         query: async () => [{ id: 1 }],
       };
 
-      const fetchItems = async (context) => {
+      const fetchItems = async context => {
         if (context.count_only) {
           return { rows: [], count: await store.count(context.filtering) };
         }
         return store.query(context.filtering, context.paging);
       };
 
-      const app = buildApp((app) => app.use('/items', list(fetchItems)));
+      const app = buildApp(app => app.use('/items', list(fetchItems)));
 
       const res = await request(app).get('/items?api:count_only=1');
       expect(res.body).toEqual({
@@ -362,7 +352,7 @@ describe('Documentation Examples: records_function.md', () => {
     });
 
     test('refusing a request from inside the function', async () => {
-      const fetchItems = async (context) => {
+      const fetchItems = async context => {
         if (!context.filtering.tenant_id) {
           return context.cancel_operation(400, {
             success: false,
@@ -372,7 +362,7 @@ describe('Documentation Examples: records_function.md', () => {
         return [{ id: 1 }];
       };
 
-      const app = buildApp((app) => app.use('/items', list(fetchItems)));
+      const app = buildApp(app => app.use('/items', list(fetchItems)));
 
       const rejected = await request(app).get('/items');
       expect(rejected.status).toBe(400);
@@ -391,21 +381,21 @@ describe('Documentation Examples: records_function.md', () => {
     test('a pre hook shapes the window the function receives', async () => {
       let paging = null;
 
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
           list(
-            (context) => {
+            context => {
               paging = context.paging;
               return [];
             },
             {
-              pre: (context) => {
+              pre: context => {
                 context.apply_options({ limit: 5, offset: 10 });
               },
-            }
-          )
-        )
+            },
+          ),
+        ),
       );
 
       await request(app).get('/items?api:page_size=100');
@@ -417,15 +407,15 @@ describe('Documentation Examples: records_function.md', () => {
     test('the request intent is not yet resolved inside a pre hook', async () => {
       let insidePre = 'unset';
 
-      const app = buildApp((app) =>
+      const app = buildApp(app =>
         app.use(
           '/items',
           list(() => [], {
-            pre: (context) => {
+            pre: context => {
               insidePre = context.filtering;
             },
-          })
-        )
+          }),
+        ),
       );
 
       await request(app).get('/items?category=A');

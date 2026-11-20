@@ -3,15 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _single,
-  create,
-  list,
-  _update,
-  _patch,
-  _destroy,
-  _search,
-} = require('../../src');
+const { _single, create, list, _update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
   let sequelize;
@@ -68,7 +60,7 @@ describe('Model-based apialize configuration', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -105,15 +97,9 @@ describe('Model-based apialize configuration', () => {
       app.use('/items', list(TestModel));
 
       // Create test records in random order
-      await request(app)
-        .post('/items')
-        .send({ name: 'Zebra', external_id: 'ext-1' });
-      await request(app)
-        .post('/items')
-        .send({ name: 'Apple', external_id: 'ext-2' });
-      await request(app)
-        .post('/items')
-        .send({ name: 'Mango', external_id: 'ext-3' });
+      await request(app).post('/items').send({ name: 'Zebra', external_id: 'ext-1' });
+      await request(app).post('/items').send({ name: 'Apple', external_id: 'ext-2' });
+      await request(app).post('/items').send({ name: 'Mango', external_id: 'ext-3' });
 
       // List should be ordered by name (from model config)
       const listRes = await request(app).get('/items');
@@ -175,7 +161,7 @@ describe('Model-based apialize configuration', () => {
               },
             },
           },
-        }
+        },
       );
 
       await ListContextModel.sync({ force: true });
@@ -192,10 +178,7 @@ describe('Model-based apialize configuration', () => {
       testApp.use('/items', list(ListContextModel));
 
       // List endpoint using large context
-      testApp.use(
-        '/large-items',
-        list(ListContextModel, { apialize_context: 'large' })
-      );
+      testApp.use('/large-items', list(ListContextModel, { apialize_context: 'large' }));
 
       // Fetch using default context (should get 10 items)
       const defaultRes = await request(testApp).get('/items');

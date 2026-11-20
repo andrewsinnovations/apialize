@@ -23,7 +23,7 @@ describe('model.apialize default page_size + ordering', () => {
         name: { type: DataTypes.STRING },
         score: { type: DataTypes.INTEGER },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
     await sequelize.sync({ force: true });
   });
@@ -51,7 +51,7 @@ describe('model.apialize default page_size + ordering', () => {
     expect(res.body.meta.paging.size).toBe(7);
     expect(res.body.data.length).toBe(7);
     // Ordered by name DESC (n30..n24)
-    const names = res.body.data.map((r) => r.name);
+    const names = res.body.data.map(r => r.name);
     expect(names[0]).toBe('n30');
     expect(names[names.length - 1]).toBe('n24');
   });
@@ -63,15 +63,13 @@ describe('model.apialize default page_size + ordering', () => {
   });
 
   test('model default order overwritten by query orderby + orderdir', async () => {
-    const res = await request(app).get(
-      '/items?api:order_by=+score,-name&api:order_dir=ASC'
-    );
+    const res = await request(app).get('/items?api:order_by=+score,-name&api:order_dir=ASC');
     // Expect score ASC then name DESC (because -name) among ties
-    const combos = res.body.data.map((r) => `${r.score}:${r.name}`);
+    const combos = res.body.data.map(r => `${r.score}:${r.name}`);
     // Since page_size=7 still applies, we only inspect first 7 combos.
     // Ensure first items are score 0 ascending groups
     expect(combos[0].startsWith('0:')).toBe(true);
     // At least one later item should have higher score
-    expect(combos.some((c) => c.startsWith('1:'))).toBe(true);
+    expect(combos.some(c => c.startsWith('1:'))).toBe(true);
   });
 });

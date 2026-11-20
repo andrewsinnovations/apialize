@@ -21,7 +21,7 @@ describe('search() with is_null / not_null / is_empty / not_empty filters', () =
         description: { type: DataTypes.STRING, allowNull: true },
         quantity: { type: DataTypes.INTEGER, allowNull: true },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -61,11 +61,7 @@ describe('search() with is_null / not_null / is_empty / not_empty filters', () =
   test('not_null filters string column to rows where value is not null', async () => {
     const res = await postSearch({ description: { not_null: true } });
     expect(res.status).toBe(200);
-    expect(res.body.data.map((r) => r.name).sort()).toEqual([
-      'Alpha',
-      'Beta',
-      'Delta',
-    ]);
+    expect(res.body.data.map(r => r.name).sort()).toEqual(['Alpha', 'Beta', 'Delta']);
   });
 
   test('is_null works on a numeric column', async () => {
@@ -78,13 +74,13 @@ describe('search() with is_null / not_null / is_empty / not_empty filters', () =
   test('is_empty matches both NULL and empty string', async () => {
     const res = await postSearch({ description: { is_empty: true } });
     expect(res.status).toBe(200);
-    expect(res.body.data.map((r) => r.name).sort()).toEqual(['Beta', 'Gamma']);
+    expect(res.body.data.map(r => r.name).sort()).toEqual(['Beta', 'Gamma']);
   });
 
   test('not_empty excludes both NULL and empty string', async () => {
     const res = await postSearch({ description: { not_empty: true } });
     expect(res.status).toBe(200);
-    expect(res.body.data.map((r) => r.name).sort()).toEqual(['Alpha', 'Delta']);
+    expect(res.body.data.map(r => r.name).sort()).toEqual(['Alpha', 'Delta']);
   });
 
   test('is_empty returns 400 on a non-string column', async () => {
@@ -105,6 +101,6 @@ describe('search() with is_null / not_null / is_empty / not_empty filters', () =
       description: { not_null: true, icontains: 'rt' },
     });
     expect(res.status).toBe(200);
-    expect(res.body.data.map((r) => r.name)).toEqual(['Delta']);
+    expect(res.body.data.map(r => r.name)).toEqual(['Delta']);
   });
 });

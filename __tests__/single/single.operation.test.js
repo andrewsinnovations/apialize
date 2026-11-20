@@ -5,11 +5,7 @@ const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { single, create, list } = require('../../src');
 
-async function build({
-  singleOptions = {},
-  modelOptions = {},
-  relatedConfig = null,
-} = {}) {
+async function build({ singleOptions = {}, modelOptions = {}, relatedConfig = null } = {}) {
   const sequelize = createTestDb();
   const User = sequelize.define(
     'User',
@@ -23,7 +19,7 @@ async function build({
       name: { type: DataTypes.STRING(100), allowNull: false },
       parent_id: { type: DataTypes.INTEGER, allowNull: true },
     },
-    { tableName: 'single_users', timestamps: false }
+    { tableName: 'single_users', timestamps: false },
   );
   const Post = sequelize.define(
     'Post',
@@ -32,7 +28,7 @@ async function build({
       user_id: { type: DataTypes.INTEGER, allowNull: false },
       title: { type: DataTypes.STRING(255), allowNull: false },
     },
-    { tableName: 'single_posts', timestamps: false }
+    { tableName: 'single_posts', timestamps: false },
   );
 
   // Attach relation-like info
@@ -47,9 +43,7 @@ async function build({
   const options = { ...singleOptions };
   if (relatedConfig)
     options.related = [
-      relatedConfig === true
-        ? { model: Post, operations: ['list', 'get'] }
-        : relatedConfig,
+      relatedConfig === true ? { model: Post, operations: ['list', 'get'] } : relatedConfig,
     ];
 
   app.use('/users', create(User));
@@ -75,9 +69,7 @@ describe('single operation: comprehensive options coverage', () => {
     });
     sequelize = s;
 
-    const created = await request(app)
-      .post('/users')
-      .send({ external_id: 'u1', name: 'Alice' });
+    const created = await request(app).post('/users').send({ external_id: 'u1', name: 'Alice' });
     const res = await request(app).get(`/users/${created.body.id}`);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -94,9 +86,7 @@ describe('single operation: comprehensive options coverage', () => {
     const res = await request(app).get(`/users/ux`);
     expect(res.status).toBe(200);
     expect(res.body.record).toMatchObject({ id: 'ux', name: 'Bob' });
-    expect(
-      Object.prototype.hasOwnProperty.call(res.body.record, 'external_id')
-    ).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(res.body.record, 'external_id')).toBe(false);
   });
 
   test('ownership filtering via query filters: 404 when not in scope', async () => {
@@ -107,9 +97,7 @@ describe('single operation: comprehensive options coverage', () => {
       .post('/users')
       .send({ external_id: 'scoped', name: 'Scoped', parent_id: 1 });
 
-    const miss = await request(app).get(
-      `/users/${created.body.id}?parent_id=2`
-    );
+    const miss = await request(app).get(`/users/${created.body.id}?parent_id=2`);
     expect(miss.status).toBe(404);
 
     const ok = await request(app).get(`/users/${created.body.id}?parent_id=1`);
@@ -129,9 +117,7 @@ describe('single operation: comprehensive options coverage', () => {
     const u1 = await request(app)
       .post('/users')
       .send({ external_id: 't5-1', name: 'A', parent_id: 5 });
-    await request(app)
-      .post('/users')
-      .send({ external_id: 't9-1', name: 'B', parent_id: 9 });
+    await request(app).post('/users').send({ external_id: 't9-1', name: 'B', parent_id: 9 });
 
     const ok = await request(app).get(`/users/${u1.body.id}`);
     expect(ok.status).toBe(200);
@@ -141,17 +127,10 @@ describe('single operation: comprehensive options coverage', () => {
   });
 
   test('related recursion mounted via single() nested router works for get/list & write ops scoping', async () => {
-    const {
-      sequelize: s,
-      _User,
-      Post: P2,
-      app,
-    } = await build({ relatedConfig: true });
+    const { sequelize: s, _User, Post: P2, app } = await build({ relatedConfig: true });
     sequelize = s;
 
-    const u = await request(app)
-      .post('/users')
-      .send({ external_id: 'usr1', name: 'U1' });
+    const u = await request(app).post('/users').send({ external_id: 'usr1', name: 'U1' });
     // Seed a post directly
     await P2.create({ user_id: u.body.id, title: 'P1' });
 
@@ -162,9 +141,7 @@ describe('single operation: comprehensive options coverage', () => {
 
     // GET child via nested single
     const post = await P2.findOne({ where: { user_id: u.body.id } });
-    const getChild = await request(app).get(
-      `/users/${u.body.id}/posts/${post.id}`
-    );
+    const getChild = await request(app).get(`/users/${u.body.id}/posts/${post.id}`);
     expect(getChild.status).toBe(200);
     expect(getChild.body.record).toMatchObject({ id: post.id, title: 'P1' });
   });
@@ -178,30 +155,30 @@ describe('single operation: comprehensive options coverage', () => {
     } = await build({
       singleOptions: {
         pre: [
-          async (context) => {
+          async context => {
             executionOrder.push('pre1');
             // Single is read-only, should not have transaction by default
             expect(context.transaction).toBeUndefined();
             return { step: 1 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre2');
             expect(context.transaction).toBeUndefined();
             return { step: 2 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre3');
             expect(context.transaction).toBeUndefined();
             return { step: 3, finalPre: true };
           },
         ],
         post: [
-          async (context) => {
+          async context => {
             executionOrder.push('post1');
             expect(context.preResult).toEqual({ step: 3, finalPre: true });
             context.payload.hook1 = 'executed';
           },
-          async (context) => {
+          async context => {
             executionOrder.push('post2');
             expect(context.payload.hook1).toBe('executed');
             context.payload.hook2 = 'also-executed';

@@ -54,7 +54,7 @@ async function buildAppAndModel({
           defaultValue: DataTypes.NOW,
         },
       },
-      { tableName: 'doc_update_items', timestamps: false }
+      { tableName: 'doc_update_items', timestamps: false },
     );
 
   await sequelize.sync({ force: true });
@@ -67,7 +67,7 @@ async function buildAppAndModel({
     single(Item, {
       id_mapping: updateOptions.id_mapping || 'id',
       ...singleOptions,
-    })
+    }),
   );
   app.use('/items', update(Item, updateOptions, modelOptions));
 
@@ -137,9 +137,7 @@ describe('Documentation Examples: update.md', () => {
       });
 
       // PUT with only name - other fields should be nullified
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'Updated Name' });
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'Updated Name' });
 
       expect(res.status).toBe(200);
 
@@ -277,7 +275,7 @@ describe('Documentation Examples: update.md', () => {
             validate: { min: 0 }, // Must be positive
           },
         },
-        { tableName: 'doc_update_validated', timestamps: false }
+        { tableName: 'doc_update_validated', timestamps: false },
       );
 
       await sequelizeInstance.sync({ force: true });
@@ -293,15 +291,10 @@ describe('Documentation Examples: update.md', () => {
       app.use(bodyParser.json());
       app.use('/items', single(ValidatedItem));
       // Both options validate: false AND modelOptions validate: false needed
-      app.use(
-        '/items',
-        update(ValidatedItem, { validate: false }, { validate: false })
-      );
+      app.use('/items', update(ValidatedItem, { validate: false }, { validate: false }));
 
       // With validation disabled, invalid values are accepted
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'AB', price: 50 }); // name too short
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'AB', price: 50 }); // name too short
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -344,9 +337,7 @@ describe('Documentation Examples: update.md', () => {
       sequelize = ctx.sequelize;
       const { app } = ctx;
 
-      const res = await request(app)
-        .put('/items/non-existent-uuid')
-        .send({ name: 'New Name' });
+      const res = await request(app).put('/items/non-existent-uuid').send({ name: 'New Name' });
 
       expect(res.status).toBe(404);
     });
@@ -446,9 +437,7 @@ describe('Documentation Examples: update.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', user_id: 1 });
 
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'Updated', user_id: 1 });
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'Updated', user_id: 1 });
 
       expect(res.status).toBe(200);
 
@@ -466,7 +455,7 @@ describe('Documentation Examples: update.md', () => {
 
       const ctx = await buildAppAndModel({
         updateOptions: {
-          pre: async (context) => {
+          pre: async context => {
             preHookCalled = true;
             transactionExists = !!context.transaction;
             return { timestamp: 12345 };
@@ -478,9 +467,7 @@ describe('Documentation Examples: update.md', () => {
 
       const item = await seedItem(Item, { name: 'Original', price: 100 });
 
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'Updated', price: 150 });
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'Updated', price: 150 });
 
       expect(res.status).toBe(200);
       expect(preHookCalled).toBe(true);
@@ -491,10 +478,10 @@ describe('Documentation Examples: update.md', () => {
     test('post hook can access preResult and modify payload', async () => {
       const ctx = await buildAppAndModel({
         updateOptions: {
-          pre: async (_context) => {
+          pre: async _context => {
             return { startTime: 12345 };
           },
-          post: async (context) => {
+          post: async context => {
             expect(context.preResult).toEqual({ startTime: 12345 });
             context.payload.updated = true;
             context.payload.timestamp = context.preResult.startTime;
@@ -506,9 +493,7 @@ describe('Documentation Examples: update.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'Updated', price: 150 });
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'Updated', price: 150 });
 
       expect(res.status).toBe(200);
       expect(res.body.updated).toBe(true);
@@ -532,11 +517,11 @@ describe('Documentation Examples: update.md', () => {
             },
           ],
           post: [
-            async (ctx) => {
+            async ctx => {
               executionOrder.push('post1');
               ctx.payload.hook1 = true;
             },
-            async (ctx) => {
+            async ctx => {
               executionOrder.push('post2');
               ctx.payload.hook2 = true;
             },
@@ -548,9 +533,7 @@ describe('Documentation Examples: update.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'Updated', price: 150 });
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'Updated', price: 150 });
 
       expect(res.status).toBe(200);
       expect(executionOrder).toEqual(['pre1', 'pre2', 'post1', 'post2']);
@@ -629,9 +612,7 @@ describe('Documentation Examples: update.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'Updated', price: 150 });
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'Updated', price: 150 });
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('success', true);
@@ -645,9 +626,7 @@ describe('Documentation Examples: update.md', () => {
       sequelize = ctx.sequelize;
       const { app } = ctx;
 
-      const res = await request(app)
-        .put('/items/9999')
-        .send({ name: 'New Name' });
+      const res = await request(app).put('/items/9999').send({ name: 'New Name' });
 
       expect(res.status).toBe(404);
     });
@@ -662,9 +641,7 @@ describe('Documentation Examples: update.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100 });
 
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'Updated', cost: 50 });
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'Updated', cost: 50 });
 
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
@@ -692,7 +669,7 @@ describe('Documentation Examples: update.md', () => {
             validate: { min: 0 },
           },
         },
-        { tableName: 'doc_update_validation', timestamps: false }
+        { tableName: 'doc_update_validation', timestamps: false },
       );
 
       await sequelizeInstance.sync({ force: true });
@@ -708,9 +685,7 @@ describe('Documentation Examples: update.md', () => {
       app.use('/items', single(ValidatedItem));
       app.use('/items', update(ValidatedItem, { validate: true }));
 
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'AB', price: 50 }); // Too short
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'AB', price: 50 }); // Too short
 
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
@@ -732,9 +707,7 @@ describe('Documentation Examples: update.md', () => {
       });
 
       // PUT with only price
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ price: 150 });
+      const res = await request(app).put(`/items/${item.id}`).send({ price: 150 });
 
       expect(res.status).toBe(200);
 
@@ -788,7 +761,7 @@ describe('Documentation Examples: update.md', () => {
           name: { type: DataTypes.STRING },
           external_id: { type: DataTypes.STRING, unique: true },
         },
-        { tableName: 'doc_update_categories', timestamps: false }
+        { tableName: 'doc_update_categories', timestamps: false },
       );
 
       const Product = sequelizeInstance.define(
@@ -803,7 +776,7 @@ describe('Documentation Examples: update.md', () => {
           price: { type: DataTypes.DECIMAL(10, 2) },
           category_id: { type: DataTypes.INTEGER },
         },
-        { tableName: 'doc_update_products', timestamps: false }
+        { tableName: 'doc_update_products', timestamps: false },
       );
 
       Product.belongsTo(Category, { foreignKey: 'category_id' });
@@ -833,7 +806,7 @@ describe('Documentation Examples: update.md', () => {
         '/products',
         update(Product, {
           relation_id_mapping: [{ model: Category, id_field: 'external_id' }],
-        })
+        }),
       );
 
       // Update category using external ID
@@ -874,7 +847,7 @@ describe('Documentation Examples: update.md', () => {
             defaultValue: 0,
           },
         },
-        { tableName: 'doc_update_defaults', timestamps: false }
+        { tableName: 'doc_update_defaults', timestamps: false },
       );
 
       await sequelizeInstance.sync({ force: true });
@@ -892,9 +865,7 @@ describe('Documentation Examples: update.md', () => {
       app.use('/items', update(ItemWithDefaults));
 
       // PUT without status and priority - should use defaults
-      const res = await request(app)
-        .put(`/items/${item.id}`)
-        .send({ name: 'Updated' });
+      const res = await request(app).put(`/items/${item.id}`).send({ name: 'Updated' });
 
       expect(res.status).toBe(200);
 

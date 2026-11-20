@@ -38,8 +38,8 @@ app.use(
     {},
     {
       include: [{ model: PersonNames, as: 'Names' }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -75,7 +75,7 @@ app.use(
       as: 'Names',
       attributes: ['first_name', 'last_name'],
     },
-  })
+  }),
 );
 ```
 
@@ -162,13 +162,9 @@ app.use(
     flattening: {
       model: PersonNames,
       as: 'Names',
-      attributes: [
-        'first_name',
-        ['last_name', 'surname'],
-        ['age', 'person_age'],
-      ],
+      attributes: ['first_name', ['last_name', 'surname'], ['age', 'person_age']],
     },
-  })
+  }),
 );
 ```
 
@@ -204,7 +200,7 @@ app.use(
       attributes: ['first_name', 'last_name'],
       where: { is_active: true }, // Only include active names
     },
-  })
+  }),
 );
 ```
 
@@ -226,7 +222,7 @@ app.use(
       attributes: ['first_name'],
       required: true,
     },
-  })
+  }),
 );
 
 // Left join - includes records even without matching related data
@@ -239,7 +235,7 @@ app.use(
       attributes: ['first_name'],
       required: false, // Person without Names will have null for first_name
     },
-  })
+  }),
 );
 ```
 
@@ -263,7 +259,7 @@ app.use(
         attributes: ['grade', 'semester'], // Include through table fields
       },
     },
-  })
+  }),
 );
 ```
 
@@ -288,7 +284,7 @@ app.use(
         is_active: true,
       },
     },
-  })
+  }),
 );
 ```
 
@@ -306,7 +302,7 @@ app.use(
       as: 'Names',
       attributes: ['first_name', 'last_name'],
     },
-  })
+  }),
 );
 // The include for PersonNames is automatically added
 ```
@@ -334,8 +330,8 @@ app.use(
           attributes: ['first_name', 'last_name', 'age'], // Include more for internal use
         },
       ],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -364,7 +360,7 @@ app.use(
         attributes: [['email', 'email_address'], 'phone'],
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -423,7 +419,7 @@ app.use(
         ],
       },
     ],
-  })
+  }),
 );
 ```
 
@@ -495,7 +491,7 @@ app.use(
       as: 'Names',
       attributes: ['first_name', ['last_name', 'surname']],
     },
-  })
+  }),
 );
 ```
 
@@ -525,7 +521,7 @@ app.use(
       as: 'Names',
       attributes: ['first_name', 'last_name'],
     },
-  })
+  }),
 );
 ```
 
@@ -557,7 +553,7 @@ app.use(
       as: 'Names',
       attributes: ['first_name', ['last_name', 'surname']],
     },
-  })
+  }),
 );
 ```
 
@@ -602,7 +598,7 @@ app.use(
         attributes: ['grade', 'semester'],
       },
     },
-  })
+  }),
 );
 ```
 
@@ -684,7 +680,7 @@ app.use(
       as: 'Profile',
       attributes: ['bio', 'avatar_url', 'location'],
     },
-  })
+  }),
 );
 ```
 
@@ -699,7 +695,7 @@ app.use(
       as: 'Category',
       attributes: [['name', 'category_name']],
     },
-  })
+  }),
 );
 ```
 
@@ -724,7 +720,7 @@ app.use(
         attributes: ['city', 'country'],
       },
     ],
-  })
+  }),
 );
 ```
 

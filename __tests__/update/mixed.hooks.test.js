@@ -16,7 +16,7 @@ async function build() {
       name: { type: DataTypes.STRING(100), allowNull: false },
       description: { type: DataTypes.STRING(255), allowNull: true },
     },
-    { tableName: 'mixed_hooks_categories', timestamps: false }
+    { tableName: 'mixed_hooks_categories', timestamps: false },
   );
 
   const Item = sequelize.define(
@@ -38,7 +38,7 @@ async function build() {
       },
       price: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
     },
-    { tableName: 'mixed_hooks_items', timestamps: false }
+    { tableName: 'mixed_hooks_items', timestamps: false },
   );
 
   // Set up relationships
@@ -55,35 +55,35 @@ async function build() {
     '/items',
     create(Item, {
       pre: [
-        async (_ctx) => {
+        async _ctx => {
           return { createStep: 1 };
         },
-        async (_ctx) => {
+        async _ctx => {
           return { createStep: 2 };
         },
       ],
-      post: async (ctx) => {
+      post: async ctx => {
         ctx.payload.createHook = 'single-post';
       },
-    })
+    }),
   );
 
   // Update operation with mixed hooks (single pre, array post)
   app.use(
     '/items',
     update(Item, {
-      pre: async (_ctx) => {
+      pre: async _ctx => {
         return { updateStep: 1 };
       },
       post: [
-        async (ctx) => {
+        async ctx => {
           ctx.payload.updateHook1 = 'mixed-post1';
         },
-        async (ctx) => {
+        async ctx => {
           ctx.payload.updateHook2 = 'mixed-post2';
         },
       ],
-    })
+    }),
   );
 
   return { sequelize, Item, Category, app };

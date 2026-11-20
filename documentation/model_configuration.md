@@ -32,7 +32,7 @@ const Product = sequelize.define(
     apialize: {
       // Configuration goes here
     },
-  }
+  },
 );
 ```
 
@@ -71,25 +71,23 @@ Settings in `apialize.default` apply to all operations unless overridden:
 ```javascript
 const Product = sequelize.define(
   'Product',
-  {
-    /* ... */
-  },
+  {/* ... */},
   {
     apialize: {
       default: {
         id_mapping: 'sku', // Use 'sku' instead of 'id' for all operations
         middleware: [authMiddleware], // Apply to all operations
-        pre: async (context) => {
+        pre: async context => {
           // Pre-hook for all operations
           console.log('Operation starting');
         },
-        post: async (context) => {
+        post: async context => {
           // Post-hook for all operations
           console.log('Operation complete');
         },
       },
     },
-  }
+  },
 );
 
 // All operations inherit the global defaults
@@ -103,9 +101,7 @@ Each operation type (`create`, `update`, `patch`, `destroy`, `list`, `search`, `
 ```javascript
 const Product = sequelize.define(
   'Product',
-  {
-    /* ... */
-  },
+  {/* ... */},
   {
     apialize: {
       default: {
@@ -138,7 +134,7 @@ const Product = sequelize.define(
         },
       },
     },
-  }
+  },
 );
 
 app.use('/products', crud(Product));
@@ -151,9 +147,7 @@ Named contexts let you define multiple configurations for the same operation typ
 ```javascript
 const Product = sequelize.define(
   'Product',
-  {
-    /* ... */
-  },
+  {/* ... */},
   {
     apialize: {
       default: {
@@ -193,7 +187,7 @@ const Product = sequelize.define(
         },
       },
     },
-  }
+  },
 );
 
 // Mount different contexts on different routes
@@ -202,10 +196,7 @@ app.use('/api/admin/products', list(Product, { apialize_context: 'admin' }));
 app.use('/api/public/products', list(Product, { apialize_context: 'public' }));
 
 app.use('/api/products', single(Product)); // Uses 'default'
-app.use(
-  '/internal/products',
-  single(Product, { apialize_context: 'internal' })
-);
+app.use('/internal/products', single(Product, { apialize_context: 'internal' }));
 ```
 
 ## Model Options
@@ -224,9 +215,7 @@ Product.addScope('featured', {
 
 const Product = sequelize.define(
   'Product',
-  {
-    /* ... */
-  },
+  {/* ... */},
   {
     apialize: {
       list: {
@@ -256,7 +245,7 @@ const Product = sequelize.define(
         },
       },
     },
-  }
+  },
 );
 
 // Different endpoints with different scopes
@@ -265,10 +254,7 @@ app.use('/products/active', list(Product, { apialize_context: 'active' }));
 app.use('/products/featured', list(Product, { apialize_context: 'featured' }));
 
 app.use('/products', single(Product)); // Any product
-app.use(
-  '/products/active',
-  single(Product, { apialize_context: 'activeOnly' })
-);
+app.use('/products/active', single(Product, { apialize_context: 'activeOnly' }));
 ```
 
 ### Global Model Options
@@ -278,9 +264,7 @@ You can also set model options at the global level to apply to all operations:
 ```javascript
 const Product = sequelize.define(
   'Product',
-  {
-    /* ... */
-  },
+  {/* ... */},
   {
     apialize: {
       default: {
@@ -297,7 +281,7 @@ const Product = sequelize.define(
         },
       },
     },
-  }
+  },
 );
 ```
 
@@ -353,7 +337,7 @@ const Order = sequelize.define(
     apialize: {
       default: {
         id_mapping: 'order_number',
-        pre: async (context) => {
+        pre: async context => {
           // Add tenant filtering to all operations
           const tenantId = context.req.user.tenant_id;
           context.apply_where({ tenant_id: tenantId });
@@ -375,7 +359,7 @@ const Order = sequelize.define(
       create: {
         default: {
           allowed_fields: ['order_number', 'total'],
-          pre: async (context) => {
+          pre: async context => {
             context.set_multiple_values({
               tenant_id: context.req.user.tenant_id,
               status: 'pending',
@@ -384,7 +368,7 @@ const Order = sequelize.define(
         },
       },
     },
-  }
+  },
 );
 ```
 
@@ -435,19 +419,19 @@ const Article = sequelize.define(
       create: {
         admin: {
           allowed_fields: ['title', 'slug', 'content', 'status'],
-          post: async (context) => {
+          post: async context => {
             // Auto-publish if status is 'published'
             if (context.payload.status === 'published') {
               await context.model.update(
                 { published_at: new Date() },
-                { where: { id: context.payload.id } }
+                { where: { id: context.payload.id } },
               );
             }
           },
         },
       },
     },
-  }
+  },
 );
 
 // Public API
@@ -495,7 +479,7 @@ const User = sequelize.define(
         },
       },
     },
-  }
+  },
 );
 
 // API v1
@@ -514,9 +498,7 @@ User-provided options always override model configuration:
 ```javascript
 const Product = sequelize.define(
   'Product',
-  {
-    /* ... */
-  },
+  {/* ... */},
   {
     apialize: {
       list: {
@@ -526,7 +508,7 @@ const Product = sequelize.define(
         },
       },
     },
-  }
+  },
 );
 
 // Override the default page size for this specific endpoint
@@ -534,7 +516,7 @@ app.use(
   '/products/large',
   list(Product, {
     default_page_size: 200, // Overrides model config
-  })
+  }),
 );
 
 // Use model defaults

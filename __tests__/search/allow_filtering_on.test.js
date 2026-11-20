@@ -55,7 +55,7 @@ describe('Filtering Field Controls', () => {
       {
         tableName: 'items',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -104,7 +104,7 @@ describe('Filtering Field Controls', () => {
         {},
         {
           allow_filtering_on: ['category', 'status'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -118,9 +118,7 @@ describe('Filtering Field Controls', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(2);
-      expect(
-        res.body.data.every((item) => item.category === 'electronics')
-      ).toBe(true);
+      expect(res.body.data.every(item => item.category === 'electronics')).toBe(true);
     });
 
     test('returns 400 when filtering on field not in allow_filtering_on list', async () => {
@@ -128,7 +126,7 @@ describe('Filtering Field Controls', () => {
         {},
         {
           allow_filtering_on: ['category', 'status'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -150,7 +148,7 @@ describe('Filtering Field Controls', () => {
         {},
         {
           allow_filtering_on: ['category', 'price'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -173,7 +171,7 @@ describe('Filtering Field Controls', () => {
         {},
         {
           allow_filtering_on: ['category'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -194,7 +192,7 @@ describe('Filtering Field Controls', () => {
         {},
         {
           allow_filtering_on: null,
-        }
+        },
       );
       await seedData(Item);
 
@@ -217,7 +215,7 @@ describe('Filtering Field Controls', () => {
         {},
         {
           allow_filtering_on: ['category', 'status'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -238,7 +236,7 @@ describe('Filtering Field Controls', () => {
         {},
         {
           allow_filtering_on: ['category'],
-        }
+        },
       );
       await seedData(Item);
 
@@ -259,7 +257,7 @@ describe('Filtering Field Controls', () => {
         {},
         {
           allow_filtering_on: [],
-        }
+        },
       );
       await seedData(Item);
 
@@ -290,7 +288,7 @@ describe('Filtering Field Controls', () => {
               next();
             },
           ],
-        }
+        },
       );
       await seedData(Item);
 
@@ -306,9 +304,7 @@ describe('Filtering Field Controls', () => {
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(2);
       expect(
-        res.body.data.every(
-          (item) => item.category === 'electronics' && item.status === 'active'
-        )
+        res.body.data.every(item => item.category === 'electronics' && item.status === 'active'),
       ).toBe(true);
     });
 
@@ -320,10 +316,10 @@ describe('Filtering Field Controls', () => {
           pre: async (req, _context) => {
             // Use built-in context helper to apply filter on disallowed field
             const { Sequelize } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+            const { createTestDb } = require('../fixtures/sqljs-test-helper');
             req.apialize.apply_where({ score: { [Sequelize.Op.gte]: 80 } });
           },
-        }
+        },
       );
       await seedData(Item);
 
@@ -349,7 +345,7 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
           {},
           {
             block_filtering_on: ['name', 'score'],
-          }
+          },
         );
         await seedData(Item);
 
@@ -381,7 +377,7 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
           {},
           {
             block_filtering_on: ['name', 'score'],
-          }
+          },
         );
         await seedData(Item);
 
@@ -403,7 +399,7 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
           {},
           {
             block_filtering_on: ['score'],
-          }
+          },
         );
         await seedData(Item);
 
@@ -427,7 +423,7 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
           {
             allow_filtering_on: ['category', 'status', 'price'],
             block_filtering_on: ['price'], // price is in both - block wins
-          }
+          },
         );
         await seedData(Item);
 
@@ -459,7 +455,7 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
           {
             allow_filtering_on: ['category', 'status', 'price'],
             block_filtering_on: ['price'],
-          }
+          },
         );
         await seedData(Item);
 

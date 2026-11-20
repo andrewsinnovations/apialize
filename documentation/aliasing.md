@@ -120,7 +120,7 @@ app.use(
       category: 'item_category',
       price: 'unit_price',
     },
-  })
+  }),
 );
 ```
 
@@ -201,7 +201,7 @@ app.use(
     aliases,
     id_mapping: 'id',
     default_order_by: 'personId', // Use the aliased name
-  })
+  }),
 );
 ```
 
@@ -224,7 +224,7 @@ app.use(
     aliases,
     allow_filtering_on: ['name', 'age'], // Use external names
     block_filtering_on: ['email'], // Use external names
-  })
+  }),
 );
 ```
 
@@ -239,7 +239,7 @@ app.use(
     aliases,
     allow_ordering_on: ['name', 'age'], // Use external names
     default_order_by: 'name', // Use external name
-  })
+  }),
 );
 ```
 
@@ -258,7 +258,7 @@ app.use(
     },
     allowed_fields: ['name', 'age'], // Use external names
     blocked_fields: ['email'], // Use external names
-  })
+  }),
 );
 ```
 
@@ -282,7 +282,7 @@ app.use(
   list(Person, {
     aliases,
     flattening,
-  })
+  }),
 );
 ```
 
@@ -313,7 +313,7 @@ app.use(
       name: 'person_name',
       age: 'person_age',
     },
-  })
+  }),
 );
 
 // GET /persons?name=John&age:gte=25&api:order_by=age
@@ -343,7 +343,7 @@ app.use(
       age: 'person_age',
     },
     path: '/',
-  })
+  }),
 );
 ```
 
@@ -371,7 +371,7 @@ app.use(
       age: 'person_age',
       email: 'person_email',
     },
-  })
+  }),
 );
 
 // GET /persons/1
@@ -402,7 +402,7 @@ app.use(
       age: 'person_age',
       email: 'person_email',
     },
-  })
+  }),
 );
 ```
 
@@ -431,7 +431,7 @@ app.use(
       name: 'person_name',
       age: 'person_age',
     },
-  })
+  }),
 );
 ```
 
@@ -457,7 +457,7 @@ app.use(
       age: 'person_age',
     },
     allow_bulk_create: true,
-  })
+  }),
 );
 ```
 

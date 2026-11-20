@@ -20,7 +20,7 @@ describe('list() with is_null / not_null / is_empty / not_empty filters', () => 
         description: { type: DataTypes.STRING, allowNull: true },
         quantity: { type: DataTypes.INTEGER, allowNull: true },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -52,11 +52,7 @@ describe('list() with is_null / not_null / is_empty / not_empty filters', () => 
   test('not_null filters string column to rows where value is not null', async () => {
     const res = await request(app).get('/items?description:not_null');
     expect(res.status).toBe(200);
-    expect(res.body.data.map((r) => r.name).sort()).toEqual([
-      'Alpha',
-      'Beta',
-      'Delta',
-    ]);
+    expect(res.body.data.map(r => r.name).sort()).toEqual(['Alpha', 'Beta', 'Delta']);
   });
 
   test('is_null works on a numeric column', async () => {
@@ -69,13 +65,13 @@ describe('list() with is_null / not_null / is_empty / not_empty filters', () => 
   test('is_empty matches both NULL and empty string', async () => {
     const res = await request(app).get('/items?description:is_empty');
     expect(res.status).toBe(200);
-    expect(res.body.data.map((r) => r.name).sort()).toEqual(['Beta', 'Gamma']);
+    expect(res.body.data.map(r => r.name).sort()).toEqual(['Beta', 'Gamma']);
   });
 
   test('not_empty excludes both NULL and empty string', async () => {
     const res = await request(app).get('/items?description:not_empty');
     expect(res.status).toBe(200);
-    expect(res.body.data.map((r) => r.name).sort()).toEqual(['Alpha', 'Delta']);
+    expect(res.body.data.map(r => r.name).sort()).toEqual(['Alpha', 'Delta']);
   });
 
   test('is_empty returns 400 on a non-string column', async () => {
@@ -91,10 +87,8 @@ describe('list() with is_null / not_null / is_empty / not_empty filters', () => 
   });
 
   test('combines with another filter via AND', async () => {
-    const res = await request(app).get(
-      '/items?description:not_null&quantity:gte=10'
-    );
+    const res = await request(app).get('/items?description:not_null&quantity:gte=10');
     expect(res.status).toBe(200);
-    expect(res.body.data.map((r) => r.name).sort()).toEqual(['Alpha', 'Beta']);
+    expect(res.body.data.map(r => r.name).sort()).toEqual(['Alpha', 'Beta']);
   });
 });

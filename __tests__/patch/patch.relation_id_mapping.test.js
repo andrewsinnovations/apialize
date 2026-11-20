@@ -20,7 +20,7 @@ async function buildAppAndModels() {
       },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'artists', timestamps: false }
+    { tableName: 'artists', timestamps: false },
   );
 
   // Album model with both id and external_id
@@ -36,7 +36,7 @@ async function buildAppAndModels() {
       title: { type: DataTypes.STRING(100), allowNull: false },
       artist_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'albums', timestamps: false }
+    { tableName: 'albums', timestamps: false },
   );
 
   // Song model with both id and external_id
@@ -53,7 +53,7 @@ async function buildAppAndModels() {
       album_id: { type: DataTypes.INTEGER, allowNull: false },
       artist_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'songs', timestamps: false }
+    { tableName: 'songs', timestamps: false },
   );
 
   // Set up associations
@@ -80,7 +80,7 @@ async function seed(Artist, Album, Song) {
       { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
       { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
     ],
-    { returning: true }
+    { returning: true },
   );
 
   // Create albums
@@ -90,7 +90,7 @@ async function seed(Artist, Album, Song) {
       { external_id: 'album-sym9', title: 'Symphony No. 9', artist_id: a1.id },
       { external_id: 'album-req', title: 'Requiem', artist_id: a2.id },
     ],
-    { returning: true }
+    { returning: true },
   );
 
   // Create songs
@@ -151,7 +151,7 @@ describe('patch operation with relation_id_mapping', () => {
           },
         ],
         id_mapping: 'external_id',
-      })
+      }),
     );
 
     // Patch album to change artist using external_id
@@ -192,7 +192,7 @@ describe('patch operation with relation_id_mapping', () => {
           },
         ],
         id_mapping: 'external_id',
-      })
+      }),
     );
 
     // Patch song to change both album and artist using external_ids
@@ -234,7 +234,7 @@ describe('patch operation with relation_id_mapping', () => {
           },
         ],
         id_mapping: 'external_id',
-      })
+      }),
     );
 
     // Patch only the title (no foreign key changes)
@@ -272,7 +272,7 @@ describe('patch operation with relation_id_mapping', () => {
           },
         ],
         id_mapping: 'external_id',
-      })
+      }),
     );
 
     // Patch without including artist_id (should not trigger reverse mapping)
@@ -309,7 +309,7 @@ describe('patch operation with relation_id_mapping', () => {
           },
         ],
         id_mapping: 'external_id',
-      })
+      }),
     );
 
     // Try to patch with non-existent artist external_id
@@ -335,7 +335,7 @@ describe('patch operation with relation_id_mapping', () => {
       '/albums',
       patch(Album, {
         id_mapping: 'external_id',
-      })
+      }),
     );
 
     // Patch album using internal artist_id directly
@@ -371,7 +371,7 @@ describe('patch operation with relation_id_mapping', () => {
           },
         ],
         id_mapping: 'external_id',
-      })
+      }),
     );
 
     // Patch both title and artist

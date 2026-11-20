@@ -23,7 +23,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -132,15 +132,11 @@ describe('list operation: snake_case configuration backward compatibility', () =
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
-    await Item.bulkCreate([
-      { name: 'Zebra' },
-      { name: 'Apple' },
-      { name: 'Mango' },
-    ]);
+    await Item.bulkCreate([{ name: 'Zebra' }, { name: 'Apple' }, { name: 'Mango' }]);
 
     const app = express();
     app.use(bodyParser.json());
@@ -162,15 +158,11 @@ describe('list operation: snake_case configuration backward compatibility', () =
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
-    await Item.bulkCreate([
-      { name: 'Apple' },
-      { name: 'Mango' },
-      { name: 'Zebra' },
-    ]);
+    await Item.bulkCreate([{ name: 'Apple' }, { name: 'Mango' }, { name: 'Zebra' }]);
 
     const app = express();
     app.use(bodyParser.json());
@@ -179,7 +171,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
       list(Item, {
         default_order_by: 'name',
         default_order_dir: 'DESC',
-      })
+      }),
     );
 
     const res = await request(app).get('/items');
@@ -198,7 +190,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -222,7 +214,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -246,7 +238,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -271,7 +263,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -296,7 +288,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -322,7 +314,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         name: { type: DataTypes.STRING(100), allowNull: false },
         score: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -346,7 +338,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         meta_show_ordering: false,
         // eslint-disable-next-line no-dupe-keys
         meta_show_ordering: true, // This should take precedence
-      })
+      }),
     );
 
     const res = await request(app).get('/items');
@@ -368,7 +360,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -387,7 +379,7 @@ describe('list operation: snake_case configuration backward compatibility', () =
         default_order_by: 'name',
         default_order_dir: 'ASC',
         meta_show_ordering: true,
-      })
+      }),
     );
 
     const res = await request(app).get('/items');

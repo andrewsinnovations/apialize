@@ -41,7 +41,7 @@ describe('relation_id_mapping with UUID external_id', () => {
       {
         tableName: 'categories',
         timestamps: false,
-      }
+      },
     );
 
     // Define Team model with category_id foreign key
@@ -74,7 +74,7 @@ describe('relation_id_mapping with UUID external_id', () => {
       {
         tableName: 'teams',
         timestamps: false,
-      }
+      },
     );
 
     // Define associations
@@ -119,7 +119,7 @@ describe('relation_id_mapping with UUID external_id', () => {
             id_field: 'external_id',
           },
         ],
-      })
+      }),
     );
 
     app.use('/teams', router);
@@ -130,10 +130,7 @@ describe('relation_id_mapping with UUID external_id', () => {
   });
 
   test('should handle search with relation_id_mapping for UUID external_id fields', async () => {
-    const response = await request(app)
-      .post('/teams/search')
-      .send({})
-      .expect(200);
+    const response = await request(app).post('/teams/search').send({}).expect(200);
 
     expect(response.body.success).toBe(true);
     expect(response.body.data).toHaveLength(2);
@@ -143,12 +140,12 @@ describe('relation_id_mapping with UUID external_id', () => {
 
     // Verify the id field is mapped from external_id (UUID)
     expect(response.body.data[0].id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     );
 
     // Verify category_id is also mapped to UUID (from Category's external_id)
     expect(response.body.data[0].category_id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     );
   });
 

@@ -60,8 +60,8 @@ app.use(
     { id_mapping: 'external_id' },
     {
       include: [{ model: Artist, as: 'artist' }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -124,7 +124,7 @@ const Artist = sequelize.define(
     apialize: {
       apialize_id: 'external_id', // This enables auto-mapping
     },
-  }
+  },
 );
 
 const Album = sequelize.define(
@@ -140,7 +140,7 @@ const Album = sequelize.define(
     apialize: {
       apialize_id: 'external_id',
     },
-  }
+  },
 );
 
 // Set up associations
@@ -161,8 +161,8 @@ app.use(
     {},
     {
       include: [{ model: Artist, as: 'artist' }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -205,8 +205,8 @@ app.use(
         { model: Artist, as: 'artist' },
         { model: Album, as: 'album' },
       ],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -227,8 +227,8 @@ app.use(
         { model: Artist, as: 'artist' },
         { model: Album, as: 'album' },
       ],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -253,8 +253,8 @@ app.use(
     {},
     {
       include: [{ model: Artist, as: 'artist' }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -324,8 +324,8 @@ app.use(
         { model: Artist, as: 'artist' },
         { model: Album, as: 'album' },
       ],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -349,8 +349,8 @@ app.use(
         { model: Artist, as: 'artist' },
         { model: Album, as: 'album' },
       ],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -380,8 +380,8 @@ app.use(
     },
     {
       include: [{ model: Artist, as: 'artist' }],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -566,8 +566,8 @@ app.use(
         { model: Department, as: 'Department' },
         { model: Company, as: 'Company' },
       ],
-    }
-  )
+    },
+  ),
 );
 ```
 
@@ -595,14 +595,12 @@ Configure `apialize_id` on all models that use custom ID fields:
 ```javascript
 const Model = sequelize.define(
   'Model',
-  {
-    /* ... */
-  },
+  {/* ... */},
   {
     apialize: {
       apialize_id: 'external_id',
     },
-  }
+  },
 );
 ```
 

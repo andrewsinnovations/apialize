@@ -27,7 +27,7 @@ describe('single() with related models using through table options', () => {
           allowNull: false,
         },
       },
-      { tableName: 'users', timestamps: false }
+      { tableName: 'users', timestamps: false },
     );
 
     Tag = sequelize.define(
@@ -43,7 +43,7 @@ describe('single() with related models using through table options', () => {
           allowNull: false,
         },
       },
-      { tableName: 'tags', timestamps: false }
+      { tableName: 'tags', timestamps: false },
     );
 
     UserTag = sequelize.define(
@@ -72,7 +72,7 @@ describe('single() with related models using through table options', () => {
           defaultValue: 'active',
         },
       },
-      { tableName: 'user_tags', timestamps: false }
+      { tableName: 'user_tags', timestamps: false },
     );
 
     // Associations
@@ -141,7 +141,7 @@ describe('single() with related models using through table options', () => {
             operations: ['list'],
           },
         ],
-      })
+      }),
     );
 
     const res = await request(app).get('/users/1/tags');
@@ -167,7 +167,7 @@ describe('single() with related models using through table options', () => {
             operations: ['list'],
           },
         ],
-      })
+      }),
     );
 
     const res = await request(app).get('/users/1/tags');
@@ -200,7 +200,7 @@ describe('single() with related models using through table options', () => {
             operations: ['list'],
           },
         ],
-      })
+      }),
     );
 
     const res = await request(app).get('/users/1/tags');
@@ -228,7 +228,7 @@ describe('single() with related models using through table options', () => {
             operations: ['list'],
           },
         ],
-      })
+      }),
     );
 
     const res = await request(app).get('/users/1/tags');
@@ -262,7 +262,7 @@ describe('single() with related models using through table options', () => {
             operations: ['list'],
           },
         ],
-      })
+      }),
     );
 
     const res = await request(app).get('/users/999/tags');
@@ -288,7 +288,7 @@ describe('single() with related models using through table options', () => {
             operations: ['list'],
           },
         ],
-      })
+      }),
     );
 
     // User 2 has only 1 active tag

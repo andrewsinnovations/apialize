@@ -15,7 +15,7 @@ async function build({ searchOptions = {}, modelOptions = {} } = {}) {
       category: { type: DataTypes.STRING(50), allowNull: false },
       price: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
     },
-    { tableName: 'search_count_items', timestamps: false }
+    { tableName: 'search_count_items', timestamps: false },
   );
 
   await sequelize.sync({ force: true });
@@ -35,12 +35,8 @@ async function seedItems(app) {
   await request(app)
     .post('/items')
     .send({ name: 'Headphones', category: 'electronics', price: 149.99 });
-  await request(app)
-    .post('/items')
-    .send({ name: 'Coffee Maker', category: 'home', price: 79.99 });
-  await request(app)
-    .post('/items')
-    .send({ name: 'Blender', category: 'home', price: 49.99 });
+  await request(app).post('/items').send({ name: 'Coffee Maker', category: 'home', price: 79.99 });
+  await request(app).post('/items').send({ name: 'Blender', category: 'home', price: 49.99 });
   await request(app)
     .post('/items')
     .send({ name: 'Keyboard', category: 'electronics', price: 89.99 });
@@ -61,9 +57,7 @@ describe('search count_only', () => {
     sequelize = s;
     await seedItems(app);
 
-    const res = await request(app)
-      .post('/items/search')
-      .send({ count_only: true });
+    const res = await request(app).post('/items/search').send({ count_only: true });
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.meta.paging.count).toBe(5);
@@ -139,9 +133,7 @@ describe('search count_only', () => {
     sequelize = s;
     await seedItems(app);
 
-    const res = await request(app)
-      .post('/items/search')
-      .send({ count_only: true });
+    const res = await request(app).post('/items/search').send({ count_only: true });
     expect(res.body.meta.paging).toEqual({ count: 5 });
   });
 
@@ -150,9 +142,7 @@ describe('search count_only', () => {
     sequelize = s;
     await seedItems(app);
 
-    const res = await request(app)
-      .post('/items/search')
-      .send({ count_only: false });
+    const res = await request(app).post('/items/search').send({ count_only: false });
     expect(res.status).toBe(200);
     expect(res.body.data).toBeInstanceOf(Array);
     expect(res.body.data.length).toBe(5);
@@ -165,9 +155,7 @@ describe('search count_only', () => {
     sequelize = s;
     await seedItems(app);
 
-    const res = await request(app)
-      .post('/items/search')
-      .send({ count_only: true });
+    const res = await request(app).post('/items/search').send({ count_only: true });
     expect(res.status).toBe(200);
     expect(res.body.meta.paging.count).toBe(2);
   });
@@ -184,9 +172,7 @@ describe('search count_only', () => {
     sequelize = s;
     await seedItems(app);
 
-    const res = await request(app)
-      .post('/items/search')
-      .send({ count_only: true });
+    const res = await request(app).post('/items/search').send({ count_only: true });
     expect(res.status).toBe(200);
     expect(res.body.meta.paging.count).toBe(3);
   });

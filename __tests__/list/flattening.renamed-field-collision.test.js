@@ -28,7 +28,7 @@ describe('Flattening Renamed Field Collision', () => {
       {
         timestamps: false,
         tableName: 'main_models',
-      }
+      },
     );
 
     const RelatedModel = sequelize.define(
@@ -42,7 +42,7 @@ describe('Flattening Renamed Field Collision', () => {
       {
         timestamps: false,
         tableName: 'related_models',
-      }
+      },
     );
 
     // Associations - using hasMany to match the pattern in other tests
@@ -124,14 +124,12 @@ describe('Flattening Renamed Field Collision', () => {
           },
           {
             include: [{ model: RelatedModel, as: 'Related', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       // Test 1: Filter by the renamed field - should match related model's name
-      const res1 = await request(app).get(
-        '/main?related_model_name=Related One'
-      );
+      const res1 = await request(app).get('/main?related_model_name=Related One');
 
       expect(res1.status).toBe(200);
       expect(res1.body.data).toHaveLength(1);
@@ -174,22 +172,18 @@ describe('Flattening Renamed Field Collision', () => {
           },
           {
             include: [{ model: RelatedModel, as: 'Related', required: true }],
-          }
-        )
+          },
+        ),
       );
 
       // Filter using icontains on the renamed field
-      const res = await request(app).get(
-        '/main?related_model_name:icontains=related'
-      );
+      const res = await request(app).get('/main?related_model_name:icontains=related');
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3); // All three have "Related" in related model's name
 
       // Verify none of them match based on main model's name field
-      const res2 = await request(app).get(
-        '/main?related_model_name:icontains=main'
-      );
+      const res2 = await request(app).get('/main?related_model_name:icontains=main');
 
       expect(res2.status).toBe(200);
       expect(res2.body.data).toHaveLength(0); // Should be 0, not 3

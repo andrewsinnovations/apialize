@@ -26,10 +26,10 @@ const { list, search } = require('apialize');
 
 app.use(
   '/items',
-  list(async (context) => {
+  list(async context => {
     const rows = await someUpstreamApi.fetchItems();
     return rows;
-  })
+  }),
 );
 ```
 
@@ -51,11 +51,11 @@ app.use(
   list(fetchItems, {
     default_page_size: 25,
     block_filtering_on: ['internal_notes'],
-    authorize: (req) => Boolean(req.user),
-    post: (context) => {
+    authorize: req => Boolean(req.user),
+    post: context => {
       context.payload.meta.source = 'upstream';
     },
-  })
+  }),
 );
 ```
 
@@ -155,14 +155,14 @@ decides what to do with `context.filtering`, `context.ordering`, and
 app.use(
   '/partners',
   list(
-    async (context) => {
+    async context => {
       const response = await fetch(
         `https://partners.example.com/v1/accounts?` +
           new URLSearchParams({
             offset: context.paging.offset,
             limit: context.paging.limit,
             status: context.filtering.status ?? '',
-          })
+          }),
       );
       const body = await response.json();
       return { rows: body.accounts, count: body.total };
@@ -170,9 +170,9 @@ app.use(
     {
       default_page_size: 50,
       allow_filtering_on: ['status'],
-      authorize: (req) => Boolean(req.user),
-    }
-  )
+      authorize: req => Boolean(req.user),
+    },
+  ),
 );
 ```
 
@@ -184,7 +184,7 @@ total rather than the size of the current page.
 ```javascript
 app.use(
   '/reports/revenue-by-month',
-  list(async (context) => {
+  list(async context => {
     const [rows] = await sequelize.query(
       `SELECT month, SUM(total) AS revenue
          FROM orders
@@ -198,17 +198,17 @@ app.use(
           limit: context.paging.limit,
           offset: context.paging.offset,
         },
-      }
+      },
     );
     return rows;
-  })
+  }),
 );
 ```
 
 ### Honoring the requested ordering
 
 ```javascript
-const fetchItems = async (context) => {
+const fetchItems = async context => {
   const rows = await cache.all();
   const [{ order_by, direction }] = context.ordering;
 
@@ -222,7 +222,7 @@ const fetchItems = async (context) => {
 ### Answering a count-only request cheaply
 
 ```javascript
-const fetchItems = async (context) => {
+const fetchItems = async context => {
   if (context.count_only) {
     return { rows: [], count: await store.count(context.filtering) };
   }
@@ -233,7 +233,7 @@ const fetchItems = async (context) => {
 ### Refusing a request from inside the function
 
 ```javascript
-const fetchItems = async (context) => {
+const fetchItems = async context => {
   if (!context.filtering.tenant_id) {
     return context.cancel_operation(400, {
       success: false,

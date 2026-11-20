@@ -3,14 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _list,
-  _search,
-  single,
-  _create,
-  _update,
-  _patch,
-} = require('../../src');
+const { _list, _search, single, _create, _update, _patch } = require('../../src');
 
 describe('Field Aliases', () => {
   let sequelize;
@@ -37,7 +30,7 @@ describe('Field Aliases', () => {
       {
         timestamps: false,
         tableName: 'persons',
-      }
+      },
     );
 
     await sequelize.sync({ force: true });

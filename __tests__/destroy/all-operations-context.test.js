@@ -80,7 +80,7 @@ describe('All operations with apialize_context', () => {
             },
             admin: {
               pre: [
-                (ctx) => {
+                ctx => {
                   ctx._adminDestroy = true;
                 },
               ],
@@ -103,7 +103,7 @@ describe('All operations with apialize_context', () => {
             },
           },
         },
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -137,11 +137,11 @@ describe('All operations with apialize_context', () => {
     app.use(
       '/items',
       destroy(TestModel, {
-        post: (ctx) => {
+        post: ctx => {
           hooksCalled.default = true;
           hooksCalled.defaultAdminFlag = ctx._adminDestroy;
         },
-      })
+      }),
     );
 
     // Admin context
@@ -149,11 +149,11 @@ describe('All operations with apialize_context', () => {
       '/admin-items',
       destroy(TestModel, {
         apialize_context: 'admin',
-        post: (ctx) => {
+        post: ctx => {
           hooksCalled.admin = true;
           hooksCalled.adminAdminFlag = ctx._adminDestroy;
         },
-      })
+      }),
     );
 
     // Destroy with default context

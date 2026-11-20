@@ -3,14 +3,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const {
-  _create,
-  _update,
-  _patch,
-  list,
-  _search,
-  _single,
-} = require('../../src');
+const { _create, _update, _patch, list, _search, _single } = require('../../src');
 
 describe('auto_relation_id_mapping feature', () => {
   let sequelize;
@@ -43,7 +36,7 @@ describe('auto_relation_id_mapping feature', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     // Album model with apialize_id configured
@@ -65,7 +58,7 @@ describe('auto_relation_id_mapping feature', () => {
         apialize: {
           apialize_id: 'external_id',
         },
-      }
+      },
     );
 
     // Song model without apialize_id configured
@@ -82,7 +75,7 @@ describe('auto_relation_id_mapping feature', () => {
         album_id: { type: DataTypes.INTEGER, allowNull: false },
         artist_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'songs', timestamps: false }
+      { tableName: 'songs', timestamps: false },
     );
 
     // Set up associations
@@ -109,7 +102,7 @@ describe('auto_relation_id_mapping feature', () => {
         { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
         { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     const [album1, album2, album3] = await Album.bulkCreate(
@@ -130,7 +123,7 @@ describe('auto_relation_id_mapping feature', () => {
           artist_id: artist2.id,
         },
       ],
-      { returning: true }
+      { returning: true },
     );
 
     await Song.bulkCreate([
@@ -179,19 +172,17 @@ describe('auto_relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Filter by album.id should use album.external_id automatically
-      const res = await request(app)
-        .get('/songs')
-        .query({ 'album.id': 'album-sym5' });
+      const res = await request(app).get('/songs').query({ 'album.id': 'album-sym5' });
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data).toHaveLength(2);
-      expect(res.body.data.map((s) => s.title)).toEqual([
+      expect(res.body.data.map(s => s.title)).toEqual([
         'Symphony No. 5 - Movement 1',
         'Symphony No. 5 - Movement 2',
       ]);
@@ -212,7 +203,7 @@ describe('auto_relation_id_mapping feature', () => {
       expect(res.body.data).toHaveLength(4);
 
       // Foreign keys should be mapped to external IDs
-      const song = res.body.data.find((s) => s.title === 'Requiem - Kyrie');
+      const song = res.body.data.find(s => s.title === 'Requiem - Kyrie');
       expect(song.artist_id).toBe('artist-mozart');
       expect(song.album_id).toBe('album-req');
     });

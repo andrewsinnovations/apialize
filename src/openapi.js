@@ -145,11 +145,7 @@ function sequelizeAttributeToSchema(attribute) {
       schema.type = 'string';
       if (attribute.values && Array.isArray(attribute.values)) {
         schema.enum = attribute.values.slice();
-      } else if (
-        attribute.type &&
-        attribute.type.values &&
-        Array.isArray(attribute.type.values)
-      ) {
+      } else if (attribute.type && attribute.type.values && Array.isArray(attribute.type.values)) {
         schema.enum = attribute.type.values.slice();
       }
       break;
@@ -168,11 +164,7 @@ function sequelizeAttributeToSchema(attribute) {
     case 'TEXT':
     default:
       schema.type = 'string';
-      if (
-        attribute.type &&
-        attribute.type._length &&
-        typeof attribute.type._length === 'number'
-      ) {
+      if (attribute.type && attribute.type._length && typeof attribute.type._length === 'number') {
         schema.maxLength = attribute.type._length;
       } else if (
         attribute.type &&
@@ -305,10 +297,10 @@ function applyAliases(properties, aliases) {
 function applyAllowedBlockedFields(propertyKeys, allowed, blocked) {
   let keys = propertyKeys;
   if (Array.isArray(allowed) && allowed.length > 0) {
-    keys = keys.filter((k) => allowed.includes(k));
+    keys = keys.filter(k => allowed.includes(k));
   }
   if (Array.isArray(blocked) && blocked.length > 0) {
-    keys = keys.filter((k) => !blocked.includes(k));
+    keys = keys.filter(k => !blocked.includes(k));
   }
   return keys;
 }
@@ -361,11 +353,7 @@ function buildResourceSchema(model, options = {}) {
   }
 
   let keys = Object.keys(properties);
-  keys = applyAllowedBlockedFields(
-    keys,
-    options.allowedFields,
-    options.blockedFields
-  );
+  keys = applyAllowedBlockedFields(keys, options.allowedFields, options.blockedFields);
   const filtered = {};
   for (const k of keys) {
     filtered[k] = properties[k];
@@ -378,7 +366,7 @@ function buildResourceSchema(model, options = {}) {
     properties: aliased,
   };
 
-  const filteredRequired = required.filter((r) => keys.includes(r));
+  const filteredRequired = required.filter(r => keys.includes(r));
   if (filteredRequired.length > 0) {
     schema.required = filteredRequired;
   }
@@ -461,8 +449,7 @@ function paginationParameters() {
       name: 'api:order_by',
       in: 'query',
       schema: { type: 'string' },
-      description:
-        'Comma-separated field list. Prefix with `-` for DESC or `+` for ASC.',
+      description: 'Comma-separated field list. Prefix with `-` for DESC or `+` for ASC.',
     },
     {
       name: 'api:order_dir',
@@ -498,8 +485,7 @@ function paranoidParameter(model, config) {
       name: 'api:include_deleted',
       in: 'query',
       schema: { type: 'boolean' },
-      description:
-        'When true, include soft-deleted rows in the response (paranoid models only).',
+      description: 'When true, include soft-deleted rows in the response (paranoid models only).',
     },
   ];
 }
@@ -633,8 +619,7 @@ function searchRequestSchema(resourceName) {
       },
       include_deleted: {
         type: 'boolean',
-        description:
-          'Paranoid models only. When true, soft-deleted rows are included.',
+        description: 'Paranoid models only. When true, soft-deleted rows are included.',
       },
       count_only: { type: 'boolean' },
     },
@@ -681,16 +666,13 @@ function descriptorToOperation(descriptor, schemas) {
           idMapping,
           excludeAuto: false,
           aliases: config.aliases,
-        })
+        }),
       );
       return {
         operationId: `list${resourceName}`,
         tags,
         summary: `List ${resourceName} records`,
-        parameters: [
-          ...paginationParameters(),
-          ...paranoidParameter(model, config),
-        ],
+        parameters: [...paginationParameters(), ...paranoidParameter(model, config)],
         responses: {
           200: {
             description: 'OK',
@@ -706,7 +688,7 @@ function descriptorToOperation(descriptor, schemas) {
     }
     case 'search': {
       ensureSchema(schemas, resourceName, () =>
-        buildResourceSchema(model, { idMapping, aliases: config.aliases })
+        buildResourceSchema(model, { idMapping, aliases: config.aliases }),
       );
       return {
         operationId: `search${resourceName}`,
@@ -732,16 +714,13 @@ function descriptorToOperation(descriptor, schemas) {
     }
     case 'single': {
       ensureSchema(schemas, resourceName, () =>
-        buildResourceSchema(model, { idMapping, aliases: config.aliases })
+        buildResourceSchema(model, { idMapping, aliases: config.aliases }),
       );
       return {
         operationId: `get${resourceName}`,
         tags,
         summary: `Get a single ${resourceName} by id`,
-        parameters: [
-          idParameter(idMapping),
-          ...paranoidParameter(model, config),
-        ],
+        parameters: [idParameter(idMapping), ...paranoidParameter(model, config)],
         responses: {
           200: {
             description: 'OK',
@@ -758,7 +737,7 @@ function descriptorToOperation(descriptor, schemas) {
     case 'create': {
       const inputName = `${resourceName}CreateInput`;
       ensureSchema(schemas, resourceName, () =>
-        buildResourceSchema(model, { idMapping, aliases: config.aliases })
+        buildResourceSchema(model, { idMapping, aliases: config.aliases }),
       );
       ensureSchema(schemas, inputName, () =>
         buildResourceSchema(model, {
@@ -769,7 +748,7 @@ function descriptorToOperation(descriptor, schemas) {
           allowedFields: config.allowedFields,
           blockedFields: config.blockedFields,
           aliases: config.aliases,
-        })
+        }),
       );
 
       let requestSchema = refTo(inputName);
@@ -810,7 +789,7 @@ function descriptorToOperation(descriptor, schemas) {
           allowedFields: config.allowedFields,
           blockedFields: config.blockedFields,
           aliases: config.aliases,
-        })
+        }),
       );
 
       const isPatch = operationType === 'patch';
@@ -830,9 +809,7 @@ function descriptorToOperation(descriptor, schemas) {
             description: 'OK',
             content: {
               'application/json': {
-                schema: isPatch
-                  ? destroyResponseSchema()
-                  : genericSuccessResponseSchema(),
+                schema: isPatch ? destroyResponseSchema() : genericSuccessResponseSchema(),
               },
             },
           },
@@ -842,15 +819,13 @@ function descriptorToOperation(descriptor, schemas) {
     }
     case 'destroy': {
       const params = [idParameter(idMapping)];
-      const isParanoid =
-        model && model.options && model.options.paranoid === true;
+      const isParanoid = model && model.options && model.options.paranoid === true;
       if (isParanoid && config && config.allowForceDestroy === true) {
         params.push({
           name: 'api:force',
           in: 'query',
           schema: { type: 'boolean' },
-          description:
-            'When true, perform a hard delete instead of a soft delete.',
+          description: 'When true, perform a hard delete instead of a soft delete.',
         });
       }
       return {
@@ -885,7 +860,7 @@ function descriptorToOperation(descriptor, schemas) {
  */
 function pathParamNames(path) {
   const matches = (path || '').match(/:([A-Za-z0-9_]+)/g) || [];
-  return matches.map((token) => token.slice(1));
+  return matches.map(token => token.slice(1));
 }
 
 /**
@@ -926,7 +901,7 @@ function actionOperation(descriptor, resourceName, tags, errors) {
   };
 
   if (paramNames.length > 0) {
-    operation.parameters = paramNames.map((name) => ({
+    operation.parameters = paramNames.map(name => ({
       name,
       in: 'path',
       required: true,
@@ -989,17 +964,14 @@ const HTTP_METHOD_BY_OP = {
  * @returns {string} The OpenAPI path
  */
 function endpointPathFor(basePath, operationType, config) {
-  const trimmedBase =
-    basePath && basePath !== '/' ? basePath.replace(/\/+$/, '') : '';
+  const trimmedBase = basePath && basePath !== '/' ? basePath.replace(/\/+$/, '') : '';
   switch (operationType) {
     case 'list':
     case 'create':
       return trimmedBase || '/';
     case 'search': {
       const searchPath = (config && config.path) || '/search';
-      const normalized = searchPath.startsWith('/')
-        ? searchPath
-        : `/${searchPath}`;
+      const normalized = searchPath.startsWith('/') ? searchPath : `/${searchPath}`;
       return `${trimmedBase}${normalized}`;
     }
     case 'single':
@@ -1066,11 +1038,7 @@ function buildPaths(routes, schemas) {
       continue;
     }
 
-    const fullPath = endpointPathFor(
-      entry.path,
-      descriptor.operationType,
-      descriptor.config
-    );
+    const fullPath = endpointPathFor(entry.path, descriptor.operationType, descriptor.config);
 
     if (!paths[fullPath]) {
       paths[fullPath] = {};
@@ -1088,10 +1056,7 @@ function buildPaths(routes, schemas) {
  * @returns {Object} The OpenAPI document
  */
 function openapi(options = {}) {
-  const info = Object.assign(
-    { title: 'Apialize API', version: '1.0.0' },
-    options.info || {}
-  );
+  const info = Object.assign({ title: 'Apialize API', version: '1.0.0' }, options.info || {});
 
   const schemas = {};
   schemas.ApializeError = errorResponseSchema();
@@ -1116,10 +1081,7 @@ function openapi(options = {}) {
   }
 
   if (options.components && typeof options.components === 'object') {
-    document.components = mergeComponents(
-      document.components,
-      options.components
-    );
+    document.components = mergeComponents(document.components, options.components);
   }
 
   return document;
@@ -1135,11 +1097,7 @@ function openapi(options = {}) {
 function mergeComponents(base, extra) {
   const result = Object.assign({}, base);
   for (const key of Object.keys(extra)) {
-    if (
-      result[key] &&
-      typeof result[key] === 'object' &&
-      typeof extra[key] === 'object'
-    ) {
+    if (result[key] && typeof result[key] === 'object' && typeof extra[key] === 'object') {
       result[key] = Object.assign({}, result[key], extra[key]);
     } else {
       result[key] = extra[key];
@@ -1241,9 +1199,7 @@ function joinPaths(base, segment) {
  */
 function mount(parent, pathOrHandler, ...rest) {
   if (!parent || typeof parent.use !== 'function') {
-    throw new TypeError(
-      'openapi.mount: first argument must be an Express app or Router'
-    );
+    throw new TypeError('openapi.mount: first argument must be an Express app or Router');
   }
 
   let path = '/';
@@ -1259,7 +1215,6 @@ function mount(parent, pathOrHandler, ...rest) {
   } else {
     handlers = [pathOrHandler, ...rest];
   }
-
 
   if (looksLikePath) {
     parent.use(path, ...handlers);
@@ -1305,8 +1260,6 @@ function collectFromRegistry(parent, basePath, seen) {
     if (entry.router.apialize && entry.router.apialize._descriptor) {
       collected.push({ path: fullPath, router: entry.router });
     }
-
-
 
     const nested = collectFromRegistry(entry.router, fullPath, seen);
     for (const item of nested) {

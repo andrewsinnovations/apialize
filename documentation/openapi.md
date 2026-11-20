@@ -241,9 +241,7 @@ function pickPaths(spec, prefix) {
   return { ...spec, paths: filtered };
 }
 
-app.get('/openapi/items.json', (req, res) =>
-  res.json(pickPaths(fullSpec, '/items'))
-);
+app.get('/openapi/items.json', (req, res) => res.json(pickPaths(fullSpec, '/items')));
 ```
 
 If you want to build a sub-spec from a subset of routers instead, use the

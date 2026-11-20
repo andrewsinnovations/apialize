@@ -15,11 +15,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
     }
   });
 
-  async function buildAppAndModel(
-    createOptions = {},
-    updateOptions = {},
-    patchOptions = {}
-  ) {
+  async function buildAppAndModel(createOptions = {}, updateOptions = {}, patchOptions = {}) {
     sequelize = createTestDb();
 
     const Item = sequelize.define(
@@ -58,7 +54,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       {
         tableName: 'items',
         timestamps: false,
-      }
+      },
     );
 
     await sequelize.sync({ force: true });
@@ -79,7 +75,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       const { Item, app } = await buildAppAndModel(
         {},
         { allowed_fields: ['name', 'description', 'price'] },
-        {}
+        {},
       );
 
       // Create an item first
@@ -111,7 +107,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       const { Item, app } = await buildAppAndModel(
         {},
         { allowed_fields: ['name', 'description'] },
-        {}
+        {},
       );
 
       const item = await Item.create({
@@ -136,7 +132,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
       const { Item, app } = await buildAppAndModel(
         {},
         { blocked_fields: ['cost', 'internal_notes'] },
-        {}
+        {},
       );
 
       const item = await Item.create({
@@ -169,7 +165,7 @@ describe('Allowed and Blocked Fields Configuration', () => {
             },
           ],
         },
-        {}
+        {},
       );
 
       const item = await Item.create({

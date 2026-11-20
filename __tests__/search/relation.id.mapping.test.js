@@ -20,7 +20,7 @@ async function buildAppAndModels() {
       },
       name: { type: DataTypes.STRING(100), allowNull: false },
     },
-    { tableName: 'artists', timestamps: false }
+    { tableName: 'artists', timestamps: false },
   );
 
   // Album model with both id and external_id
@@ -36,7 +36,7 @@ async function buildAppAndModels() {
       title: { type: DataTypes.STRING(100), allowNull: false },
       artist_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'albums', timestamps: false }
+    { tableName: 'albums', timestamps: false },
   );
 
   // Song model with both id and external_id
@@ -53,7 +53,7 @@ async function buildAppAndModels() {
       album_id: { type: DataTypes.INTEGER, allowNull: false },
       artist_id: { type: DataTypes.INTEGER, allowNull: false },
     },
-    { tableName: 'songs', timestamps: false }
+    { tableName: 'songs', timestamps: false },
   );
 
   // Set up associations
@@ -80,7 +80,7 @@ async function seed(Artist, Album, Song) {
       { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
       { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
     ],
-    { returning: true }
+    { returning: true },
   );
 
   // Create albums
@@ -90,7 +90,7 @@ async function seed(Artist, Album, Song) {
       { external_id: 'album-sym9', title: 'Symphony No. 9', artist_id: a1.id },
       { external_id: 'album-req', title: 'Requiem', artist_id: a2.id },
     ],
-    { returning: true }
+    { returning: true },
   );
 
   // Create songs
@@ -125,7 +125,7 @@ async function seed(Artist, Album, Song) {
 }
 
 function getSongTitles(res) {
-  return res.body.data.map((r) => r.title);
+  return res.body.data.map(r => r.title);
 }
 
 describe('relation_id_mapping feature', () => {
@@ -161,8 +161,8 @@ describe('relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Filter by artist.id should use artist.external_id
@@ -212,8 +212,8 @@ describe('relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Filter by album.id should use album.external_id
@@ -251,8 +251,8 @@ describe('relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Use 'in' operator with multiple external IDs
@@ -295,8 +295,8 @@ describe('relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Order by artist.id should use artist.external_id
@@ -339,8 +339,8 @@ describe('relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // artist.id should use external_id
@@ -392,8 +392,8 @@ describe('relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // artist.name should not be affected by relation_id_mapping
@@ -431,8 +431,8 @@ describe('relation_id_mapping feature', () => {
           },
           {
             include: [{ model: Artist, as: 'artist' }],
-          }
-        )
+          },
+        ),
       );
 
       // Should fall back to regular id behavior when mapping is invalid
@@ -459,14 +459,12 @@ describe('relation_id_mapping feature', () => {
         search(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'nonexistent_field' },
-            ],
+            relation_id_mapping: [{ model: Artist, id_field: 'nonexistent_field' }],
           },
           {
             include: [{ model: Artist, as: 'artist' }],
-          }
-        )
+          },
+        ),
       );
 
       // Should return error for invalid column
@@ -505,8 +503,8 @@ describe('relation_id_mapping feature', () => {
               { model: Artist, as: 'artist' },
               { model: Album, as: 'album' },
             ],
-          }
-        )
+          },
+        ),
       );
 
       // Both root model and relations should use external_id

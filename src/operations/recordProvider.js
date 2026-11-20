@@ -8,10 +8,7 @@
 
 const { buildResponse } = require('../listUtils');
 const { normalizeRowsWithForeignKeys } = require('../operationUtils');
-const {
-  resolveAliasToInternal,
-  checkFieldAllowed,
-} = require('../fieldAliasUtils');
+const { resolveAliasToInternal, checkFieldAllowed } = require('../fieldAliasUtils');
 
 /**
  * A rejected request. The operation handlers recognize the `ValidationError`
@@ -35,9 +32,7 @@ class ValidationError extends Error {
  */
 function logBadRequest(reason, req) {
   if (process.env.NODE_ENV === 'development') {
-    console.warn(
-      `[Apialize] Records function bad request: ${reason}. URL: ${req.originalUrl}`
-    );
+    console.warn(`[Apialize] Records function bad request: ${reason}. URL: ${req.originalUrl}`);
   }
 }
 
@@ -78,8 +73,7 @@ function normalizeFiltering(filters, config) {
     const key = keys[i];
     const value = filters[key];
 
-    const isCombinator =
-      (key === 'and' || key === 'or') && Array.isArray(value);
+    const isCombinator = (key === 'and' || key === 'or') && Array.isArray(value);
     if (isCombinator) {
       const branch = [];
       for (let j = 0; j < value.length; j++) {
@@ -97,7 +91,7 @@ function normalizeFiltering(filters, config) {
       key,
       config.allowFilteringOn,
       config.blockFilteringOn,
-      config.aliases
+      config.aliases,
     );
     if (!fieldCheck.allowed) {
       return { error: fieldCheck.error };
@@ -148,21 +142,17 @@ function normalizeOrdering(ordering, config) {
       column,
       config.allowOrderingOn,
       config.blockOrderingOn,
-      config.aliases
+      config.aliases,
     );
     if (!fieldCheck.allowed) {
       return { error: fieldCheck.error };
     }
 
     const requested = item.direction || item.dir || config.defaultOrderDir;
-    const direction =
-      String(requested || 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+    const direction = String(requested || 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
 
     normalized.push({
-      order_by: resolveAliasToInternal(
-        resolveIdColumn(column, config.id_mapping),
-        config.aliases
-      ),
+      order_by: resolveAliasToInternal(resolveIdColumn(column, config.id_mapping), config.aliases),
       direction: direction,
     });
   }
@@ -171,7 +161,7 @@ function normalizeOrdering(ordering, config) {
     normalized.push({
       order_by: resolveAliasToInternal(
         resolveIdColumn(config.defaultOrderBy, config.id_mapping),
-        config.aliases
+        config.aliases,
       ),
       direction: config.defaultOrderDir || 'ASC',
     });
@@ -207,8 +197,7 @@ function orderingFromOptions(order) {
     }
 
     const last = entry[entry.length - 1];
-    const direction =
-      String(last || 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+    const direction = String(last || 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
     items.push({ order_by: entry[0], direction: direction });
   }
 
@@ -246,7 +235,7 @@ function normalizeProviderResult(value) {
   }
 
   throw new Error(
-    '[apialize] the records function must return an array of records (or { rows, count })'
+    '[apialize] the records function must return an array of records (or { rows, count })',
   );
 }
 
@@ -288,15 +277,9 @@ async function runRecordProvider(context, config, req, request) {
     throw new ValidationError('Bad request');
   }
 
-
-
-
   let ordering = orderingResult.ordering;
   if (req.apialize.options.order === undefined) {
-    req.apialize.options.order = ordering.map((item) => [
-      item.order_by,
-      item.direction,
-    ]);
+    req.apialize.options.order = ordering.map(item => [item.order_by, item.direction]);
   } else {
     ordering = orderingFromOptions(req.apialize.options.order) || ordering;
   }
@@ -312,7 +295,6 @@ async function runRecordProvider(context, config, req, request) {
   context.count_only = !!request.countOnly;
 
   const returned = await context.provider(context);
-
 
   if (context._cancelled) {
     return context._cancelResponse;
@@ -340,7 +322,7 @@ async function runRecordProvider(context, config, req, request) {
       idMappingParam,
       config.relation_id_mapping,
       null,
-      req.apialize.options.include
+      req.apialize.options.include,
     );
   };
 
@@ -356,7 +338,7 @@ async function runRecordProvider(context, config, req, request) {
     config.id_mapping,
     normalizeRowsFn,
     config.flattening,
-    config.aliases
+    config.aliases,
   );
 }
 

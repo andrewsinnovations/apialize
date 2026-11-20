@@ -23,7 +23,7 @@ describe('Documentation: authorization.md', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
     await sequelize.sync({ force: true });
     await Item.bulkCreate([{ name: 'A' }, { name: 'B' }]);
@@ -45,7 +45,7 @@ describe('Documentation: authorization.md', () => {
         if (authed) req.user = { id: 1 };
         next();
       });
-      app.use('/items', list(Item, { authorize: (req) => req.user != null }));
+      app.use('/items', list(Item, { authorize: req => req.user != null }));
 
       const denied = await request(app).get('/items');
       expect(denied.status).toBe(403);
@@ -62,7 +62,7 @@ describe('Documentation: authorization.md', () => {
     test('app-wide gate on a header', async () => {
       const apialize = create_apialize({
         default: {
-          authorize: (req) => req.headers['x-role'] === 'admin',
+          authorize: req => req.headers['x-role'] === 'admin',
         },
       });
 
@@ -81,8 +81,8 @@ describe('Documentation: authorization.md', () => {
     test('reads open to all, writes restricted', async () => {
       const apialize = create_apialize({
         default: { authorize: () => true },
-        create: { authorize: (req) => req.headers['x-role'] === 'admin' },
-        destroy: { authorize: (req) => req.headers['x-role'] === 'admin' },
+        create: { authorize: req => req.headers['x-role'] === 'admin' },
+        destroy: { authorize: req => req.headers['x-role'] === 'admin' },
       });
 
       const app = express();
@@ -93,25 +93,20 @@ describe('Documentation: authorization.md', () => {
       expect((await request(app).get('/items')).status).toBe(200);
 
       // POST forbidden without the role
-      expect(
-        (await request(app).post('/items').send({ name: 'X' })).status
-      ).toBe(403);
+      expect((await request(app).post('/items').send({ name: 'X' })).status).toBe(403);
 
       // DELETE forbidden without the role
       expect((await request(app).delete('/items/1')).status).toBe(403);
 
       // With the role, a write succeeds
-      const created = await request(app)
-        .post('/items')
-        .set('x-role', 'admin')
-        .send({ name: 'X' });
+      const created = await request(app).post('/items').set('x-role', 'admin').send({ name: 'X' });
       expect(created.status).toBe(201);
     });
   });
 
   describe('Async authorization', () => {
     test('async authorize is awaited', async () => {
-      const loadSession = async (req) => {
+      const loadSession = async req => {
         await Promise.resolve();
         return { canListItems: req.headers['x-ok'] === 'yes' };
       };
@@ -121,17 +116,15 @@ describe('Documentation: authorization.md', () => {
       app.use(
         '/items',
         list(Item, {
-          authorize: async (req) => {
+          authorize: async req => {
             const session = await loadSession(req);
             return session?.canListItems === true;
           },
-        })
+        }),
       );
 
       expect((await request(app).get('/items')).status).toBe(403);
-      expect((await request(app).get('/items').set('x-ok', 'yes')).status).toBe(
-        200
-      );
+      expect((await request(app).get('/items').set('x-ok', 'yes')).status).toBe(200);
     });
   });
 
@@ -147,7 +140,7 @@ describe('Documentation: authorization.md', () => {
           },
           role: { type: DataTypes.STRING(20), allowNull: false },
         },
-        { tableName: 'accounts', timestamps: false }
+        { tableName: 'accounts', timestamps: false },
       );
       await Account.sync({ force: true });
       await Account.bulkCreate([
@@ -166,16 +159,12 @@ describe('Documentation: authorization.md', () => {
             const account = await context.models.Account.findByPk(accountId);
             return account != null && account.role === 'admin';
           },
-        })
+        }),
       );
 
       expect((await request(app).get('/items')).status).toBe(403);
-      expect(
-        (await request(app).get('/items').set('x-account', '2')).status
-      ).toBe(403);
-      expect(
-        (await request(app).get('/items').set('x-account', '1')).status
-      ).toBe(200);
+      expect((await request(app).get('/items').set('x-account', '2')).status).toBe(403);
+      expect((await request(app).get('/items').set('x-account', '1')).status).toBe(200);
     });
   });
 });

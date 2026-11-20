@@ -33,7 +33,7 @@ describe('middleware access control for odd numbers (Sequelize)', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true },
         value: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'numbers', timestamps: false }
+      { tableName: 'numbers', timestamps: false },
     );
     await sequelize.sync({ force: true });
   });
@@ -64,10 +64,7 @@ describe('middleware access control for odd numbers (Sequelize)', () => {
 
     // List route (only odd numbers will be queried)
     app.use('/numbers', list(NumberModel, { middleware: [oddNumbersFilter] }));
-    app.use(
-      '/numbers',
-      single(NumberModel, { middleware: [oddOnlyMiddleware] })
-    );
+    app.use('/numbers', single(NumberModel, { middleware: [oddOnlyMiddleware] }));
   });
 
   test('single returns odd number', async () => {

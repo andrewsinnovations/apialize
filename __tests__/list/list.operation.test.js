@@ -6,11 +6,7 @@ const { createTestDb } = require('../fixtures/sqljs-test-helper');
 const { list } = require('../../src');
 
 // Helper to build app with given list options and modelOptions
-async function buildAppAndModel({
-  listOptions = {},
-  modelOptions = {},
-  modelApialize = {},
-} = {}) {
+async function buildAppAndModel({ listOptions = {}, modelOptions = {}, modelApialize = {} } = {}) {
   const sequelize = createTestDb();
   const Item = sequelize.define(
     'Item',
@@ -26,7 +22,7 @@ async function buildAppAndModel({
         defaultValue: DataTypes.NOW,
       },
     },
-    { tableName: 'list_items', timestamps: false }
+    { tableName: 'list_items', timestamps: false },
   );
 
   // Attach apialize model config for default ordering/page size when referenced by list
@@ -46,11 +42,11 @@ async function seed(Item, rows) {
 }
 
 function names(res) {
-  return res.body.data.map((r) => r.name);
+  return res.body.data.map(r => r.name);
 }
 
 function _ids(res) {
-  return res.body.data.map((r) => r.id);
+  return res.body.data.map(r => r.id);
 }
 
 describe('list operation: comprehensive options coverage', () => {
@@ -120,14 +116,10 @@ describe('list operation: comprehensive options coverage', () => {
     const res1 = await request(app).get('/items?api:order_by=-name');
     expect(res1.status).toBe(200);
     expect(names(res1)).toEqual(['Zeta', 'Alpha', 'Alpha']);
-    expect(res1.body.meta.ordering).toEqual([
-      { order_by: 'name', direction: 'DESC' },
-    ]);
+    expect(res1.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'DESC' }]);
 
     // Multiple fields with global ASC direction: category asc, then name asc
-    const res2 = await request(app).get(
-      '/items?api:order_by=category,name&api:order_dir=ASC'
-    );
+    const res2 = await request(app).get('/items?api:order_by=category,name&api:order_dir=ASC');
     expect(res2.status).toBe(200);
     expect(names(res2)).toEqual(['Alpha', 'Zeta', 'Alpha']); // A: Alpha, Zeta; then B: Alpha
     expect(res2.body.meta.ordering).toEqual([
@@ -140,9 +132,7 @@ describe('list operation: comprehensive options coverage', () => {
     const ctx = await buildAppAndModel();
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
-    await seed(Item, [
-      { external_id: 'u1', name: 'A', category: 'A', score: 1 },
-    ]);
+    await seed(Item, [{ external_id: 'u1', name: 'A', category: 'A', score: 1 }]);
 
     const res = await request(app).get('/items?api:order_by=invalidField');
     expect(res.status).toBe(400);
@@ -153,9 +143,7 @@ describe('list operation: comprehensive options coverage', () => {
     const ctx = await buildAppAndModel();
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
-    await seed(Item, [
-      { external_id: 'u1', name: 'A', category: 'A', score: 1 },
-    ]);
+    await seed(Item, [{ external_id: 'u1', name: 'A', category: 'A', score: 1 }]);
 
     const res = await request(app).get('/items?notARealColumn=foo');
     expect(res.status).toBe(400);
@@ -240,16 +228,9 @@ describe('list operation: comprehensive options coverage', () => {
     ]);
 
     // not_icontains excludes anything containing 'auto' (case-insensitive)
-    const r1 = await request(app).get(
-      '/items?name:not_icontains=auto&api:order_by=id'
-    );
+    const r1 = await request(app).get('/items?name:not_icontains=auto&api:order_by=id');
     expect(r1.status).toBe(200);
-    expect(names(r1)).toEqual([
-      'Manual Bike',
-      'Router',
-      'display stand',
-      '4k Display',
-    ]);
+    expect(names(r1)).toEqual(['Manual Bike', 'Router', 'display stand', '4k Display']);
 
     // starts_with only
     const r2 = await request(app).get('/items?name:starts_with=dis');
@@ -262,28 +243,14 @@ describe('list operation: comprehensive options coverage', () => {
     expect(names(r3)).toEqual(['4k Display']);
 
     // neq on category
-    const r4 = await request(app).get(
-      '/items?category:neq=electronics&api:order_by=id'
-    );
+    const r4 = await request(app).get('/items?category:neq=electronics&api:order_by=id');
     expect(r4.status).toBe(200);
-    expect(names(r4)).toEqual([
-      'Auto Wrench',
-      'Automatic Transmission',
-      'Manual Bike',
-      'Router',
-    ]);
+    expect(names(r4)).toEqual(['Auto Wrench', 'Automatic Transmission', 'Manual Bike', 'Router']);
 
     // not_in on category
-    const r5 = await request(app).get(
-      '/items?category:not_in=tools,vehicles&api:order_by=id'
-    );
+    const r5 = await request(app).get('/items?category:not_in=tools,vehicles&api:order_by=id');
     expect(r5.status).toBe(200);
-    expect(names(r5)).toEqual([
-      'Manual Bike',
-      'Router',
-      'display stand',
-      '4k Display',
-    ]);
+    expect(names(r5)).toEqual(['Manual Bike', 'Router', 'display stand', '4k Display']);
   });
 
   test('pagination via page and pagesize, defaults, and model apialize page_size', async () => {
@@ -314,9 +281,7 @@ describe('list operation: comprehensive options coverage', () => {
     expect(names(page2)).toEqual(['N3', 'N4']);
 
     // Explicit pagesize overrides model config
-    const page2size3 = await request(app).get(
-      '/items?api:page=2&api:page_size=3'
-    );
+    const page2size3 = await request(app).get('/items?api:page=2&api:page_size=3');
     expect(page2size3.status).toBe(200);
     expect(page2size3.body.meta.paging.page).toBe(2);
     expect(page2size3.body.meta.paging.size).toBe(3);
@@ -324,9 +289,7 @@ describe('list operation: comprehensive options coverage', () => {
     expect(names(page2size3)).toEqual(['N4', 'N5']);
 
     // Out-of-range page returns empty data but preserves meta
-    const page3size3 = await request(app).get(
-      '/items?api:page=3&api:page_size=3'
-    );
+    const page3size3 = await request(app).get('/items?api:page=3&api:page_size=3');
     expect(page3size3.status).toBe(200);
     expect(page3size3.body.meta.paging.page).toBe(3);
     expect(page3size3.body.meta.paging.total_pages).toBe(2);
@@ -393,14 +356,12 @@ describe('list operation: comprehensive options coverage', () => {
     const res = await request(app).get('/items');
     expect(res.status).toBe(200);
     expect(names(res)).toEqual(['Aye', 'Bee', 'Cee']);
-    expect(res.body.meta.ordering).toEqual([
-      { order_by: 'external_id', direction: 'ASC' },
-    ]);
+    expect(res.body.meta.ordering).toEqual([{ order_by: 'external_id', direction: 'ASC' }]);
     // Confirm id is the external_id for all records, and external_id is not separately present
     const rows = res.body.data;
     const expectedIds = ['a-uuid', 'b-uuid', 'c-uuid'];
-    expect(rows.map((r) => r.id)).toEqual(expectedIds);
-    expect(rows.every((r) => typeof r.external_id === 'undefined')).toBe(true);
+    expect(rows.map(r => r.id)).toEqual(expectedIds);
+    expect(rows.every(r => typeof r.external_id === 'undefined')).toBe(true);
 
     // Filter by external_id still works even when it's aliased to id in output
     const resFilter = await request(app).get('/items?external_id=b-uuid');
@@ -428,9 +389,9 @@ describe('list operation: comprehensive options coverage', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     // Names should be ordered by external_id: a, b, c
-    expect(res.body.data.map((r) => r.name)).toEqual(['Aye', 'Bee', 'Cee']);
+    expect(res.body.data.map(r => r.name)).toEqual(['Aye', 'Bee', 'Cee']);
     // id field should be normalized to external_id values
-    expect(res.body.data.map((r) => r.id)).toEqual(['a', 'b', 'c']);
+    expect(res.body.data.map(r => r.id)).toEqual(['a', 'b', 'c']);
   });
 
   test('filtering on included model attribute via dotted path', async () => {
@@ -443,7 +404,7 @@ describe('list operation: comprehensive options coverage', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         parent_name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'parents', timestamps: false }
+      { tableName: 'parents', timestamps: false },
     );
     const Item2 = sequelizeLocal.define(
       'Item',
@@ -452,7 +413,7 @@ describe('list operation: comprehensive options coverage', () => {
         name: { type: DataTypes.STRING(100), allowNull: false },
         parent_id: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'list_items_included', timestamps: false }
+      { tableName: 'list_items_included', timestamps: false },
     );
 
     Item2.belongsTo(Parent, { as: 'Parent', foreignKey: 'parent_id' });
@@ -470,16 +431,13 @@ describe('list operation: comprehensive options coverage', () => {
 
     const app = express();
     app.use(bodyParser.json());
-    app.use(
-      '/items',
-      list(Item2, {}, { include: [{ model: Parent, as: 'Parent' }] })
-    );
+    app.use('/items', list(Item2, {}, { include: [{ model: Parent, as: 'Parent' }] }));
 
     // Filter on include attribute using dotted path
     const res = await request(app).get('/items?Parent.parent_name=Acme');
     expect(res.status).toBe(200);
     expect(res.body.meta.paging.count).toBe(2);
-    expect(res.body.data.map((r) => r.name)).toEqual(['Alpha', 'Charlie']);
+    expect(res.body.data.map(r => r.name)).toEqual(['Alpha', 'Charlie']);
   });
 
   test('pre/post hooks receive context with transaction and can mutate payload', async () => {
@@ -498,21 +456,21 @@ describe('list operation: comprehensive options coverage', () => {
     app2.use(
       '/items',
       list(Item, {
-        pre: async (context) => {
+        pre: async context => {
           calls.pre++;
           // For read operations like list, no transaction is needed
           expect(context.transaction).toBeUndefined();
           // Stash something to ensure it's stored
           return { tag: 'from-pre' };
         },
-        post: async (context) => {
+        post: async context => {
           calls.post++;
           // Ensure pre result is available
           expect(context.preResult).toEqual({ tag: 'from-pre' });
           // Mutate payload meta
           context.payload.meta.hook = 'post';
         },
-      })
+      }),
     );
 
     const res = await request(app2).get('/items');
@@ -537,35 +495,35 @@ describe('list operation: comprehensive options coverage', () => {
       '/items',
       list(Item, {
         pre: [
-          async (context) => {
+          async context => {
             executionOrder.push('pre1');
             expect(context.transaction).toBeUndefined();
             return { step: 1 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre2');
             expect(context.transaction).toBeUndefined();
             return { step: 2 };
           },
-          async (context) => {
+          async context => {
             executionOrder.push('pre3');
             expect(context.transaction).toBeUndefined();
             return { step: 3, finalPre: true };
           },
         ],
         post: [
-          async (context) => {
+          async context => {
             executionOrder.push('post1');
             expect(context.preResult).toEqual({ step: 3, finalPre: true });
             context.payload.meta.hook1 = 'executed';
           },
-          async (context) => {
+          async context => {
             executionOrder.push('post2');
             expect(context.payload.meta.hook1).toBe('executed');
             context.payload.meta.hook2 = 'also-executed';
           },
         ],
-      })
+      }),
     );
 
     const res = await request(app3).get('/items');

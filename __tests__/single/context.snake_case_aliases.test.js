@@ -35,7 +35,7 @@ describe('Context snake_case aliases', () => {
           allowNull: true,
         },
       },
-      { tableName: 'items', timestamps: false }
+      { tableName: 'items', timestamps: false },
     );
 
     await sequelize.sync({ force: true });
@@ -68,15 +68,15 @@ describe('Context snake_case aliases', () => {
         single(Item, {
           id_mapping: 'external_id',
           param_name: 'id',
-          pre: async (context) => {
+          pre: async context => {
             preIdMapping = context.id_mapping;
             expect(context.id_mapping).toBe('external_id');
           },
-          post: async (context) => {
+          post: async context => {
             postIdMapping = context.id_mapping;
             expect(context.id_mapping).toBe('external_id');
           },
-        })
+        }),
       );
 
       const res = await request(app).get('/items/ext-8');
@@ -107,18 +107,18 @@ describe('Context snake_case aliases', () => {
         single(
           Item,
           {
-            pre: async (context) => {
+            pre: async context => {
               preModelOptions = context.model_options;
               expect(context.model_options).toBeDefined();
               expect(context.model_options).toBe(context.modelOptions);
             },
-            post: async (context) => {
+            post: async context => {
               postModelOptions = context.model_options;
               expect(context.model_options).toBeDefined();
             },
           },
-          testModelOptions
-        )
+          testModelOptions,
+        ),
       );
 
       const res = await request(app).get(`/items/${created.id}`);

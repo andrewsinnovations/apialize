@@ -24,7 +24,7 @@ describe('disable_subquery configuration', () => {
         id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         name: { type: DataTypes.STRING(100), allowNull: false },
       },
-      { tableName: 'authors_subquery_test', timestamps: false }
+      { tableName: 'authors_subquery_test', timestamps: false },
     );
 
     const Book = sequelize.define(
@@ -35,7 +35,7 @@ describe('disable_subquery configuration', () => {
         author_id: { type: DataTypes.INTEGER, allowNull: false },
         pages: { type: DataTypes.INTEGER, allowNull: false },
       },
-      { tableName: 'books_subquery_test', timestamps: false }
+      { tableName: 'books_subquery_test', timestamps: false },
     );
 
     // Setup associations
@@ -52,7 +52,7 @@ describe('disable_subquery configuration', () => {
       '/books',
       search(Book, searchOptions, {
         include: [{ model: Author, as: 'author' }],
-      })
+      }),
     );
 
     // Mount list endpoint
@@ -60,7 +60,7 @@ describe('disable_subquery configuration', () => {
       '/books',
       list(Book, listOptions, {
         include: [{ model: Author, as: 'author' }],
-      })
+      }),
     );
 
     return { app, Book, Author };
@@ -90,9 +90,7 @@ describe('disable_subquery configuration', () => {
         return originalFindAndCountAll.call(this, options);
       };
 
-      const response = await request(app).get(
-        '/books?author.name=George Orwell'
-      );
+      const response = await request(app).get('/books?author.name=George Orwell');
 
       expect(response.status).toBe(200);
       expect(capturedOptions).toBeDefined();
@@ -114,9 +112,7 @@ describe('disable_subquery configuration', () => {
         return originalFindAndCountAll.call(this, options);
       };
 
-      const response = await request(app).get(
-        '/books?api:order_by=author.name&api:order_dir=asc'
-      );
+      const response = await request(app).get('/books?api:order_by=author.name&api:order_dir=asc');
 
       expect(response.status).toBe(200);
       expect(capturedOptions).toBeDefined();
