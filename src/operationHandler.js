@@ -39,6 +39,7 @@ const OPERATION_DEFAULTS = {
     idMapping: 'id',
     relationIdMapping: null,
     autoRelationIdMapping: true,
+    relationNotFound: null,
     middleware: [],
     pre: null,
     post: null,
@@ -51,6 +52,7 @@ const OPERATION_DEFAULTS = {
     idMapping: 'id',
     relationIdMapping: null,
     autoRelationIdMapping: true,
+    relationNotFound: null,
     middleware: [],
     pre: null,
     post: null,
@@ -63,6 +65,7 @@ const OPERATION_DEFAULTS = {
     idMapping: 'id',
     relationIdMapping: null,
     autoRelationIdMapping: true,
+    relationNotFound: null,
     middleware: [],
     pre: null,
     post: null,
@@ -297,6 +300,25 @@ function validateOperationConfig(config, operationType, model) {
       throw new Error(
         `[${operationType}] idMapping field '${config.idMapping}' does not exist on model. Available fields: ${availableFields}`,
       );
+    }
+  }
+
+  if (config.relationNotFound != null) {
+    const messages = config.relationNotFound;
+    const isPlainObject = typeof messages === 'object' && !Array.isArray(messages);
+    if (!isPlainObject) {
+      throw new Error(
+        `[${operationType}] relationNotFound must be an object mapping field names to messages`,
+      );
+    }
+    const fields = Object.keys(messages);
+    for (let i = 0; i < fields.length; i++) {
+      const entry = messages[fields[i]];
+      if (typeof entry !== 'string' && typeof entry !== 'function') {
+        throw new Error(
+          `[${operationType}] relationNotFound message for '${fields[i]}' must be a string or a function`,
+        );
+      }
     }
   }
 

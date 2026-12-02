@@ -255,7 +255,27 @@ export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeMode
   relationIdMapping?: RelationIdMappingEntry[] | Record<string, string>;
   /** @deprecated Use `relationIdMapping` instead. Snake_case names are still accepted. */
   relation_id_mapping?: RelationIdMappingEntry[] | Record<string, string>;
+  /**
+   * Error message returned (400) when a foreign key value does not resolve to a
+   * related record, keyed by field name: the database column or its external
+   * alias. Each entry is a string or a function returning one. Fields without
+   * an entry keep the default message. Create, update and patch only.
+   */
+  relationNotFound?: Record<string, string | RelationNotFoundMessageFn<TModel>>;
 }
+
+/**
+ * Builds a `relationNotFound` message from the unresolved value, the field name
+ * it was configured under, the request and the operation context (the same one
+ * hooks receive, including the transaction). Returning anything but a non-empty
+ * string falls back to the default message.
+ */
+export type RelationNotFoundMessageFn<TModel extends ApializeModel = ApializeModel> = (
+  value: unknown,
+  field: string,
+  req: Request,
+  context: ApializeContext<TModel>,
+) => string | Promise<string>;
 
 /** One `relationIdMapping` entry: a related model and the columns it maps through. */
 export interface RelationIdMappingEntry {

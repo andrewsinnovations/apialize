@@ -324,6 +324,29 @@ describe('patch operation with relationIdMapping', () => {
     expect(response.body.error).toMatch(/Related record not found/);
   });
 
+  test('returns the configured relationNotFound message', async () => {
+    const ctx = await buildAppAndModels();
+    sequelize = ctx.sequelize;
+    const { Artist, Album, Song, app } = ctx;
+    await seed(Artist, Album, Song);
+
+    app.use(
+      '/albums',
+      patch(Album, {
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
+        idMapping: 'external_id',
+        relationNotFound: { artist_id: 'Invalid artist supplied.' },
+      }),
+    );
+
+    const response = await request(app)
+      .patch('/albums/album-sym5')
+      .send({ artist_id: 'nope' })
+      .expect(400);
+
+    expect(response.body).toEqual({ success: false, error: 'Invalid artist supplied.' });
+  });
+
   test('works without relationIdMapping when not configured', async () => {
     const ctx = await buildAppAndModels();
     sequelize = ctx.sequelize;

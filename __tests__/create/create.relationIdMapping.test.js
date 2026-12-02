@@ -286,6 +286,225 @@ describe('create operation with relationIdMapping', () => {
     expect(response.body.error).toMatch(/Related record not found/);
   });
 
+  test('returns the configured relationNotFound message', async () => {
+    const ctx = await buildAppAndModels();
+    sequelize = ctx.sequelize;
+    const { Artist, Album, app } = ctx;
+    await seedArtists(Artist);
+
+    app.use(
+      '/albums',
+      create(Album, {
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
+        relationNotFound: { artist_id: 'Invalid artist supplied.' },
+      }),
+    );
+
+    const response = await request(app)
+      .post('/albums')
+      .send({ external_id: 'album-fail', title: 'Failed Album', artist_id: 'nope' })
+      .expect(400);
+
+    expect(response.body).toEqual({ success: false, error: 'Invalid artist supplied.' });
+    expect(await Album.count()).toBe(0);
+  });
+
+  test('relationNotFound accepts the external alias as its key', async () => {
+    const ctx = await buildAppAndModels();
+    sequelize = ctx.sequelize;
+    const { Artist, Album, app } = ctx;
+    await seedArtists(Artist);
+
+    app.use(
+      '/albums',
+      create(Album, {
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
+        aliases: { artist: 'artist_id' },
+        relationNotFound: { artist: 'Unknown artist.' },
+      }),
+    );
+
+    const response = await request(app)
+      .post('/albums')
+      .send({ external_id: 'album-fail', title: 'Failed Album', artist: 'nope' })
+      .expect(400);
+
+    expect(response.body.error).toBe('Unknown artist.');
+  });
+
+  test('relationNotFound falls back to the default message for unlisted fields', async () => {
+    const ctx = await buildAppAndModels();
+    sequelize = ctx.sequelize;
+    const { Artist, Album, app } = ctx;
+    await seedArtists(Artist);
+
+    app.use(
+      '/albums',
+      create(Album, {
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
+        relationNotFound: { some_other_id: 'Not used.' },
+      }),
+    );
+
+    const response = await request(app)
+      .post('/albums')
+      .send({ external_id: 'album-fail', title: 'Failed Album', artist_id: 'nope' })
+      .expect(400);
+
+    expect(response.body.error).toMatch(/Related record not found for artist_id/);
+  });
+
+  test('relationNotFound applies to bulk create', async () => {
+    const ctx = await buildAppAndModels();
+    sequelize = ctx.sequelize;
+    const { Artist, Album, app } = ctx;
+    await seedArtists(Artist);
+
+    app.use(
+      '/albums',
+      create(Album, {
+        allowBulkCreate: true,
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
+        relationNotFound: { artist_id: 'Invalid artist supplied.' },
+      }),
+    );
+
+    const response = await request(app)
+      .post('/albums')
+      .send([
+        { external_id: 'album-ok', title: 'OK', artist_id: 'artist-mozart' },
+        { external_id: 'album-bad', title: 'Bad', artist_id: 'nope' },
+      ])
+      .expect(400);
+
+    expect(response.body.error).toBe('Invalid artist supplied.');
+    expect(await Album.count()).toBe(0);
+  });
+
+  test('relationNotFound accepts a function returning the message', async () => {
+    const ctx = await buildAppAndModels();
+    sequelize = ctx.sequelize;
+    const { Artist, Album, app } = ctx;
+    await seedArtists(Artist);
+
+    const calls = [];
+    app.use(
+      '/albums',
+      create(Album, {
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
+        aliases: { artist: 'artist_id' },
+        relationNotFound: {
+          artist: (value, field, req) => {
+            calls.push({ value, field, method: req.method });
+            return `Artist '${value}' does not exist.`;
+          },
+        },
+      }),
+    );
+
+    const response = await request(app)
+      .post('/albums')
+      .send({ external_id: 'album-fail', title: 'Failed Album', artist: 'nope' })
+      .expect(400);
+
+    expect(response.body.error).toBe("Artist 'nope' does not exist.");
+    expect(calls).toEqual([{ value: 'nope', field: 'artist', method: 'POST' }]);
+  });
+
+  test('relationNotFound function receives the operation context', async () => {
+    const ctx = await buildAppAndModels();
+    sequelize = ctx.sequelize;
+    const { Artist, Album, app } = ctx;
+    await seedArtists(Artist);
+
+    let received = null;
+    let hookContext = null;
+    app.use(
+      '/albums',
+      create(Album, {
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
+        pre: context => {
+          hookContext = context;
+        },
+        relationNotFound: {
+          artist_id: async (value, field, req, context) => {
+            received = context;
+            const count = await Artist.count({ transaction: context.transaction });
+            return `Artist '${value}' is not one of the ${count} known artists.`;
+          },
+        },
+      }),
+    );
+
+    const response = await request(app)
+      .post('/albums')
+      .send({ external_id: 'album-fail', title: 'Failed Album', artist_id: 'nope' })
+      .expect(400);
+
+    expect(response.body.error).toBe("Artist 'nope' is not one of the 2 known artists.");
+    expect(received).not.toBeNull();
+    expect(received.model).toBe(Album);
+    expect(received.transaction).toBeTruthy();
+    expect(hookContext).not.toBeNull();
+    expect(received).toBe(hookContext);
+  });
+
+  test('relationNotFound accepts an async function', async () => {
+    const ctx = await buildAppAndModels();
+    sequelize = ctx.sequelize;
+    const { Artist, Album, app } = ctx;
+    await seedArtists(Artist);
+
+    app.use(
+      '/albums',
+      create(Album, {
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
+        relationNotFound: { artist_id: async () => 'Async message.' },
+      }),
+    );
+
+    const response = await request(app)
+      .post('/albums')
+      .send({ external_id: 'album-fail', title: 'Failed Album', artist_id: 'nope' })
+      .expect(400);
+
+    expect(response.body.error).toBe('Async message.');
+  });
+
+  test('relationNotFound function returning a non-string falls back to the default', async () => {
+    const ctx = await buildAppAndModels();
+    sequelize = ctx.sequelize;
+    const { Artist, Album, app } = ctx;
+    await seedArtists(Artist);
+
+    app.use(
+      '/albums',
+      create(Album, {
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
+        relationNotFound: { artist_id: () => undefined },
+      }),
+    );
+
+    const response = await request(app)
+      .post('/albums')
+      .send({ external_id: 'album-fail', title: 'Failed Album', artist_id: 'nope' })
+      .expect(400);
+
+    expect(response.body.error).toMatch(/Related record not found for artist_id/);
+  });
+
+  test('rejects a relationNotFound that is not an object of strings or functions', () => {
+    sequelize = createTestDb();
+    const Thing = sequelize.define('Thing', { name: DataTypes.STRING });
+
+    expect(() => create(Thing, { relationNotFound: 'Invalid' })).toThrow(
+      /relationNotFound must be an object/,
+    );
+    expect(() => create(Thing, { relationNotFound: { owner_id: 42 } })).toThrow(
+      /relationNotFound message for 'owner_id' must be a string or a function/,
+    );
+  });
+
   test('works without relationIdMapping when not configured', async () => {
     const ctx = await buildAppAndModels();
     sequelize = ctx.sequelize;

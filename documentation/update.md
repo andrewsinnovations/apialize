@@ -96,6 +96,7 @@ update(model, options, modelOptions);
 | `idMapping`             | `string`                        | `'id'`  | Field to use as the resource identifier                                              |
 | `relationIdMapping`     | `Object`                        | `null`  | Configure ID mapping for related models                                              |
 | `autoRelationIdMapping` | `boolean`                       | `true`  | Automatically map foreign key IDs based on related model idMapping                   |
+| `relationNotFound`      | `Object`                        | `null`  | Custom error message per foreign key field when the related record is not found      |
 | `middleware`            | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                             |
 | `pre`                   | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record update. See [Hooks](hooks.md)                           |
 | `post`                  | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record update                                                   |
@@ -222,6 +223,24 @@ app.use(
 - **Type:** `boolean`
 - **Default:** `true`
 - **Description:** Automatically map foreign key IDs based on related model's `idMapping` configuration.
+
+##### `relationNotFound`
+
+- **Type:** `Object`
+- **Default:** `null`
+- **Description:** Error message returned (400) when a foreign key value does not resolve to a related record, keyed by field name (database column or external alias). Each entry is a string or a function `(value, field, req, context) => string` (may be async). Fields without an entry, or a function that returns no string, keep the default `Related record not found for ...` message.
+
+```javascript
+app.use(
+  '/projects',
+  update(Project, {
+    relationNotFound: {
+      project_type_id: 'Invalid project type supplied.',
+      owner_id: value => `No user found with id '${value}'.`,
+    },
+  }),
+);
+```
 
 #### Middleware
 

@@ -1,5 +1,9 @@
 const { getProvidedValues, validateAllowedFields } = require('../utils');
-const { checkFieldAllowed, mapFieldsToInternal } = require('../fieldAliasUtils');
+const {
+  checkFieldAllowed,
+  mapFieldsToInternal,
+  resolveAliasToExternal,
+} = require('../fieldAliasUtils');
 const { reverseMapForeignKeys, reverseMapForeignKeysInBulk } = require('../operationUtils');
 
 /**
@@ -78,6 +82,49 @@ function applyAliasMapping(req, aliases) {
 }
 
 /**
+ * Returns the configured `relationNotFound` message for a failed foreign key
+ * lookup. The entry may be keyed by the internal column or by the external
+ * (aliased) field name the client sent; the internal column is checked first.
+ * An entry is either a string or a function `(value, field, req, context)` returning
+ * one (it may be async). A function that returns anything but a non-empty
+ * string falls back to the default message.
+ *
+ * @param {Error} error - Error thrown by the foreign key reverse mapping
+ * @param {Object} config - Operation config with relationNotFound and aliases
+ * @param {Object} req - Express request object
+ * @param {Object} context - Operation context, as hooks receive it
+ * @returns {Promise<string|null>} The configured message, or null when none applies
+ */
+async function resolveRelationNotFoundMessage(error, config, req, context) {
+  const messages = config.relationNotFound;
+  if (!error || error.code !== 'RELATION_NOT_FOUND' || !messages) {
+    return null;
+  }
+
+  const hasOwn = key => Object.prototype.hasOwnProperty.call(messages, key);
+
+  let fieldName = null;
+  if (hasOwn(error.field)) {
+    fieldName = error.field;
+  } else {
+    const externalName = resolveAliasToExternal(error.field, config.aliases);
+    if (hasOwn(externalName)) {
+      fieldName = externalName;
+    }
+  }
+
+  if (fieldName === null) {
+    return null;
+  }
+
+  const entry = messages[fieldName];
+  const message =
+    typeof entry === 'function' ? await entry(error.value, fieldName, req, context) : entry;
+
+  return typeof message === 'string' && message.length > 0 ? message : null;
+}
+
+/**
  * Shared pre-processing for all write operations (create, update, patch).
  * Validates allowed/blocked fields, applies alias mapping, and reverse-maps
  * foreign key fields from external IDs to internal IDs.
@@ -115,7 +162,11 @@ async function prepareWriteRequest(req, context, config, data) {
       );
     }
   } catch (error) {
-    respondWithError(context, 400, error.message || 'Invalid foreign key reference');
+    const message =
+      (await resolveRelationNotFoundMessage(error, config, req, context)) ||
+      error.message ||
+      'Invalid foreign key reference';
+    respondWithError(context, 400, message);
     return false;
   }
 
@@ -124,6 +175,7 @@ async function prepareWriteRequest(req, context, config, data) {
 
 module.exports = {
   respondWithError,
+  resolveRelationNotFoundMessage,
   validateFields,
   applyAliasMapping,
   prepareWriteRequest,

@@ -116,6 +116,17 @@ app.use('/items', single(Item, { idMapping: 'external_id', serialize: wrapEnvelo
 app.use('/items', create(Item, createOpts));
 app.use('/items', update(Item));
 app.use('/items', patch(Item));
+app.use(
+  '/items',
+  create(Item, {
+    relationNotFound: {
+      owner_id: 'Invalid owner supplied.',
+      category_id: (value, field, req) => `No ${field} '${String(value)}' (${req.method})`,
+      group_id: async (value, _field, _req, context) =>
+        `Unknown group ${String(value)} on ${context.operationType ?? 'write'}`,
+    },
+  }),
+);
 app.use('/items', destroy(Item, destroyOpts));
 app.use('/items', search(Item, searchOpts));
 

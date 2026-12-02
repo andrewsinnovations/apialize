@@ -429,6 +429,18 @@ When enabled, automatically detects `belongsTo` associations where the target mo
 2. The target model must have `options.apialize.apializeId` set
 3. `autoRelationIdMapping` must be `true` (default)
 
+### relationNotFound
+
+**Type:** `Object`  
+**Default:** `null`  
+**Operations:** create, update, patch
+
+Maps a foreign key field (column or external alias) to the error message returned when its value does not resolve to a related record: either a string, or a function `(value, field, req, context) => string` (may be async). See [Custom Not-Found Messages](#custom-not-found-messages).
+
+```javascript
+create(Project, { relationNotFound: { project_type_id: 'Invalid project type supplied.' } });
+```
+
 ## Filtering with Relation ID Mapping
 
 ### Simple Equality
@@ -530,6 +542,47 @@ Content-Type: application/json
 ```
 
 The server resolves `"artist-beethoven"` to the internal integer ID before saving.
+
+### Custom Not-Found Messages
+
+When a supplied ID does not match any related record, the request fails with `400` and a message such as `Related record not found for artist_id = 'artist-unknown'`. To return a friendlier message, set `relationNotFound` on create, update or patch, keyed by field name:
+
+```javascript
+app.use(
+  '/albums',
+  create(Album, {
+    relationNotFound: {
+      artist_id: 'Invalid artist supplied.',
+    },
+  }),
+);
+```
+
+```json
+{ "success": false, "error": "Invalid artist supplied." }
+```
+
+Each entry may also be a function that returns the message. It receives the unresolved value, the field name it was configured under, the request, and the operation context (the same object `pre`/`post` hooks receive, including `context.transaction`), and may be `async`:
+
+```javascript
+create(Album, {
+  relationNotFound: {
+    artist_id: (value, field, req) => `No artist found with id '${value}'.`,
+    label_id: async (value, field, req, context) => {
+      const archived = await Label.findOne({
+        where: { external_id: value },
+        paranoid: false,
+        transaction: context.transaction,
+      });
+      return archived ? `Label '${value}' has been archived.` : `Unknown label '${value}'.`;
+    },
+  },
+});
+```
+
+If the function returns anything other than a non-empty string, the default message is used.
+
+The key may be the database column or, when `aliases` are configured, the external field name the client sends. Fields without an entry keep the default message. In a bulk create the first unresolved field determines the message.
 
 ## Combining with Other Features
 

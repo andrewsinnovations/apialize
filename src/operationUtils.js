@@ -1115,6 +1115,24 @@ function findForeignKeyMapping(fieldName, model, relationIdMapping) {
 }
 
 /**
+ * Builds the error thrown when a foreign key value does not resolve to a
+ * related record. The field and value are attached so the caller can swap in a
+ * configured `relationNotFound` message.
+ * @param {String} field - The internal foreign key column
+ * @param {*} value - The external id that was supplied
+ * @returns {Error} Error with `code` 'RELATION_NOT_FOUND', `field` and `value`
+ */
+function createRelationNotFoundError(field, value) {
+  const error = new Error(
+    `Related record not found for ${utils.sanitizeForError(field)} = '${utils.sanitizeForError(value)}'`,
+  );
+  error.code = 'RELATION_NOT_FOUND';
+  error.field = field;
+  error.value = value;
+  return error;
+}
+
+/**
  * Looks up the internal ID for a related model using the external ID
  */
 async function lookupInternalId(targetModel, externalIdField, externalIdValue, transaction) {
@@ -1167,9 +1185,7 @@ async function reverseMapForeignKeys(provided, model, relationIdMapping, transac
 
     for (const result of results) {
       if (result.internalId === null) {
-        throw new Error(
-          `Related record not found for ${utils.sanitizeForError(result.key)} = '${utils.sanitizeForError(result.value)}'`,
-        );
+        throw createRelationNotFoundError(result.key, result.value);
       }
       provided[result.key] = result.internalId;
     }
@@ -1281,9 +1297,7 @@ async function reverseMapForeignKeysInBulk(providedArray, model, relationIdMappi
 
         const internalId = map[value];
         if (internalId === undefined) {
-          throw new Error(
-            `Related record not found for ${utils.sanitizeForError(key)} = '${utils.sanitizeForError(value)}'`,
-          );
+          throw createRelationNotFoundError(key, value);
         }
         provided[key] = internalId;
       }

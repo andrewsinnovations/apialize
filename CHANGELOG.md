@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
 > 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
 
-## [0.9.0] - 2026-11-21
+## [0.9.0] - 2026-12-02
 
 ### Breaking
 
@@ -245,6 +245,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   implemented; the implemented option has always been `aliases`.
 
 ### Added
+
+- **`relationNotFound` option** for create, update and patch: a per-field error
+  message returned (400) when a foreign key value does not resolve to a related
+  record, replacing the default `Related record not found for ...` text. Keys may
+  be the database column or its external alias; each entry is a string or a
+  function `(value, field, req, context)` returning one (sync or async).
+
+  ```javascript
+  create(Project, {
+    relationNotFound: {
+      project_type_id: 'Invalid project type supplied.',
+      owner_id: value => `No user found with id '${value}'.`,
+    },
+  });
+  ```
 
 - **`src/optionAliases.js`** holds the one copy of the rename table. Option
   normalization happens at the merge choke point (`mergeModelAndUserOptions`) and
