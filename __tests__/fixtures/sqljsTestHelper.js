@@ -1,4 +1,4 @@
-const { Sequelize, DataTypes } = require('sequelize');
+const { Sequelize } = require('sequelize');
 
 const sqliteAdapter = require('./sqljsAdapter')({
   locateFile: () => 'node_modules/sql.js/dist/sql-wasm.wasm',

@@ -2,7 +2,7 @@ const { cancelOperation } = require('../../src/contextHelpers');
 const create = require('../../src/create');
 const request = require('supertest');
 const express = require('express');
-const { Sequelize, DataTypes } = require('sequelize');
+const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
 
 describe('cancelOperation', () => {

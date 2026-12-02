@@ -10,7 +10,7 @@ function randId() {
   );
 }
 const { crud } = require('../../src');
-const { Sequelize, DataTypes } = require('sequelize');
+const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
 
 /**

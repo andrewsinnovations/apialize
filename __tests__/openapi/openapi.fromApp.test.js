@@ -1,5 +1,5 @@
 const express = require('express');
-const { Sequelize, DataTypes } = require('sequelize');
+const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const {
   list,

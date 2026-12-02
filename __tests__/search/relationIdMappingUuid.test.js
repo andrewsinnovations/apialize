@@ -5,7 +5,6 @@
  */
 const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
-const { Sequelize } = require('sequelize');
 const express = require('express');
 const request = require('supertest');
 const { search } = require('../../src/index');

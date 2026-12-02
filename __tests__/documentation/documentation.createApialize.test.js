@@ -9,7 +9,7 @@
 
 const express = require('express');
 const request = require('supertest');
-const { Sequelize, DataTypes } = require('sequelize');
+const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { createApialize, list, single, create, patch, destroy, search } = require('../../src');
 

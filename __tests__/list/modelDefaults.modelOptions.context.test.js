@@ -1,7 +1,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
-const { Sequelize, DataTypes, _Op } = require('sequelize');
+const { DataTypes, _Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { _single, create, list, _update, _patch, _destroy, _search } = require('../../src');
 

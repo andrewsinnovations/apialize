@@ -1,7 +1,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
-const { Sequelize, DataTypes } = require('sequelize');
+const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, _single, create } = require('../../src');
 
@@ -142,7 +142,6 @@ describe('Model Options Where Clause Merging', () => {
 
       // List endpoint with complex where clause in modelOptions
       const { Op } = require('sequelize');
-      const { createTestDb } = require('../fixtures/sqljsTestHelper');
       app.use(
         '/filtered-items',
         list(

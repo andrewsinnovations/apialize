@@ -2,7 +2,7 @@ const express = require('express');
 const request = require('supertest');
 const bodyParser = require('body-parser');
 const { update, _patch } = require('../../src');
-const { Sequelize, DataTypes } = require('sequelize');
+const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
 
 describe('validation middleware for update and patch operations', () => {

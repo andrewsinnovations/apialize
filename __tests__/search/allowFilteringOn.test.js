@@ -1,7 +1,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
-const { Sequelize, DataTypes } = require('sequelize');
+const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, search } = require('../../src');
 
@@ -316,7 +316,6 @@ describe('Filtering Field Controls', () => {
           pre: async (req, _context) => {
             // Use built-in context helper to apply filter on disallowed field
             const { Sequelize } = require('sequelize');
-            const { createTestDb } = require('../fixtures/sqljsTestHelper');
             req.apialize.applyWhere({ score: { [Sequelize.Op.gte]: 80 } });
           },
         },

@@ -50,7 +50,7 @@ function createSqlite3Shim(sqlJsOptions = {}) {
         if (result && typeof result.catch === 'function') {
           result.catch(() => {});
         }
-      } catch (err) {
+      } catch {
         // Errors are handled by the callback's error path
       }
     }
