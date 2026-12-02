@@ -12,6 +12,7 @@ const {
   sendContextError,
   sendErrorResponse,
   sendThrownError,
+  logError,
 } = require('./errorResponses');
 const {
   withTransactionAndHooks,
@@ -466,13 +467,11 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
 
       await sendActionPayload(req, res, next, payload, config);
     } catch (error) {
-      try {
-        await resolveErrorLogger(config.error)(error, {
-          operation: 'action',
-          req,
-          res,
-        });
-      } catch (_loggingError) {}
+      await logError(resolveErrorLogger(config.error), error, {
+        operation: 'action',
+        req,
+        res,
+      });
 
       await sendThrownError(
         {

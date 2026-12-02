@@ -192,7 +192,9 @@ async function rollbackTransaction(transaction) {
 
   try {
     await transaction.rollback();
-  } catch (_error) {}
+  } catch {
+    // Rollback may fail if the transaction already finished; nothing more to do
+  }
 }
 
 function markContextAsRolledBack(context) {
@@ -943,17 +945,6 @@ async function commitTransaction(context, transaction) {
   }
 }
 
-async function rollbackOnError(transaction) {
-  const canRollback = canRollbackTransaction(transaction);
-  if (!canRollback) {
-    return;
-  }
-
-  try {
-    await transaction.rollback();
-  } catch (_error) {}
-}
-
 function determineReturnValue(context, result) {
   const hasPayload = typeof context.payload !== 'undefined';
   if (hasPayload) {
@@ -1033,7 +1024,7 @@ async function withTransactionAndHooks(config, run) {
     const recordSerialized = await applyRecordSerializer(params, context, finalPayload);
     return await applySerialize(params, context, recordSerialized);
   } catch (err) {
-    await rollbackOnError(transaction);
+    await rollbackTransaction(transaction);
     throw err;
   }
 }

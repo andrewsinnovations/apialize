@@ -1,6 +1,6 @@
 const { express, ensureFn, isRecordProvider, buildHandlers } = require('./utils');
 const { resolveErrorLogger } = require('./logger');
-const { ERROR_CODES, sendErrorResponse, sendThrownError } = require('./errorResponses');
+const { ERROR_CODES, sendErrorResponse, sendThrownError, logError } = require('./errorResponses');
 const { normalizeOptions, normalizeRelationIdMapping } = require('./optionAliases');
 const {
   withTransactionAndHooks,
@@ -525,13 +525,11 @@ function createOperationHandler(
         }
       }
     } catch (error) {
-      try {
-        await resolveErrorLogger(config.error)(error, {
-          operation: operationType,
-          req,
-          res,
-        });
-      } catch (_loggingError) {}
+      await logError(resolveErrorLogger(config.error), error, {
+        operation: operationType,
+        req,
+        res,
+      });
 
       await sendThrownError(
         {
@@ -711,14 +709,12 @@ function single(model, options, modelOptions, instanceConfig) {
         }
       }
     } catch (error) {
-      try {
-        await resolveErrorLogger(config.error)(error, {
-          operation: OPERATION_TYPES.SINGLE,
-          source: 'HEAD',
-          req,
-          res,
-        });
-      } catch (_loggingError) {}
+      await logError(resolveErrorLogger(config.error), error, {
+        operation: OPERATION_TYPES.SINGLE,
+        source: 'HEAD',
+        req,
+        res,
+      });
 
       if (!res.headersSent) {
         res.status(500).end();

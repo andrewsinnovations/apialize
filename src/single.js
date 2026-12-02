@@ -9,6 +9,7 @@ const {
   sendErrorResponse,
   describeThrownError,
   wasHandedOff,
+  logError,
 } = require('./errorResponses');
 const ensureLeadingSlash = utils.ensureLeadingSlash;
 const ROUTE_HTTP_METHODS = utils.ROUTE_HTTP_METHODS;
@@ -787,14 +788,12 @@ function setupRelatedEndpoints(
               const deleted = await relatedModel.destroy(destroyOptions);
               return res.json({ success: true, deleted, ids });
             } catch (err) {
-              try {
-                await errorLogger(err, {
-                  operation: 'destroy',
-                  source: 'bulk-delete',
-                  req,
-                  res,
-                });
-              } catch (_loggingError) {}
+              await logError(errorLogger, err, {
+                operation: 'destroy',
+                source: 'bulk-delete',
+                req,
+                res,
+              });
               return sendRouteError(
                 { req, res, next, formatError: relatedFormatError, logger: errorLogger },
                 err,

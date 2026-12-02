@@ -123,26 +123,25 @@ function isError(value) {
   return value instanceof Error || types.isNativeError(value);
 }
 
+function formatErrorLogInfo(params) {
+  return { operation: params.operation, source: 'formatError', req: params.req, res: params.res };
+}
+
 /**
  * Passes an error to the operation's `error` logger, never letting a failing
  * logger interrupt the response.
  * @param {Function} [logger] - The resolved error logger
  * @param {*} error - The error to log
- * @param {Object} params - `operation`, `req`, `res`
+ * @param {Object} info - Passed to the logger: `operation`, `source`, `req`, `res`
  * @returns {Promise<void>}
  */
-async function logError(logger, error, params) {
+async function logError(logger, error, info) {
   if (typeof logger !== 'function') {
     return;
   }
   try {
-    await logger(error, {
-      operation: params.operation,
-      source: 'formatError',
-      req: params.req,
-      res: params.res,
-    });
-  } catch (_loggingError) {
+    await logger(error, info);
+  } catch {
     // A broken logger must not stop the error response.
   }
 }
@@ -222,14 +221,14 @@ async function sendErrorResponse(params) {
         body = result;
       }
     } catch (hookError) {
-      await logError(logger, hookError, params);
+      await logError(logger, hookError, formatErrorLogInfo(params));
     }
   }
 
   await endOperation(params.operationContext);
 
   if (handOff && typeof next === 'function') {
-    await logError(logger, handOff, params);
+    await logError(logger, handOff, formatErrorLogInfo(params));
     handedOffErrors.add(handOff);
     next(handOff);
     return;
@@ -333,5 +332,6 @@ module.exports = {
   sendContextError,
   sendThrownError,
   describeThrownError,
+  logError,
   wasHandedOff,
 };
