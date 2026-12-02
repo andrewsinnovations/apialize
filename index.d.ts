@@ -173,6 +173,61 @@ export interface ApializeErrorInfo {
  */
 export type ApializeErrorHandler = (error: unknown, info: ApializeErrorInfo) => void;
 
+/** Codes apialize gives its error responses; see `formatError`. */
+export type ApializeErrorCode =
+  | 'BAD_REQUEST'
+  | 'INTERNAL'
+  | 'NOT_FOUND'
+  | 'FORBIDDEN'
+  | 'FIELD_NOT_ALLOWED'
+  | 'RELATION_NOT_FOUND'
+  | 'VALIDATION_FAILED'
+  | 'EMPTY_BODY'
+  | 'INVALID_BODY'
+  | 'BULK_NOT_ALLOWED'
+  | 'INVALID_QUERY'
+  | 'INVALID_STATE';
+
+/** The error description passed to `formatError`. */
+export interface ApializeFormattedError {
+  /** HTTP status of the response; `formatError` cannot change it. */
+  status: number;
+  code: ApializeErrorCode;
+  /** The real message, never masked by environment. */
+  message: string;
+  /** The field the error concerns, where there is one. */
+  field?: string;
+  /** The rejected value (`RELATION_NOT_FOUND`, `INVALID_STATE`). */
+  value?: unknown;
+  /** The specific problem behind an `INVALID_QUERY`. */
+  reason?: string;
+  /** Per-field validation failures (`VALIDATION_FAILED`). */
+  details?: unknown;
+  /** The operation that produced the error. */
+  operation?: string;
+  /** The original thrown error, for `INTERNAL` and other thrown errors. */
+  cause?: unknown;
+}
+
+/**
+ * Shapes every error response. A string replaces the `error` text of the
+ * default body, an `Error` is logged and passed unchanged to Express's `next`
+ * (the application's error middleware responds), any other object replaces
+ * the whole body, and `undefined` keeps the default (masked outside
+ * `NODE_ENV=development` for unexpected errors). What it returns is used in
+ * every environment. `context` is the operation context where one exists,
+ * `req.apialize` on member routes, and `undefined` for errors thrown out of an
+ * operation. An error inside an operation ends it: the transaction is rolled
+ * back after `formatError` runs, and post hooks do not run.
+ */
+export type ApializeFormatErrorResult = string | Error | Record<string, unknown> | undefined | null;
+
+export type ApializeFormatError<TModel extends ApializeModel = ApializeModel> = (
+  error: ApializeFormattedError,
+  req: Request,
+  context: ApializeContext<TModel> | undefined,
+) => ApializeFormatErrorResult | Promise<ApializeFormatErrorResult>;
+
 /**
  * Custom response serializer. Receives the request and the operation context
  * (with `context.payload` holding the default envelope) and returns the object
@@ -215,6 +270,13 @@ export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeMode
    * writes the error to stderr.
    */
   error?: ApializeErrorHandler;
+  /**
+   * Shapes every error response this operation sends. When set, what it
+   * returns is used regardless of `NODE_ENV`: a string or object is sent, an
+   * `Error` is handed to Express's `next`, and `undefined` keeps the default
+   * response.
+   */
+  formatError?: ApializeFormatError<TModel>;
   /**
    * Custom response serializer. Receives `(req, context)` and returns the
    * object used as the response body, replacing the default envelope.
@@ -485,6 +547,8 @@ export interface MemberRouteConfig {
     'get' | 'post' | 'put' | 'patch' | 'delete' | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   handler: (context: ApializeContext) => unknown | Promise<unknown>;
   middleware?: RequestHandler[];
+  /** Overrides the single's `formatError` for this route. */
+  formatError?: ApializeFormatError;
 }
 
 export type ActionMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -705,6 +769,7 @@ export type InstanceOperationConfig = Record<string, unknown> & {
   /** @deprecated Use `modelOptions` instead. Snake_case names are still accepted. */
   model_options?: ModelOptions;
   error?: ApializeErrorHandler;
+  formatError?: ApializeFormatError;
   serialize?: ApializeSerializer;
   serializeRecord?: ApializeRecordSerializer;
   /** @deprecated Use `serializeRecord` instead. Snake_case names are still accepted. */
@@ -725,6 +790,11 @@ export interface CreateApializeConfig {
    * `error` set on a specific block takes precedence.
    */
   error?: ApializeErrorHandler;
+  /**
+   * Top-level shortcut for `default.formatError` — applies to every operation.
+   * A `formatError` set on a specific block takes precedence.
+   */
+  formatError?: ApializeFormatError;
   default?: InstanceOperationConfig;
   list?: InstanceOperationConfig;
   search?: InstanceOperationConfig;

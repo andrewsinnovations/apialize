@@ -10,6 +10,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
+const { buildProjectRelations } = require('../fixtures/projectRelations');
 const { list, search, single, create, patch } = require('../../src');
 
 describe('Documentation Examples: relationIdMapping.md', () => {
@@ -818,5 +819,268 @@ describe('Documentation Examples: relationIdMapping.md', () => {
       expect(res.body.record.department_name).toBe('Engineering');
       expect(res.body.record.company_name).toBe('Tech Corp');
     });
+  });
+});
+
+describe('Documentation Examples: relationIdMapping.md - relationNotFound', () => {
+  let sequelize;
+
+  afterEach(async () => {
+    if (sequelize) {
+      await sequelize.close();
+      sequelize = null;
+    }
+  });
+
+  // Artist and Label expose an external_id; Label is paranoid so a deleted
+  // ("archived") label is still found with `paranoid: false`.
+  async function buildAlbumApp() {
+    sequelize = createTestDb();
+
+    const Artist = sequelize.define(
+      'Artist',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        external_id: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+        name: { type: DataTypes.STRING(100), allowNull: false },
+      },
+      { tableName: 'doc_rnf_artists', timestamps: false, apialize: { apializeId: 'external_id' } },
+    );
+
+    const Label = sequelize.define(
+      'Label',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        external_id: { type: DataTypes.STRING(50), unique: true, allowNull: false },
+        name: { type: DataTypes.STRING(100), allowNull: false },
+      },
+      {
+        tableName: 'doc_rnf_labels',
+        paranoid: true,
+        timestamps: true,
+        apialize: { apializeId: 'external_id' },
+      },
+    );
+
+    const Album = sequelize.define(
+      'Album',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        title: { type: DataTypes.STRING(100), allowNull: false },
+        artist_id: { type: DataTypes.INTEGER, allowNull: false },
+        label_id: { type: DataTypes.INTEGER, allowNull: true },
+      },
+      { tableName: 'doc_rnf_albums', timestamps: false },
+    );
+
+    Album.belongsTo(Artist, { as: 'artist', foreignKey: 'artist_id' });
+    Album.belongsTo(Label, { as: 'label', foreignKey: 'label_id' });
+
+    await sequelize.sync({ force: true });
+
+    await Artist.create({ external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' });
+    await Label.create({ external_id: 'label-active', name: 'Active' });
+    const archived = await Label.create({ external_id: 'label-archived', name: 'Archived' });
+    await archived.destroy();
+
+    const app = express();
+    app.use(bodyParser.json());
+
+    return { Artist, Label, Album, app };
+  }
+
+  test('without relationNotFound, the default message names the field and value', async () => {
+    const { Album, app } = await buildAlbumApp();
+    app.use('/albums', create(Album));
+
+    const res = await request(app)
+      .post('/albums')
+      .send({ title: 'Unknown', artist_id: 'artist-unknown' })
+      .expect(400);
+
+    expect(res.body.error).toBe("Related record not found for artist_id = 'artist-unknown'");
+  });
+
+  test('a string entry replaces the message', async () => {
+    const { Album, app } = await buildAlbumApp();
+
+    // app.use('/albums', create(Album, {
+    //   relationNotFound: { artist_id: 'Invalid artist supplied.' },
+    // }));
+    app.use(
+      '/albums',
+      create(Album, {
+        relationNotFound: {
+          artist_id: 'Invalid artist supplied.',
+        },
+      }),
+    );
+
+    const res = await request(app)
+      .post('/albums')
+      .send({ title: 'Unknown', artist_id: 'artist-unknown' })
+      .expect(400);
+
+    // { "success": false, "error": "Invalid artist supplied." }
+    expect(res.body).toEqual({ success: false, error: 'Invalid artist supplied.' });
+  });
+
+  describe('function entries', () => {
+    // create(Album, {
+    //   relationNotFound: {
+    //     artist_id: (value, field, req) => `No artist found with id '${value}'.`,
+    //     label_id: async (value, field, req, context) => { ... },
+    //   },
+    // });
+    async function mountFunctionExample() {
+      const built = await buildAlbumApp();
+      const { Label, Album, app } = built;
+      app.use(
+        '/albums',
+        create(Album, {
+          relationNotFound: {
+            // eslint-disable-next-line no-unused-vars -- signature shown as documented
+            artist_id: (value, field, req) => `No artist found with id '${value}'.`,
+            label_id: async (value, field, req, context) => {
+              const archived = await Label.findOne({
+                where: { external_id: value },
+                paranoid: false,
+                transaction: context.transaction,
+              });
+              return archived ? `Label '${value}' has been archived.` : `Unknown label '${value}'.`;
+            },
+          },
+        }),
+      );
+      return built;
+    }
+
+    test('a synchronous function builds the message from the value', async () => {
+      const { app } = await mountFunctionExample();
+
+      const res = await request(app)
+        .post('/albums')
+        .send({ title: 'X', artist_id: 'artist-unknown' })
+        .expect(400);
+
+      expect(res.body.error).toBe("No artist found with id 'artist-unknown'.");
+    });
+
+    test('an async function can query through context.transaction (archived label)', async () => {
+      const { app } = await mountFunctionExample();
+
+      const res = await request(app)
+        .post('/albums')
+        .send({ title: 'X', artist_id: 'artist-beethoven', label_id: 'label-archived' })
+        .expect(400);
+
+      expect(res.body.error).toBe("Label 'label-archived' has been archived.");
+    });
+
+    test('an async function can query through context.transaction (unknown label)', async () => {
+      const { app } = await mountFunctionExample();
+
+      const res = await request(app)
+        .post('/albums')
+        .send({ title: 'X', artist_id: 'artist-beethoven', label_id: 'label-nope' })
+        .expect(400);
+
+      expect(res.body.error).toBe("Unknown label 'label-nope'.");
+    });
+
+    test('valid ids are still resolved', async () => {
+      const { Album, app } = await mountFunctionExample();
+
+      await request(app)
+        .post('/albums')
+        .send({ title: 'Ok', artist_id: 'artist-beethoven', label_id: 'label-active' })
+        .expect(201);
+
+      expect(await Album.count()).toBe(1);
+    });
+  });
+
+  test('a function returning anything but a non-empty string uses the default message', async () => {
+    const { Album, app } = await buildAlbumApp();
+    app.use('/albums', create(Album, { relationNotFound: { artist_id: () => '' } }));
+
+    const res = await request(app)
+      .post('/albums')
+      .send({ title: 'X', artist_id: 'artist-unknown' })
+      .expect(400);
+
+    expect(res.body.error).toBe("Related record not found for artist_id = 'artist-unknown'");
+  });
+
+  test('the key may be the external alias the client sends', async () => {
+    const { Album, app } = await buildAlbumApp();
+    app.use(
+      '/albums',
+      create(Album, {
+        aliases: { artist: 'artist_id' },
+        relationNotFound: { artist: 'Invalid artist supplied.' },
+      }),
+    );
+
+    const res = await request(app)
+      .post('/albums')
+      .send({ title: 'X', artist: 'artist-unknown' })
+      .expect(400);
+
+    expect(res.body.error).toBe('Invalid artist supplied.');
+  });
+
+  test('fields without an entry keep the default message', async () => {
+    const { Album, app } = await buildAlbumApp();
+    app.use('/albums', create(Album, { relationNotFound: { artist_id: 'Invalid artist.' } }));
+
+    const res = await request(app)
+      .post('/albums')
+      .send({ title: 'X', artist_id: 'artist-beethoven', label_id: 'label-nope' })
+      .expect(400);
+
+    expect(res.body.error).toBe("Related record not found for label_id = 'label-nope'");
+  });
+
+  test('in a bulk create the first unresolved field determines the message', async () => {
+    const { Album, app } = await buildAlbumApp();
+    app.use(
+      '/albums',
+      create(Album, {
+        allowBulkCreate: true,
+        relationNotFound: { artist_id: 'Invalid artist supplied.' },
+      }),
+    );
+
+    const res = await request(app)
+      .post('/albums')
+      .send([
+        { title: 'Ok', artist_id: 'artist-beethoven' },
+        { title: 'Bad', artist_id: 'artist-unknown' },
+      ])
+      .expect(400);
+
+    expect(res.body.error).toBe('Invalid artist supplied.');
+    expect(await Album.count()).toBe(0);
+  });
+
+  test('Configuration Options: relationNotFound reference example', async () => {
+    const ctx = await buildProjectRelations();
+    sequelize = ctx.sequelize;
+
+    // create(Project, { relationNotFound: { project_type_id: 'Invalid project type supplied.' } });
+    ctx.app.use(
+      '/projects',
+      create(ctx.Project, {
+        relationNotFound: { project_type_id: 'Invalid project type supplied.' },
+      }),
+    );
+
+    const res = await request(ctx.app)
+      .post('/projects')
+      .send({ name: 'X', project_type_id: 'type-missing', owner_id: 'user-ada' })
+      .expect(400);
+
+    expect(res.body.error).toBe('Invalid project type supplied.');
   });
 });

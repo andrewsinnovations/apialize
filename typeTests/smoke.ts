@@ -118,6 +118,20 @@ app.use('/items', update(Item));
 app.use('/items', patch(Item));
 app.use(
   '/items',
+  list(Item, {
+    formatError: (error, req, context) => {
+      const code: string = error.code;
+      if (error.status === 500) return { code, at: req.path };
+      if (context && error.field) return `${error.field}: ${error.message}`;
+      if (error.code === 'FORBIDDEN') return Object.assign(new Error('Sign in'), { status: 401 });
+      return undefined;
+    },
+  }),
+);
+const appWide = createApialize({ formatError: async error => error.reason ?? null });
+void appWide;
+app.use(
+  '/items',
   create(Item, {
     relationNotFound: {
       owner_id: 'Invalid owner supplied.',

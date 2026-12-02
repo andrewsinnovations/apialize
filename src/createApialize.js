@@ -40,9 +40,9 @@ function validateInstanceConfig(config) {
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
 
-    if (key === 'error') {
-      if (typeof config.error !== 'function') {
-        throw new Error('createApialize(config): error must be a function');
+    if (key === 'error' || key === 'formatError') {
+      if (typeof config[key] !== 'function') {
+        throw new Error(`createApialize(config): ${key} must be a function`);
       }
       continue;
     }
@@ -50,7 +50,7 @@ function validateInstanceConfig(config) {
     if (VALID_CONFIG_KEYS.indexOf(key) === -1) {
       throw new Error(
         `createApialize(config): unknown key '${key}'. ` +
-          `Valid keys are: ${VALID_CONFIG_KEYS.join(', ')}, error`,
+          `Valid keys are: ${VALID_CONFIG_KEYS.join(', ')}, error, formatError`,
       );
     }
 
@@ -63,21 +63,30 @@ function validateInstanceConfig(config) {
 }
 
 /**
- * Normalizes the configuration by folding a top-level `error` into the `default`
- * block so it applies to every operation. An `error` set directly on `default`
- * takes precedence.
+ * Normalizes the configuration by folding a top-level `error` and
+ * `formatError` into the `default` block so they apply to every operation.
+ * Either one set directly on `default` takes precedence.
  * @param {Object} config - The validated config
- * @returns {Object} Normalized config without a top-level `error`
+ * @returns {Object} Normalized config without the top-level shortcuts
  */
 function normalizeInstanceConfig(config) {
-  if (typeof config.error !== 'function') {
+  const hasError = typeof config.error === 'function';
+  const hasFormatError = typeof config.formatError === 'function';
+  if (!hasError && !hasFormatError) {
     return config;
   }
 
-  const { error, ...rest } = config;
+  const { error, formatError, ...rest } = config;
+  const shortcuts = {};
+  if (hasError) {
+    shortcuts.error = error;
+  }
+  if (hasFormatError) {
+    shortcuts.formatError = formatError;
+  }
   return {
     ...rest,
-    default: { error, ...(rest.default || {}) },
+    default: { ...shortcuts, ...(rest.default || {}) },
   };
 }
 

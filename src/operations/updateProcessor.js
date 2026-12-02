@@ -193,7 +193,7 @@ async function processUpdateRequest(context, config, req, _res) {
     try {
       await validateData(context.model, providedValues, { isPartial: false });
     } catch (error) {
-      const wasHandled = handleValidationError(error, context);
+      const wasHandled = await handleValidationError(error, context);
       if (wasHandled) {
         return;
       }

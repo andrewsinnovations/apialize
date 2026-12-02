@@ -1,3 +1,4 @@
+const { ERROR_CODES } = require('../errorResponses');
 const {
   mergeReqOptionsIntoModelOptions,
   sanitizeForError,
@@ -19,10 +20,18 @@ const { runRecordProvider } = require('./recordProvider');
 const { normalizeSearchBody } = require('../requestAliases');
 
 class ValidationError extends Error {
-  constructor(message) {
+  /**
+   * @param {String} message - The client-facing error message
+   * @param {String} [reason] - The specific problem, given to `formatError`
+   */
+  constructor(message, reason) {
     super(message);
     this.name = 'ValidationError';
     this.statusCode = 400;
+    this.apializeCode = ERROR_CODES.INVALID_QUERY;
+    if (reason) {
+      this.apializeReason = String(reason);
+    }
   }
 }
 
@@ -1470,7 +1479,7 @@ async function processSearchRequest(context, config, req, _res) {
 
     if (!validation.isValid) {
       logBadRequest('Flattening validation failed', validation.error, body, req);
-      throw new ValidationError('Bad request');
+      throw new ValidationError('Bad request', validation.error);
     }
 
     if (validation.autoCreated) {
@@ -1510,7 +1519,7 @@ async function processSearchRequest(context, config, req, _res) {
 
   if (whereTree && whereTree.__error) {
     logBadRequest('Search bad request', whereTree.__error, body, req);
-    throw new ValidationError('Bad request');
+    throw new ValidationError('Bad request', whereTree.__error);
   }
 
   if (requiredIncludes.length > 0) {
@@ -1623,7 +1632,7 @@ async function processSearchRequest(context, config, req, _res) {
 
     if (orderArray && orderArray.error) {
       logBadRequest('Search bad request', orderArray.error, body, req);
-      throw new ValidationError('Bad request');
+      throw new ValidationError('Bad request', orderArray.error);
     }
 
     req.apialize.options.order = orderArray;

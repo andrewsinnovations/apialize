@@ -5,16 +5,23 @@ const {
   resolveAliasToExternal,
 } = require('../fieldAliasUtils');
 const { reverseMapForeignKeys, reverseMapForeignKeysInBulk } = require('../operationUtils');
+const { ERROR_CODES, sendContextError } = require('../errorResponses');
 
 /**
- * Sends a standardized error response.
+ * Sends a standardized error response through the configured `formatError`.
  *
  * @param {Object} context - Operation context with res
  * @param {number} statusCode - HTTP status code
  * @param {string} message - Error message
+ * @param {string} code - One of `ERROR_CODES`
+ * @param {Object} [extra] - `field`, `value` for `formatError`
+ * @returns {Promise<void>}
  */
-function respondWithError(context, statusCode, message) {
-  context.res.status(statusCode).json({ success: false, error: message });
+function respondWithError(context, statusCode, message, code, extra) {
+  return sendContextError(
+    context,
+    Object.assign({ status: statusCode, code: code || ERROR_CODES.BAD_REQUEST, message }, extra),
+  );
 }
 
 /**
@@ -24,9 +31,9 @@ function respondWithError(context, statusCode, message) {
  * @param {Object|Array} data - Request body (single object or array for bulk)
  * @param {Object} config - Must contain aliases, allowedFields, blockedFields
  * @param {Object} context - Operation context with res for error responses
- * @returns {boolean} true if all fields are valid, false if a 400 was sent
+ * @returns {Promise<boolean>} true if all fields are valid, false if a 400 was sent
  */
-function validateFields(data, config, context) {
+async function validateFields(data, config, context) {
   const items = Array.isArray(data) ? data : [data];
 
   for (const item of items) {
@@ -39,7 +46,9 @@ function validateFields(data, config, context) {
           config.aliases,
         );
         if (!fieldCheck.allowed) {
-          respondWithError(context, 400, fieldCheck.error);
+          await respondWithError(context, 400, fieldCheck.error, ERROR_CODES.FIELD_NOT_ALLOWED, {
+            field: fieldName,
+          });
           return false;
         }
       }
@@ -50,7 +59,9 @@ function validateFields(data, config, context) {
         config.blockedFields,
       );
       if (!fieldValidation.valid) {
-        respondWithError(context, 400, fieldValidation.error);
+        await respondWithError(context, 400, fieldValidation.error, ERROR_CODES.FIELD_NOT_ALLOWED, {
+          field: fieldValidation.field,
+        });
         return false;
       }
     }
@@ -97,17 +108,17 @@ function applyAliasMapping(req, aliases) {
  */
 async function resolveRelationNotFoundMessage(error, config, req, context) {
   const messages = config.relationNotFound;
-  if (!error || error.code !== 'RELATION_NOT_FOUND' || !messages) {
+  if (!error || error.apializeCode !== ERROR_CODES.RELATION_NOT_FOUND || !messages) {
     return null;
   }
 
   const hasOwn = key => Object.prototype.hasOwnProperty.call(messages, key);
 
   let fieldName = null;
-  if (hasOwn(error.field)) {
-    fieldName = error.field;
+  if (hasOwn(error.apializeField)) {
+    fieldName = error.apializeField;
   } else {
-    const externalName = resolveAliasToExternal(error.field, config.aliases);
+    const externalName = resolveAliasToExternal(error.apializeField, config.aliases);
     if (hasOwn(externalName)) {
       fieldName = externalName;
     }
@@ -119,7 +130,7 @@ async function resolveRelationNotFoundMessage(error, config, req, context) {
 
   const entry = messages[fieldName];
   const message =
-    typeof entry === 'function' ? await entry(error.value, fieldName, req, context) : entry;
+    typeof entry === 'function' ? await entry(error.apializeValue, fieldName, req, context) : entry;
 
   return typeof message === 'string' && message.length > 0 ? message : null;
 }
@@ -138,7 +149,7 @@ async function resolveRelationNotFoundMessage(error, config, req, context) {
  *                             error response was sent
  */
 async function prepareWriteRequest(req, context, config, data) {
-  if (!validateFields(data, config, context)) {
+  if (!(await validateFields(data, config, context))) {
     return false;
   }
 
@@ -166,7 +177,14 @@ async function prepareWriteRequest(req, context, config, data) {
       (await resolveRelationNotFoundMessage(error, config, req, context)) ||
       error.message ||
       'Invalid foreign key reference';
-    respondWithError(context, 400, message);
+    const isRelationError = error && error.apializeCode === ERROR_CODES.RELATION_NOT_FOUND;
+    await respondWithError(
+      context,
+      400,
+      message,
+      isRelationError ? ERROR_CODES.RELATION_NOT_FOUND : ERROR_CODES.BAD_REQUEST,
+      isRelationError ? { field: error.apializeField, value: error.apializeValue } : undefined,
+    );
     return false;
   }
 

@@ -3,6 +3,7 @@ const { createHelpers } = require('./contextHelpers');
 const { OPTION_ALIASES, normalizeOptions } = require('./optionAliases');
 const { defineDeprecatedProperty } = require('./requestAliases');
 const defaultNotFound = utils.defaultNotFound;
+const { ERROR_CODES, tagError } = require('./errorResponses');
 
 function isValidModelOptions(modelOptions) {
   const hasModelOptions = modelOptions && typeof modelOptions === 'object';
@@ -100,6 +101,10 @@ function createBaseContext(params) {
   ctx.options = params.options;
   ctx.modelOptions = params.modelOptions;
   ctx.idMapping = params.idMapping;
+  // Read by the error responses; kept off the enumerable context hooks see.
+  Object.defineProperty(ctx, '_formatError', { value: params.formatError, writable: true });
+  Object.defineProperty(ctx, '_errorLogger', { value: params.errorLogger, writable: true });
+  Object.defineProperty(ctx, '_next', { value: params.next, writable: true });
   // Deprecated snake_case spellings: still readable, reported once when read.
   defineDeprecatedProperty(ctx, 'model_options', 'modelOptions', 'context property');
   defineDeprecatedProperty(ctx, 'id_mapping', 'idMapping', 'context property');
@@ -197,11 +202,15 @@ function markContextAsRolledBack(context) {
   }
 }
 
+/**
+ * Responds 404 for a missing record. The error response ends the operation:
+ * the transaction is rolled back (after `formatError` has run) and no post
+ * hook or commit follows.
+ * @param {Object} context - The operation context
+ * @returns {Promise<void>}
+ */
 async function notFoundWithRollback(context) {
-  const transaction = context && context.transaction;
-  await rollbackTransaction(transaction);
-  markContextAsRolledBack(context);
-  return defaultNotFound(context.res);
+  return defaultNotFound(context);
 }
 
 function isValidRowForNormalization(row) {
@@ -729,6 +738,9 @@ function extractConfigParams(config) {
     serialize: (config && config.serialize) || null,
     serializeRecord: (config && config.serializeRecord) || null,
     authorize: (config && config.authorize) || null,
+    formatError: (config && config.formatError) || null,
+    errorLogger: (config && config.errorLogger) || null,
+    next: (config && config.next) || null,
   };
 }
 
@@ -753,8 +765,11 @@ async function runAuthorize(params, context) {
  * handlers recognize the `_apializeForbidden` marker and respond with 403.
  * @returns {Object} - The forbidden payload
  */
-function buildForbiddenPayload() {
-  return { success: false, error: 'Forbidden', _apializeForbidden: true };
+function buildForbiddenPayload(context) {
+  const payload = { success: false, error: 'Forbidden', _apializeForbidden: true };
+  // Lets the handler give `formatError` the context; never serialized.
+  Object.defineProperty(payload, '_apializeContext', { value: context });
+  return payload;
 }
 
 /**
@@ -957,6 +972,9 @@ async function withTransactionAndHooks(config, run) {
     options: params.options,
     modelOptions: params.modelOptions,
     idMapping: params.idMapping,
+    formatError: params.formatError,
+    errorLogger: params.errorLogger,
+    next: params.next,
   });
 
   if (params.contextExtras) {
@@ -965,7 +983,7 @@ async function withTransactionAndHooks(config, run) {
 
   const authorized = await runAuthorize(params, context);
   if (!authorized) {
-    return buildForbiddenPayload();
+    return buildForbiddenPayload(context);
   }
 
   const transaction = await setupTransaction(
@@ -991,6 +1009,16 @@ async function withTransactionAndHooks(config, run) {
     }
 
     const result = await run(context);
+
+    // An error response (or hand-off to Express) ended the operation.
+    if (context._responseSent) {
+      if (!context._rolledBack) {
+        await rollbackTransaction(transaction);
+        markContextAsRolledBack(context);
+      }
+      return undefined;
+    }
+
     await executePostHooks(context, params.options);
 
     if (context._cancelled && !context._responseSent) {
@@ -1020,6 +1048,9 @@ async function withHooksOnly(config, run) {
     options: params.options,
     modelOptions: params.modelOptions,
     idMapping: params.idMapping,
+    formatError: params.formatError,
+    errorLogger: params.errorLogger,
+    next: params.next,
   });
 
   if (params.contextExtras) {
@@ -1028,7 +1059,7 @@ async function withHooksOnly(config, run) {
 
   const authorized = await runAuthorize(params, context);
   if (!authorized) {
-    return buildForbiddenPayload();
+    return buildForbiddenPayload(context);
   }
 
   await executePreHooks(context, params.options);
@@ -1043,6 +1074,11 @@ async function withHooksOnly(config, run) {
   }
 
   const result = await run(context);
+
+  // An error response (or hand-off to Express) ended the operation.
+  if (context._responseSent) {
+    return undefined;
+  }
 
   if (typeof context.payload === 'undefined' || context.payload === null) {
     context.payload = result;
@@ -1120,16 +1156,13 @@ function findForeignKeyMapping(fieldName, model, relationIdMapping) {
  * configured `relationNotFound` message.
  * @param {String} field - The internal foreign key column
  * @param {*} value - The external id that was supplied
- * @returns {Error} Error with `code` 'RELATION_NOT_FOUND', `field` and `value`
+ * @returns {Error} Error tagged `RELATION_NOT_FOUND` with the field and value
  */
 function createRelationNotFoundError(field, value) {
   const error = new Error(
     `Related record not found for ${utils.sanitizeForError(field)} = '${utils.sanitizeForError(value)}'`,
   );
-  error.code = 'RELATION_NOT_FOUND';
-  error.field = field;
-  error.value = value;
-  return error;
+  return tagError(error, ERROR_CODES.RELATION_NOT_FOUND, { field, value });
 }
 
 /**

@@ -1,3 +1,5 @@
+const { ERROR_CODES } = require('./errorResponses');
+
 /**
  * Validates that provided data is not empty
  *
@@ -8,6 +10,7 @@
 function validateDataNotEmpty(data, isPartial = false) {
   if (!data || typeof data !== 'object') {
     const error = new Error('Request body cannot be empty');
+    error.apializeCode = ERROR_CODES.EMPTY_BODY;
     error.name = 'ValidationError';
     error.statusCode = 400;
     throw error;
@@ -15,6 +18,7 @@ function validateDataNotEmpty(data, isPartial = false) {
 
   if (!isPartial && !Array.isArray(data) && Object.keys(data).length === 0) {
     const error = new Error('Request body cannot be empty');
+    error.apializeCode = ERROR_CODES.EMPTY_BODY;
     error.name = 'ValidationError';
     error.statusCode = 400;
     throw error;
@@ -64,6 +68,8 @@ function validateDataTypes(model, data) {
       ) {
         if (typeof value !== 'number' || !Number.isInteger(value)) {
           const error = new Error(`Validation error: Field '${fieldName}' must be an integer`);
+          error.apializeCode = ERROR_CODES.VALIDATION_FAILED;
+          error.apializeField = fieldName;
           error.name = 'ValidationError';
           error.statusCode = 400;
           throw error;
@@ -78,6 +84,8 @@ function validateDataTypes(model, data) {
       ) {
         if (typeof value !== 'number') {
           const error = new Error(`Validation error: Field '${fieldName}' must be a number`);
+          error.apializeCode = ERROR_CODES.VALIDATION_FAILED;
+          error.apializeField = fieldName;
           error.name = 'ValidationError';
           error.statusCode = 400;
           throw error;
@@ -138,6 +146,7 @@ async function validateData(model, data, options = {}) {
 
       const validationError = new Error('Validation failed');
       validationError.name = 'ValidationError';
+      validationError.apializeCode = ERROR_CODES.VALIDATION_FAILED;
       validationError.details = validationErrors;
       throw validationError;
     }
@@ -145,6 +154,7 @@ async function validateData(model, data, options = {}) {
     if (error.name && error.name.startsWith('Sequelize')) {
       const validationError = new Error(error.message || 'Validation error');
       validationError.name = 'ValidationError';
+      validationError.apializeCode = ERROR_CODES.VALIDATION_FAILED;
       validationError.details = [];
       throw validationError;
     }

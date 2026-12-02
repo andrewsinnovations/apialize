@@ -4,6 +4,12 @@ const express = utils.express;
 const apializeContext = utils.apializeContext;
 const asyncHandler = utils.asyncHandler;
 const defaultNotFound = utils.defaultNotFound;
+const {
+  ERROR_CODES,
+  sendErrorResponse,
+  describeThrownError,
+  wasHandedOff,
+} = require('./errorResponses');
 const ensureLeadingSlash = utils.ensureLeadingSlash;
 const ROUTE_HTTP_METHODS = utils.ROUTE_HTTP_METHODS;
 const {
@@ -25,6 +31,30 @@ const patch = require('./patch');
 const destroy = require('./destroy');
 const action = require('./action');
 const openapi = require('./openapi');
+
+/**
+ * Sends the 500 for an error thrown in a related or member route, keeping the
+ * route's existing default body unless `formatError` overrides it.
+ * @param {Object} params - `req`, `res`, `formatError`, `logger`, `source`
+ * @param {Error} err - The thrown error
+ * @returns {Promise<void>}
+ */
+function sendRouteError(params, err) {
+  const described = describeThrownError(err);
+  return sendErrorResponse({
+    res: params.res,
+    req: params.req,
+    next: params.next,
+    formatError: params.formatError,
+    logger: params.logger,
+    operation: 'single',
+    status: 500,
+    code: (err && err.apializeCode) || ERROR_CODES.INTERNAL,
+    message: described.message,
+    cause: err,
+    body: { success: false, error: getErrorMessage(err) },
+  });
+}
 
 function getErrorMessage(err) {
   const isDevelopment = process.env.NODE_ENV === 'development';
@@ -59,6 +89,9 @@ function inheritedEndpointOptions(parentOptions) {
   }
   if (typeof parentOptions.error !== 'undefined') {
     inherited.error = parentOptions.error;
+  }
+  if (typeof parentOptions.formatError !== 'undefined') {
+    inherited.formatError = parentOptions.formatError;
   }
 
   return inherited;
@@ -186,6 +219,10 @@ function setupRelatedEndpoints(
 
     const relatedModel = relatedConfig.model;
     const relatedOptions = normalizeOptions(relatedConfig.options || {}, OPTION_ALIASES);
+    const relatedFormatError =
+      relatedOptions.formatError !== undefined
+        ? relatedOptions.formatError
+        : inheritedOptions.formatError;
     const perOperation = relatedConfig.perOperation || {};
     const foreignKey = relatedConfig.foreignKey;
     const path = relatedConfig.path;
@@ -411,7 +448,13 @@ function setupRelatedEndpoints(
 
           const hasParentId = parentInternalId != null;
           if (!hasParentId) {
-            return defaultNotFound(res);
+            return defaultNotFound(res, {
+              req,
+              next,
+              formatError: relatedFormatError,
+              logger: errorLogger,
+              operation: 'single',
+            });
           }
 
           const coercedFkValue = coerceToFieldType(
@@ -720,7 +763,7 @@ function setupRelatedEndpoints(
         relatedRouter.delete(
           '/',
           ...bulkDelRouteMiddleware,
-          asyncHandler(async (req, res) => {
+          asyncHandler(async (req, res, next) => {
             const confirmed = isConfirmed(req.query);
             const baseWhere = getBaseWhere(req);
 
@@ -752,16 +795,19 @@ function setupRelatedEndpoints(
                   res,
                 });
               } catch (_loggingError) {}
-              return res.status(500).json({
-                success: false,
-                error: getErrorMessage(err),
-              });
+              return sendRouteError(
+                { req, res, next, formatError: relatedFormatError, logger: errorLogger },
+                err,
+              );
             }
           }),
         );
       }
     }
-    relatedRouter.use(function (err, req, res, _next) {
+    relatedRouter.use(function (err, req, res, next) {
+      if (wasHandedOff(err)) {
+        return next(err);
+      }
       Promise.resolve(
         errorLogger(err, {
           operation: 'single',
@@ -770,7 +816,10 @@ function setupRelatedEndpoints(
           res,
         }),
       ).catch(() => {});
-      res.status(500).json({ success: false, error: getErrorMessage(err) });
+      return sendRouteError(
+        { req, res, next, formatError: relatedFormatError, logger: errorLogger },
+        err,
+      );
     });
     router.use(`/:${parentParamName}/${endpointPath}`, relatedRouter);
   }
@@ -919,7 +968,7 @@ function setupMemberRoutes(
     req.apialize.where = req.apialize.where || {};
   };
 
-  const loadSingleRecord = async function (req, res, next) {
+  const loadSingleRecord = async function (req, res, next, errorOptions) {
     const paramValue = req.params[paramName];
     initializeApializeForLoad(req);
 
@@ -932,7 +981,10 @@ function setupMemberRoutes(
       const result = await effectiveModel.findOne(req.apialize.options);
       const hasResult = result != null;
       if (!hasResult) {
-        return defaultNotFound(res);
+        return defaultNotFound(
+          res,
+          Object.assign({ req, next, context: req.apialize, operation: 'single' }, errorOptions),
+        );
       }
 
       let recordPayload = convertToPlainObject(result);
@@ -1015,7 +1067,7 @@ function setupMemberRoutes(
    * @param {Function} authorize - The resolved gate
    * @returns {Array} The middleware to splice into the route, possibly empty
    */
-  const buildAuthorizeMiddleware = function (authorize) {
+  const buildAuthorizeMiddleware = function (authorize, errorOptions) {
     if (typeof authorize !== 'function') {
       return [];
     }
@@ -1025,7 +1077,13 @@ function setupMemberRoutes(
         const context = req.apialize || {};
         const allowed = await authorize(req, context);
         if (!allowed) {
-          return res.status(403).json({ success: false, error: 'Forbidden' });
+          return sendErrorResponse(
+            Object.assign({ res, req, next, context, operation: 'single' }, errorOptions, {
+              status: 403,
+              code: ERROR_CODES.FORBIDDEN,
+              message: 'Forbidden',
+            }),
+          );
         }
         return next();
       }),
@@ -1043,7 +1101,10 @@ function setupMemberRoutes(
     const errorOption = route.error !== undefined ? route.error : inheritedOptions.error;
     const errorLogger = resolveErrorLogger(errorOption);
 
-    return function (err, req, res, _next) {
+    return function (err, req, res, next) {
+      if (wasHandedOff(err)) {
+        return next(err);
+      }
       Promise.resolve(
         errorLogger(err, {
           operation: 'single',
@@ -1053,10 +1114,20 @@ function setupMemberRoutes(
         }),
       ).catch(() => {});
 
-      if (!res.headersSent) {
-        res.status(500).json({ success: false, error: getErrorMessage(err) });
-      }
+      return sendRouteError(
+        { req, res, next, formatError: resolveRouteFormatError(route), logger: errorLogger },
+        err,
+      );
     };
+  };
+
+  /**
+   * The route's own `formatError`, or the one inherited from the single.
+   * @param {Object} route - The member route configuration
+   * @returns {Function|undefined} The hook
+   */
+  const resolveRouteFormatError = function (route) {
+    return route.formatError !== undefined ? route.formatError : inheritedOptions.formatError;
   };
 
   const allowedMethods = ROUTE_HTTP_METHODS;
@@ -1070,14 +1141,21 @@ function setupMemberRoutes(
 
     const fullPath = `/:${paramName}${subPath}`;
     const perRouteMiddleware = getRouteMiddleware(route);
-    const authorizeMiddleware = buildAuthorizeMiddleware(resolveRouteAuthorize(route, i));
+    const errorOptions = {
+      formatError: resolveRouteFormatError(route),
+      logger: resolveErrorLogger(route.error !== undefined ? route.error : inheritedOptions.error),
+    };
+    const authorizeMiddleware = buildAuthorizeMiddleware(
+      resolveRouteAuthorize(route, i),
+      errorOptions,
+    );
 
     router[method](
       fullPath,
       apializeContext,
       ...authorizeMiddleware,
       ...inline,
-      asyncHandler(loadSingleRecord),
+      asyncHandler((req, res, next) => loadSingleRecord(req, res, next, errorOptions)),
       ...perRouteMiddleware,
       asyncHandler(async (req, res) => {
         const context = req.apialize || {};
@@ -1146,6 +1224,7 @@ function setupActions(
       authorize: inheritedAuthorize,
       load: inheritedLoad,
       error: entry.error !== undefined ? entry.error : options.error,
+      formatError: entry.formatError !== undefined ? entry.formatError : options.formatError,
     });
 
     const actionRouter = action(model, actionOptions, modelOptions, instanceConfig);

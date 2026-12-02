@@ -1,3 +1,4 @@
+const { ERROR_CODES } = require('../errorResponses');
 const { buildWhereClause, isParanoidModel, shouldIncludeDeleted } = require('../utils');
 const {
   optionsWithTransaction,
@@ -136,6 +137,7 @@ async function processSingleRequest(context, config, req, _res) {
       const error = new Error(validation.error || 'Bad request');
       error.name = 'ValidationError';
       error.statusCode = 400;
+      error.apializeCode = ERROR_CODES.INVALID_QUERY;
       throw error;
     }
 

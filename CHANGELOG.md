@@ -246,6 +246,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`formatError` option** on every operation, action, member route and
+  `createApialize` (including a top-level shortcut). It is called as
+  `formatError(error, req, context)` for every error response apialize sends,
+  with a stable `error.code` (`NOT_FOUND`, `FORBIDDEN`, `FIELD_NOT_ALLOWED`,
+  `RELATION_NOT_FOUND`, `VALIDATION_FAILED`, `EMPTY_BODY`, `INVALID_BODY`,
+  `BULK_NOT_ALLOWED`, `INVALID_QUERY`, `INVALID_STATE`, `BAD_REQUEST`,
+  `INTERNAL`), the status and the real, unmasked message. A returned string
+  replaces the `error` text, an object replaces the body, a returned `Error` is
+  logged and passed unchanged to Express's `next` for the application's error
+  middleware, and `undefined` keeps the default. What it returns is used
+  regardless of `NODE_ENV`; without it, the existing development/production
+  masking is unchanged. See `documentation/errorResponses.md`.
 - **`relationNotFound` option** for create, update and patch: a per-field error
   message returned (400) when a foreign key value does not resolve to a related
   record, replacing the default `Related record not found for ...` text. Keys may
@@ -287,6 +299,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Every error response now ends the operation.** Not-found, action rejections
+  and cancellations already rolled back the transaction and skipped `post`
+  hooks, but the other 400s did not: fields rejected by `allowedFields` /
+  `blockedFields`, failed validation, unknown related ids and malformed bodies
+  sent their response and then still ran `post` hooks and committed whatever
+  `pre` hooks had written. They now roll back and stop like the rest.
+- **Create and patch no longer write a record after rejecting it.** When the
+  built-in type checks or Sequelize validation failed, create and patch sent the
+  400 response but then carried on and saved the invalid data. They now stop
+  once the 400 is sent. An unexpected error during validation now reaches the
+  error handler (500) instead of leaving the request without a response.
 - `field_aliases` is no longer mentioned in the `aliases` type documentation.
 - **The type smoke test now checks the Express types and `index.d.ts` itself.**
   `index.d.ts` imports `Request`, `Response` and friends from `express`; the

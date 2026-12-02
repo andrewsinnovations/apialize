@@ -171,10 +171,10 @@ async function handleUpdatableKeys(
  * @param {Object} model - Sequelize model
  * @param {Object} provided - Values to validate
  * @param {boolean} validate - Whether validation is enabled
- * @param {Object} res - Express response object
- * @returns {Promise<boolean|undefined>} True if valid, otherwise handles error
+ * @param {Object} context - Operation context
+ * @returns {Promise<boolean>} True if valid; false once a 400 has been sent
  */
-async function validatePatchData(model, provided, validate, res) {
+async function validatePatchData(model, provided, validate, context) {
   const shouldValidate = validate;
   if (!shouldValidate) {
     return true;
@@ -184,7 +184,11 @@ async function validatePatchData(model, provided, validate, res) {
     await validateData(model, provided, { isPartial: true });
     return true;
   } catch (error) {
-    return handleValidationError(error, res);
+    const wasHandled = await handleValidationError(error, context);
+    if (!wasHandled) {
+      throw error;
+    }
+    return false;
   }
 }
 
@@ -208,7 +212,7 @@ async function processPatchRequest(context, config, req, _res) {
 
   const provided = getProvidedValues(req);
 
-  const isValid = await validatePatchData(context.model, provided, config.validate, context.res);
+  const isValid = await validatePatchData(context.model, provided, config.validate, context);
   if (!isValid) {
     return;
   }

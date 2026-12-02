@@ -1099,4 +1099,56 @@ describe('Documentation: Default Configuration Table', () => {
       expect(res.body.data[0].category).toBeDefined();
     });
   });
+
+  describe('formatError default: null (apialize default error responses)', () => {
+    const builders = { list, search, single, create, update, patch, destroy };
+
+    test.each(Object.keys(builders))('%s resolves formatError to null', operation => {
+      const router = builders[operation](Item);
+      expect(router.apialize._descriptor.config.formatError).toBeNull();
+    });
+
+    test('a missing record gets the default 404 body', async () => {
+      const app = express();
+      app.use(bodyParser.json());
+      app.use('/items', single(Item));
+
+      const res = await request(app).get('/items/999').expect(404);
+      expect(res.body).toEqual({ success: false, error: 'Not Found' });
+    });
+  });
+
+  describe('relationNotFound default: null (default not-found message)', () => {
+    test.each([
+      ['create', create],
+      ['update', update],
+      ['patch', patch],
+    ])('%s resolves relationNotFound to null', (operation, builder) => {
+      expect(builder(Item).apialize._descriptor.config.relationNotFound).toBeNull();
+    });
+
+    test.each([
+      ['list', list],
+      ['search', search],
+      ['single', single],
+      ['destroy', destroy],
+    ])('%s has no relationNotFound option', (operation, builder) => {
+      expect(builder(Item).apialize._descriptor.config.relationNotFound).toBeUndefined();
+    });
+
+    test('an unknown related id gets the default message', async () => {
+      const app = express();
+      app.use(bodyParser.json());
+      app.use('/items', create(Item));
+
+      const res = await request(app)
+        .post('/items')
+        .send({ name: 'X', category_id: 'cat-missing' })
+        .expect(400);
+      expect(res.body).toEqual({
+        success: false,
+        error: "Related record not found for category_id = 'cat-missing'",
+      });
+    });
+  });
 });

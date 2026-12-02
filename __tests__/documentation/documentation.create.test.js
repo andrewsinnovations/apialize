@@ -10,6 +10,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
+const { buildProjectRelations } = require('../fixtures/projectRelations');
 const { create, list, single } = require('../../src');
 
 // Helper to build app with given create options and modelOptions
@@ -1175,5 +1176,76 @@ describe('Documentation Examples: create.md', () => {
       expect(listRes.body.data).toHaveLength(3);
       expect(listRes.body.data.map(d => d.name).sort()).toEqual(['Item 1', 'Item 2', 'Item 3']);
     });
+  });
+});
+
+describe('Documentation Examples: create.md - relationNotFound', () => {
+  let ctx;
+
+  afterEach(async () => {
+    if (ctx) {
+      await ctx.sequelize.close();
+      ctx = null;
+    }
+  });
+
+  // app.use(
+  //   '/projects',
+  //   create(Project, {
+  //     relationNotFound: {
+  //       project_type_id: 'Invalid project type supplied.',
+  //       owner_id: value => `No user found with id '${value}'.`,
+  //     },
+  //   }),
+  // );
+  async function mountDocumentedExample() {
+    ctx = await buildProjectRelations();
+    ctx.app.use(
+      '/projects',
+      create(ctx.Project, {
+        relationNotFound: {
+          project_type_id: 'Invalid project type supplied.',
+          owner_id: value => `No user found with id '${value}'.`,
+        },
+      }),
+    );
+    return ctx;
+  }
+
+  test('a string entry is returned as the 400 message', async () => {
+    const { app } = await mountDocumentedExample();
+
+    const res = await request(app)
+      .post('/projects')
+      .send({ name: 'Docs', project_type_id: 'type-missing', owner_id: 'user-ada' })
+      .expect(400);
+
+    expect(res.body).toEqual({ success: false, error: 'Invalid project type supplied.' });
+  });
+
+  test('a function entry builds the message from the value', async () => {
+    const { app } = await mountDocumentedExample();
+
+    const res = await request(app)
+      .post('/projects')
+      .send({ name: 'Docs', project_type_id: 'type-web', owner_id: 'user-nobody' })
+      .expect(400);
+
+    expect(res.body).toEqual({ success: false, error: "No user found with id 'user-nobody'." });
+  });
+
+  test('valid external ids are resolved and saved', async () => {
+    const { app, Project, ProjectType, User } = await mountDocumentedExample();
+
+    await request(app)
+      .post('/projects')
+      .send({ name: 'Docs', project_type_id: 'type-web', owner_id: 'user-ada' })
+      .expect(201);
+
+    const type = await ProjectType.findOne({ where: { external_id: 'type-web' } });
+    const owner = await User.findOne({ where: { external_id: 'user-ada' } });
+    const saved = await Project.findOne({ where: { name: 'Docs' } });
+    expect(saved.project_type_id).toBe(type.id);
+    expect(saved.owner_id).toBe(owner.id);
   });
 });

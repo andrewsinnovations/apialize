@@ -9,20 +9,26 @@ const {
 const { validateData } = require('../validationMiddleware');
 const { optionsWithTransaction } = require('../operationUtils');
 const { respondWithError, prepareWriteRequest } = require('./validateAndMapFields');
+const { ERROR_CODES } = require('../errorResponses');
 
 /**
  * Validates that bulk create is allowed when an array is provided.
  * @param {Array|Object} rawBody - The request body
  * @param {boolean} allowBulkCreate - Whether bulk creation is enabled
  * @param {Object} context - The operation context
- * @returns {boolean} True if request is valid
+ * @returns {Promise<boolean>} True if request is valid
  */
-function validateBulkCreateRequest(rawBody, allowBulkCreate, context) {
+async function validateBulkCreateRequest(rawBody, allowBulkCreate, context) {
   const isArrayRequest = Array.isArray(rawBody);
   const bulkCreateNotAllowed = !allowBulkCreate;
 
   if (isArrayRequest && bulkCreateNotAllowed) {
-    respondWithError(context, 400, 'Cannot insert multiple records.');
+    await respondWithError(
+      context,
+      400,
+      'Cannot insert multiple records.',
+      ERROR_CODES.BULK_NOT_ALLOWED,
+    );
     return false;
   }
 
@@ -144,8 +150,11 @@ async function performCreateValidation(model, rawBody, req, context) {
     await validateData(model, dataToValidate, { isPartial: false });
     return { isValid: true };
   } catch (error) {
-    const wasHandled = handleValidationError(error, context);
-    return { isValid: wasHandled };
+    const wasHandled = await handleValidationError(error, context);
+    if (!wasHandled) {
+      throw error;
+    }
+    return { isValid: false };
   }
 }
 
@@ -180,7 +189,7 @@ async function executeCreateOperation(model, req, rawBody, createOptions, contex
 async function processCreateRequest(context, config, req, _res) {
   const rawBody = extractRequestBody(req);
 
-  const isValidRequest = validateBulkCreateRequest(rawBody, config.allowBulkCreate, context);
+  const isValidRequest = await validateBulkCreateRequest(rawBody, config.allowBulkCreate, context);
   if (!isValidRequest) {
     return;
   }
@@ -188,12 +197,22 @@ async function processCreateRequest(context, config, req, _res) {
   if (Array.isArray(rawBody)) {
     for (const item of rawBody) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
-        respondWithError(context, 400, 'Each item in bulk create must be an object');
+        await respondWithError(
+          context,
+          400,
+          'Each item in bulk create must be an object',
+          ERROR_CODES.INVALID_BODY,
+        );
         return;
       }
     }
   } else if (rawBody != null && (typeof rawBody !== 'object' || Array.isArray(rawBody))) {
-    respondWithError(context, 400, 'Request body must be an object');
+    await respondWithError(
+      context,
+      400,
+      'Request body must be an object',
+      ERROR_CODES.INVALID_BODY,
+    );
     return;
   }
 

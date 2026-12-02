@@ -31,6 +31,7 @@ Apialize provides the following operations for building your API:
 | [Flattening](flattening.md)                         | Flatten nested relationships into parent records                                                |
 | [Custom Serialization of Results](serialization.md) | Reshape each record or replace the whole response envelope                                      |
 | [Authorization](authorization.md)                   | Gate access to each call with an `authorize` function                                           |
+| [Error Handling](errorResponses.md)                 | Log errors, customize error responses, or hand errors to your Express application               |
 | [Hooks](hooks.md)                                   | Pre and post hooks for custom logic during operations                                           |
 | [Relation ID Mapping](relationIdMapping.md)         | Map external IDs for related models in filters and responses                                    |
 | [Actions](actions.md)                               | First-class custom verbs with authorize, scoped load, transaction, hooks, and transition guards |
@@ -198,6 +199,7 @@ The following are the default configuration values that apialize uses for each o
 | `disableSubqueryOnIncludeRequest` | `true`  | `true`      | -       | -       | -      | -      | -       |
 | `error`                           | `pino`  | `pino`      | `pino`  | `pino`  | `pino` | `pino` | `pino`  |
 | `flattening`                      | `null`  | `null`      | `null`  | -       | -      | -      | -       |
+| `formatError`                     | `null`  | `null`      | `null`  | `null`  | `null` | `null` | `null`  |
 | `idMapping`                       | `'id'`  | `'id'`      | `'id'`  | `'id'`  | `'id'` | `'id'` | `'id'`  |
 | `memberRoutes`                    | -       | -           | `[]`    | -       | -      | -      | -       |
 | `metaShowFilters`                 | `false` | `false`     | -       | -       | -      | -      | -       |
@@ -210,6 +212,7 @@ The following are the default configuration values that apialize uses for each o
 | `pre`                             | `null`  | `null`      | `null`  | `null`  | `null` | `null` | `null`  |
 | `related`                         | -       | -           | `[]`    | -       | -      | -      | -       |
 | `relationIdMapping`               | `null`  | `null`      | `null`  | `null`  | `null` | `null` | -       |
+| `relationNotFound`                | -       | -           | -       | `null`  | `null` | `null` | -       |
 | `serialize`                       | `null`  | `null`      | `null`  | `null`  | `null` | `null` | `null`  |
 | `serializeRecord`                 | `null`  | `null`      | `null`  | -       | -      | -      | -       |
 | `validate`                        | -       | -           | -       | `true`  | `true` | `true` | -       |

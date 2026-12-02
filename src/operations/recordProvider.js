@@ -6,6 +6,8 @@
  * (id mapping, flattening, aliases, serializers, post hooks) unchanged.
  */
 
+const { ERROR_CODES } = require('../errorResponses');
+
 const { buildResponse } = require('../listUtils');
 const { normalizeRowsWithForeignKeys } = require('../operationUtils');
 const { resolveAliasToInternal, checkFieldAllowed } = require('../fieldAliasUtils');
@@ -31,11 +33,16 @@ function orderingItem(orderBy, direction) {
 class ValidationError extends Error {
   /**
    * @param {String} message - The client-facing error message
+   * @param {String} [reason] - The specific problem, given to `formatError`
    */
-  constructor(message) {
+  constructor(message, reason) {
     super(message);
     this.name = 'ValidationError';
     this.statusCode = 400;
+    this.apializeCode = ERROR_CODES.INVALID_QUERY;
+    if (reason) {
+      this.apializeReason = String(reason);
+    }
   }
 }
 
@@ -289,13 +296,13 @@ async function runRecordProvider(context, config, req, request) {
   const filteringResult = normalizeFiltering(request.filters, config);
   if (filteringResult.error) {
     logBadRequest(filteringResult.error, req);
-    throw new ValidationError('Bad request');
+    throw new ValidationError('Bad request', filteringResult.error);
   }
 
   const orderingResult = normalizeOrdering(request.ordering, config);
   if (orderingResult.error) {
     logBadRequest(orderingResult.error, req);
-    throw new ValidationError('Bad request');
+    throw new ValidationError('Bad request', orderingResult.error);
   }
 
   let ordering = orderingResult.ordering;

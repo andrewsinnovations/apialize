@@ -1,5 +1,6 @@
 const express = require('express');
 const { createHelpers } = require('./contextHelpers');
+const { ERROR_CODES, sendErrorResponse, sendContextError } = require('./errorResponses');
 const { QUERY_PARAM_ALIASES, normalizeQuery, normalizeSearchBody } = require('./requestAliases');
 
 function safeGetObject(source, fallback = {}) {
@@ -206,8 +207,19 @@ function asyncHandler(fn) {
   };
 }
 
-function defaultNotFound(res) {
-  res.status(404).json({ success: false, error: 'Not Found' });
+/**
+ * Sends the 404 for a missing record. With an operation context the response
+ * goes through the configured `formatError`; with a bare response it does not.
+ * @param {Object} resOrContext - Express response, or an operation context
+ * @param {Object} [errorOptions] - `formatError`, `logger`, `req` for a bare response
+ * @returns {Promise<void>}
+ */
+function defaultNotFound(resOrContext, errorOptions) {
+  const info = { status: 404, code: ERROR_CODES.NOT_FOUND, message: 'Not Found' };
+  if (resOrContext && resOrContext.res && !resOrContext.status) {
+    return sendContextError(resOrContext, info);
+  }
+  return sendErrorResponse(Object.assign({ res: resOrContext }, errorOptions || {}, info));
 }
 
 module.exports = {
@@ -361,13 +373,19 @@ function extractRequestBody(req) {
   return undefined;
 }
 
-function handleValidationError(error, resOrContext) {
+async function handleValidationError(error, context) {
   const isValidationError = error && error.name === 'ValidationError';
   if (!isValidationError) return false;
 
-  const res = resOrContext && resOrContext.res ? resOrContext.res : resOrContext;
-  if (res && typeof res.status === 'function') {
-    res.status(400).json({ success: false, error: error.message, details: error.details });
+  if (context && context.res && typeof context.res.status === 'function') {
+    await sendContextError(context, {
+      status: 400,
+      code: error.apializeCode || ERROR_CODES.VALIDATION_FAILED,
+      message: error.message,
+      body: { success: false, error: error.message, details: error.details },
+      field: error.apializeField,
+      details: error.details,
+    });
     return true;
   }
 
@@ -398,6 +416,7 @@ function validateAllowedFields(data, allowedFields, blockedFields) {
       if (!allowedFields.includes(field)) {
         return {
           valid: false,
+          field,
           error: `Field '${sanitizeForError(field)}' is not allowed`,
         };
       }
@@ -409,6 +428,7 @@ function validateAllowedFields(data, allowedFields, blockedFields) {
       if (blockedFields.includes(field)) {
         return {
           valid: false,
+          field,
           error: `Field '${sanitizeForError(field)}' is not allowed`,
         };
       }

@@ -8,6 +8,12 @@ const {
 } = require('./utils');
 const { resolveErrorLogger } = require('./logger');
 const {
+  ERROR_CODES,
+  sendContextError,
+  sendErrorResponse,
+  sendThrownError,
+} = require('./errorResponses');
+const {
   withTransactionAndHooks,
   withHooksOnly,
   applyEndpointConfiguration,
@@ -31,6 +37,7 @@ const ACTION_DEFAULTS = {
   from: undefined,
   to: undefined,
   middleware: [],
+  formatError: null,
   pre: null,
   post: null,
 };
@@ -151,6 +158,10 @@ function validateActionConfig(config, model) {
     throw new Error('[action] error must be a function');
   }
 
+  if (config.formatError && typeof config.formatError !== 'function') {
+    throw new Error('[action] formatError must be a function');
+  }
+
   if (config.serialize && typeof config.serialize !== 'function') {
     throw new Error('[action] serialize must be a function');
   }
@@ -260,28 +271,17 @@ function buildSuccessPayload(context, handlerResult, config) {
 
 /**
  * Rejects the request before the handler runs (a missing record or a failed
- * `from` guard). Rolls back the transaction, marks the response handled — so
- * `post` hooks are skipped, mirroring the CRUD not-found path — and sends the
- * status directly. Returns `undefined` so the engine commits nothing.
+ * `from` guard). Like every error response it ends the operation: the
+ * transaction is rolled back, the response is marked handled so `post` hooks
+ * are skipped, and the error is sent (or handed to Express when `formatError`
+ * returns an `Error`). Returns `undefined` so the engine commits nothing.
  * @param {Object} context - The operation context
- * @param {Number} statusCode - The HTTP status to send
- * @param {Object} payload - The response body
+ * @param {Object} info - `status`, `code` and `message` of the rejection
  * @returns {Promise<undefined>}
  */
-async function rejectAction(context, statusCode, payload) {
-  const transaction = context.transaction;
-  if (transaction && typeof transaction.rollback === 'function') {
-    try {
-      await transaction.rollback();
-    } catch (_error) {}
-  }
-
-  context._rolledBack = true;
-  context._responseSent = true;
-
-  if (!context.res.headersSent) {
-    context.res.status(statusCode).json(payload);
-  }
+async function rejectAction(context, info) {
+  // Rolls back, marks the response handled and sends (or hands off) the error.
+  await sendContextError(context, info);
 
   return undefined;
 }
@@ -304,9 +304,10 @@ async function runAction(context, config, effectiveModelOptions) {
     const record = await context.model.findOne(findOptions);
 
     if (!record) {
-      return rejectAction(context, 404, {
-        success: false,
-        error: 'not found',
+      return rejectAction(context, {
+        status: 404,
+        code: ERROR_CODES.NOT_FOUND,
+        message: 'not found',
       });
     }
 
@@ -315,9 +316,11 @@ async function runAction(context, config, effectiveModelOptions) {
     if (Array.isArray(config.from)) {
       const current = readStatus(record, config.statusField);
       if (config.from.indexOf(current) === -1) {
-        return rejectAction(context, 409, {
-          success: false,
-          error: `${config.entity} is ${current}; expected one of: ${config.from.join(', ')}`,
+        return rejectAction(context, {
+          status: 409,
+          code: ERROR_CODES.INVALID_STATE,
+          message: `${config.entity} is ${current}; expected one of: ${config.from.join(', ')}`,
+          value: current,
         });
       }
     }
@@ -353,23 +356,40 @@ async function runAction(context, config, effectiveModelOptions) {
 /**
  * Maps the engine's returned payload to an HTTP status and sends it. Mirrors
  * `createOperationHandler`, except the success default is 200 (not 201).
+ * @param {Object} req - The Express request
  * @param {Object} res - The Express response
+ * @param {Function} next - Express `next`, for an `Error` from `formatError`
  * @param {*} payload - The engine payload
+ * @param {Object} config - The resolved config (`formatError`, `error`)
+ * @returns {Promise<void>}
  */
-function sendActionPayload(res, payload) {
+async function sendActionPayload(req, res, next, payload, config) {
   if (res.headersSent || !payload) {
     return;
   }
 
+  if (payload._apializeForbidden === true) {
+    const body = Object.assign({}, payload);
+    delete body._apializeForbidden;
+    await sendErrorResponse({
+      res,
+      req,
+      next,
+      context: payload._apializeContext,
+      formatError: config.formatError,
+      logger: resolveErrorLogger(config.error),
+      operation: 'action',
+      status: 403,
+      code: ERROR_CODES.FORBIDDEN,
+      message: 'Forbidden',
+      body,
+    });
+    return;
+  }
+
   const isCancelled = payload._apializeCancelled === true;
-  const isForbidden = payload._apializeForbidden === true;
 
   let statusCode = 200;
-
-  if (isForbidden) {
-    delete payload._apializeForbidden;
-    statusCode = 403;
-  }
 
   if (isCancelled) {
     delete payload._apializeCancelled;
@@ -414,7 +434,7 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
 
   const router = express.Router({ mergeParams: true });
 
-  const handlers = buildHandlers(config.middleware, async (req, res) => {
+  const handlers = buildHandlers(config.middleware, async (req, res, next) => {
     try {
       const effectiveModel = applyEndpointConfiguration(model, effectiveModelOptions);
 
@@ -437,11 +457,14 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
           serialize: config.serialize,
           serializeRecord: config.serializeRecord,
           authorize: config.authorize,
+          formatError: config.formatError,
+          errorLogger: resolveErrorLogger(config.error),
+          next,
         },
         async ctx => runAction(ctx, config, effectiveModelOptions),
       );
 
-      sendActionPayload(res, payload);
+      await sendActionPayload(req, res, next, payload, config);
     } catch (error) {
       try {
         await resolveErrorLogger(config.error)(error, {
@@ -451,22 +474,18 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
         });
       } catch (_loggingError) {}
 
-      if (!res.headersSent) {
-        const isDevelopment = process.env.NODE_ENV === 'development';
-        let statusCode = 500;
-        let errorMessage = isDevelopment ? error.message : 'Internal Server Error';
-
-        if (error.name === 'ValidationError' || error.statusCode === 400) {
-          statusCode = 400;
-          errorMessage = isDevelopment ? error.message : 'Bad request';
-        }
-
-        res.status(statusCode).json({
-          success: false,
-          error: errorMessage,
+      await sendThrownError(
+        {
+          res,
+          req,
+          next,
+          formatError: config.formatError,
+          logger: resolveErrorLogger(config.error),
           operation: 'action',
-        });
-      }
+        },
+        error,
+        { operation: 'action' },
+      );
     }
   });
 

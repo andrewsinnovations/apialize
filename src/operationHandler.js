@@ -1,5 +1,6 @@
 const { express, ensureFn, isRecordProvider, buildHandlers } = require('./utils');
 const { resolveErrorLogger } = require('./logger');
+const { ERROR_CODES, sendErrorResponse, sendThrownError } = require('./errorResponses');
 const { normalizeOptions, normalizeRelationIdMapping } = require('./optionAliases');
 const {
   withTransactionAndHooks,
@@ -41,6 +42,7 @@ const OPERATION_DEFAULTS = {
     autoRelationIdMapping: true,
     relationNotFound: null,
     middleware: [],
+    formatError: null,
     pre: null,
     post: null,
     aliases: null,
@@ -54,6 +56,7 @@ const OPERATION_DEFAULTS = {
     autoRelationIdMapping: true,
     relationNotFound: null,
     middleware: [],
+    formatError: null,
     pre: null,
     post: null,
     aliases: null,
@@ -67,6 +70,7 @@ const OPERATION_DEFAULTS = {
     autoRelationIdMapping: true,
     relationNotFound: null,
     middleware: [],
+    formatError: null,
     pre: null,
     post: null,
     aliases: null,
@@ -74,12 +78,14 @@ const OPERATION_DEFAULTS = {
   [OPERATION_TYPES.DESTROY]: {
     idMapping: 'id',
     middleware: [],
+    formatError: null,
     pre: null,
     post: null,
     allowForceDestroy: false,
   },
   [OPERATION_TYPES.LIST]: {
     middleware: [],
+    formatError: null,
     allowFiltering: true,
     allowOrdering: true,
     allowFilteringOn: null,
@@ -103,6 +109,7 @@ const OPERATION_DEFAULTS = {
   },
   [OPERATION_TYPES.SEARCH]: {
     middleware: [],
+    formatError: null,
     path: '/',
     allowFilteringOn: null,
     blockFilteringOn: null,
@@ -126,6 +133,7 @@ const OPERATION_DEFAULTS = {
   },
   [OPERATION_TYPES.SINGLE]: {
     middleware: [],
+    formatError: null,
     idMapping: 'id',
     paramName: 'id',
     pre: null,
@@ -233,6 +241,34 @@ function generateAutoRelationIdMapping(model) {
   return autoMapping;
 }
 
+/**
+ * Sends the 403 for a request `authorize` denied, through `formatError`.
+ * @param {Object} payload - The forbidden payload from the engine
+ * @param {Object} req - Express request
+ * @param {Object} res - Express response
+ * @param {Function} next - Express `next`, for an `Error` from `formatError`
+ * @param {Object} config - Operation config (`formatError`, `error`)
+ * @param {String} operation - The operation type
+ * @returns {Promise<void>}
+ */
+function sendForbidden(payload, req, res, next, config, operation) {
+  const body = Object.assign({}, payload);
+  delete body._apializeForbidden;
+  return sendErrorResponse({
+    res,
+    req,
+    next,
+    context: payload._apializeContext,
+    formatError: config.formatError,
+    logger: resolveErrorLogger(config.error),
+    operation,
+    status: 403,
+    code: ERROR_CODES.FORBIDDEN,
+    message: 'Forbidden',
+    body,
+  });
+}
+
 function buildOperationConfig(model, options = {}, operationType, instanceConfig = {}) {
   const defaults = OPERATION_DEFAULTS[operationType];
   if (!defaults) {
@@ -275,6 +311,10 @@ function validateOperationConfig(config, operationType, model) {
 
   if (config.error && typeof config.error !== 'function') {
     throw new Error(`[${operationType}] error must be a function`);
+  }
+
+  if (config.formatError && typeof config.formatError !== 'function') {
+    throw new Error(`[${operationType}] formatError must be a function`);
   }
 
   if (config.serialize && typeof config.serialize !== 'function') {
@@ -406,7 +446,7 @@ function createOperationHandler(
   );
 
   const router = express.Router({ mergeParams: true });
-  const handlers = buildHandlers(config.middleware, async (req, res) => {
+  const handlers = buildHandlers(config.middleware, async (req, res, next) => {
     try {
       const effectiveModel = provider
         ? null
@@ -448,6 +488,9 @@ function createOperationHandler(
           serialize: config.serialize,
           serializeRecord: config.serializeRecord,
           authorize: config.authorize,
+          formatError: config.formatError,
+          errorLogger: resolveErrorLogger(config.error),
+          next,
         },
         async context => {
           return await processor(context, config, req, res);
@@ -455,18 +498,16 @@ function createOperationHandler(
       );
 
       if (!res.headersSent) {
+        if (payload && payload._apializeForbidden === true) {
+          await sendForbidden(payload, req, res, next, config, operationType);
+          return;
+        }
         if (payload) {
           const isCancelled = payload._apializeCancelled === true;
-          const isForbidden = payload._apializeForbidden === true;
 
           let statusCode = 200;
-          if (!isCancelled && !isForbidden && operationType === OPERATION_TYPES.CREATE) {
+          if (!isCancelled && operationType === OPERATION_TYPES.CREATE) {
             statusCode = 201;
-          }
-
-          if (isForbidden) {
-            delete payload._apializeForbidden;
-            statusCode = 403;
           }
 
           if (isCancelled) {
@@ -492,22 +533,18 @@ function createOperationHandler(
         });
       } catch (_loggingError) {}
 
-      if (!res.headersSent) {
-        const isDevelopment = process.env.NODE_ENV === 'development';
-        let statusCode = 500;
-        let errorMessage = isDevelopment ? error.message : 'Internal Server Error';
-
-        if (error.name === 'ValidationError' || error.statusCode === 400) {
-          statusCode = 400;
-          errorMessage = isDevelopment ? error.message : 'Bad request';
-        }
-
-        res.status(statusCode).json({
-          success: false,
-          error: errorMessage,
+      await sendThrownError(
+        {
+          res,
+          req,
+          next,
+          formatError: config.formatError,
+          logger: resolveErrorLogger(config.error),
           operation: operationType,
-        });
-      }
+        },
+        error,
+        { operation: operationType },
+      );
     }
   });
 
