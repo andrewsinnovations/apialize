@@ -162,17 +162,17 @@ related routes and member routes, so it is logged and formatted only once.
 
 **`error`** describes the failure:
 
-| Property    | Description                                                                               |
-| ----------- | ----------------------------------------------------------------------------------------- |
-| `status`    | HTTP status of the response                                                               |
-| `code`      | One of the [error codes](#error-codes)                                                    |
-| `message`   | The real message, never masked                                                            |
-| `field`     | The field concerned (`FIELD_NOT_ALLOWED`, `RELATION_NOT_FOUND`, some `VALIDATION_FAILED`) |
-| `value`     | The rejected value (`RELATION_NOT_FOUND`, `INVALID_STATE`)                                |
-| `reason`    | The specific problem behind an `INVALID_QUERY`, e.g. `Field 'qty' is not allowed`         |
-| `details`   | Per-field Sequelize validation failures (`VALIDATION_FAILED`)                             |
-| `operation` | The operation, e.g. `'create'` or `'list'`                                                |
-| `cause`     | The original thrown error (thrown errors only)                                            |
+| Property    | Description                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| `status`    | HTTP status of the response                                                                      |
+| `code`      | One of the [error codes](#error-codes)                                                           |
+| `message`   | The real message, never masked                                                                   |
+| `field`     | The field concerned (`FIELD_NOT_ALLOWED`, `RELATION_NOT_FOUND`, a data type `VALIDATION_FAILED`) |
+| `value`     | The rejected value (`RELATION_NOT_FOUND`, `INVALID_STATE`, a data type `VALIDATION_FAILED`)      |
+| `reason`    | The specific problem behind an `INVALID_QUERY`, e.g. `Field 'qty' is not allowed`                |
+| `details`   | Per-field Sequelize validation failures (`VALIDATION_FAILED`)                                    |
+| `operation` | The operation, e.g. `'create'` or `'list'`                                                       |
+| `cause`     | The original thrown error (thrown errors only)                                                   |
 
 **`req`** is the Express request.
 
@@ -188,7 +188,7 @@ errors apialize detects. On member routes it is `req.apialize`. It is
 | `FORBIDDEN`          | 403    | `authorize` returned a falsy value                                                                                |
 | `FIELD_NOT_ALLOWED`  | 400    | A body field is excluded by `allowedFields` / `blockedFields`                                                     |
 | `RELATION_NOT_FOUND` | 400    | A foreign key value matches no related record (see `relationNotFound`)                                            |
-| `VALIDATION_FAILED`  | 400    | Type checks or Sequelize model validation failed                                                                  |
+| `VALIDATION_FAILED`  | 400    | [Data type checks](dataTypeValidation.md) or Sequelize model validation failed                                    |
 | `EMPTY_BODY`         | 400    | The request body is missing or empty                                                                              |
 | `INVALID_BODY`       | 400    | The body, or an item of a bulk create, is not an object                                                           |
 | `BULK_NOT_ALLOWED`   | 400    | An array was sent to a create without `allowBulkCreate`                                                           |

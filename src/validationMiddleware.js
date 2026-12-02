@@ -1,4 +1,5 @@
 const { ERROR_CODES } = require('./errorResponses');
+const { checkValue } = require('./dataTypeChecks');
 
 /**
  * Validates that provided data is not empty
@@ -26,12 +27,14 @@ function validateDataNotEmpty(data, isPartial = false) {
 }
 
 /**
- * Validates data types for INTEGER and DECIMAL fields against Sequelize model definition.
- * Enum validation is intentionally not duplicated here as Sequelize handles it during instance validation.
+ * Checks every written value against its column's data type (see
+ * `dataTypeChecks.js`) and converts accepted forms in place, so the converted
+ * value is what gets saved: e.g. `"5"` becomes `5` for an integer column and
+ * `5` becomes `"5"` for a string column.
  *
  * @param {Object} model - The Sequelize model with rawAttributes definition
- * @param {Object|Array} data - The data to validate types for
- * @throws {Error} Throws ValidationError with 400 statusCode if type mismatch is found
+ * @param {Object|Array} data - The data to check; converted in place
+ * @throws {Error} Throws ValidationError with 400 statusCode for the first mismatch
  */
 function validateDataTypes(model, data) {
   if (!model.rawAttributes) {
@@ -61,35 +64,19 @@ function validateDataTypes(model, data) {
         continue;
       }
 
-      if (
-        attribute.type &&
-        attribute.type.constructor &&
-        attribute.type.constructor.name === 'INTEGER'
-      ) {
-        if (typeof value !== 'number' || !Number.isInteger(value)) {
-          const error = new Error(`Validation error: Field '${fieldName}' must be an integer`);
-          error.apializeCode = ERROR_CODES.VALIDATION_FAILED;
-          error.apializeField = fieldName;
-          error.name = 'ValidationError';
-          error.statusCode = 400;
-          throw error;
-        }
+      const result = checkValue(attribute, value);
+      if (result.error) {
+        const error = new Error(`Validation error: Field '${fieldName}' ${result.error}`);
+        error.apializeCode = ERROR_CODES.VALIDATION_FAILED;
+        error.apializeField = fieldName;
+        error.apializeValue = value;
+        error.name = 'ValidationError';
+        error.statusCode = 400;
+        throw error;
       }
 
-      if (
-        attribute.type &&
-        attribute.type.constructor &&
-        (attribute.type.constructor.name === 'DECIMAL' ||
-          attribute.type.constructor.name === 'FLOAT')
-      ) {
-        if (typeof value !== 'number') {
-          const error = new Error(`Validation error: Field '${fieldName}' must be a number`);
-          error.apializeCode = ERROR_CODES.VALIDATION_FAILED;
-          error.apializeField = fieldName;
-          error.name = 'ValidationError';
-          error.statusCode = 400;
-          throw error;
-        }
+      if (result.value !== value) {
+        item[fieldName] = result.value;
       }
     }
   }

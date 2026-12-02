@@ -31,6 +31,7 @@ Apialize provides the following operations for building your API:
 | [Flattening](flattening.md)                         | Flatten nested relationships into parent records                                                |
 | [Custom Serialization of Results](serialization.md) | Reshape each record or replace the whole response envelope                                      |
 | [Authorization](authorization.md)                   | Gate access to each call with an `authorize` function                                           |
+| [Data Type Validation](dataTypeValidation.md)       | How written values are checked against column types, and which forms are converted              |
 | [Error Handling](errorResponses.md)                 | Log errors, customize error responses, or hand errors to your Express application               |
 | [Hooks](hooks.md)                                   | Pre and post hooks for custom logic during operations                                           |
 | [Relation ID Mapping](relationIdMapping.md)         | Map external IDs for related models in filters and responses                                    |

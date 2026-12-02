@@ -384,6 +384,7 @@ async function handleValidationError(error, context) {
       message: error.message,
       body: { success: false, error: error.message, details: error.details },
       field: error.apializeField,
+      value: error.apializeValue,
       details: error.details,
     });
     return true;

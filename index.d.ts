@@ -197,7 +197,7 @@ export interface ApializeFormattedError {
   message: string;
   /** The field the error concerns, where there is one. */
   field?: string;
-  /** The rejected value (`RELATION_NOT_FOUND`, `INVALID_STATE`). */
+  /** The rejected value (`RELATION_NOT_FOUND`, `INVALID_STATE`, a data type `VALIDATION_FAILED`). */
   value?: unknown;
   /** The specific problem behind an `INVALID_QUERY`. */
   reason?: string;

@@ -51,6 +51,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   similar) name their methods after operationIds, so regenerate them. Anything
   that looks up an operation by id must use the new id.
 
+- **Create, update and patch reject values that do not fit the column's type.**
+  Values the database used to accept quietly now receive a 400
+  `VALIDATION_FAILED` naming the field: a string over its declared length (255
+  for a plain `STRING`), `"yes"` for a `BOOLEAN`, a date that is not ISO 8601
+  or not a real date, an integer outside its type's range, an invalid `UUID`,
+  `TIME` or `ENUM` value. A client sending such values must be corrected, or the
+  check turned off with `validate: false`. See
+  [Data Type Validation](documentation/dataTypeValidation.md).
+
 ### Changed
 
 - **camelCase is now the canonical spelling of every apialize option.** Apialize
@@ -252,7 +261,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with a stable `error.code` (`NOT_FOUND`, `FORBIDDEN`, `FIELD_NOT_ALLOWED`,
   `RELATION_NOT_FOUND`, `VALIDATION_FAILED`, `EMPTY_BODY`, `INVALID_BODY`,
   `BULK_NOT_ALLOWED`, `INVALID_QUERY`, `INVALID_STATE`, `BAD_REQUEST`,
-  `INTERNAL`), the status and the real, unmasked message. A returned string
+  `INTERNAL`), the status and the real, unmasked message, plus where they apply
+  the `field`, the rejected `value`, the `reason` behind an `INVALID_QUERY`,
+  validation `details` and the thrown error as `cause`. A returned string
   replaces the `error` text, an object replaces the body, a returned `Error` is
   logged and passed unchanged to Express's `next` for the application's error
   middleware, and `undefined` keeps the default. What it returns is used
@@ -299,6 +310,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Written values are checked against every common column type, and converted
+  where the intent is clear.** Create, update and patch only checked `INTEGER`,
+  `DECIMAL` and `FLOAT` columns; other types reached the database unchecked, so
+  SQLite stored anything, MySQL converted silently and Postgres responded
+  with a 500 error. All integer and floating-point types, `BOOLEAN`, `STRING` /
+  `CHAR`, `TEXT`, `CITEXT`, `DATE`, `DATEONLY`, `TIME`, `UUID` and `ENUM` are now
+  checked (the newly rejected values are listed under Breaking). Numeric
+  strings such as `"5"` are now accepted for numeric columns and saved as
+  numbers (`DECIMAL` keeps them as exact strings, as does `BIGINT` beyond
+  `Number.MAX_SAFE_INTEGER`), numbers are accepted for string columns and saved
+  as strings, and `"true"` / `"false"` / `"1"` / `"0"` are accepted for
+  `BOOLEAN`. The checks run after `pre` hooks, so values set with
+  `context.setValue()` are checked and converted too. See
+  [Data Type Validation](documentation/dataTypeValidation.md).
 - **Every error response now ends the operation.** Not-found, action rejections
   and cancellations already rolled back the transaction and skipped `post`
   hooks, but the other 400s did not: fields rejected by `allowedFields` /

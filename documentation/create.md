@@ -143,7 +143,7 @@ app.use(
 
 - **Type:** `boolean`
 - **Default:** `true`
-- **Description:** Enable or disable Sequelize model validation before creating the record.
+- **Description:** Enable or disable Sequelize model validation before creating the record, including the [data type checks](dataTypeValidation.md).
 
 ```javascript
 app.use(

@@ -122,6 +122,9 @@ app.use(
     formatError: (error, req, context) => {
       const code: string = error.code;
       if (error.status === 500) return { code, at: req.path };
+      if (error.code === 'VALIDATION_FAILED' && error.field && error.value !== undefined) {
+        return `${error.field} cannot be ${JSON.stringify(error.value)}`;
+      }
       if (context && error.field) return `${error.field}: ${error.message}`;
       if (error.code === 'FORBIDDEN') return Object.assign(new Error('Sign in'), { status: 401 });
       return undefined;

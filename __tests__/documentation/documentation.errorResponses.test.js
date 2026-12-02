@@ -13,14 +13,7 @@ const express = require('express');
 const request = require('supertest');
 const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
-const {
-  createApialize,
-  list,
-  search,
-  single,
-  create,
-  action,
-} = require('../../src');
+const { createApialize, list, search, single, create, action } = require('../../src');
 
 describe('Documentation Examples: errorResponses.md (Error Handling)', () => {
   let sequelize;
@@ -789,7 +782,7 @@ describe('Documentation Examples: errorResponses.md (Error Handling)', () => {
         (app, formatError) => app.use('/items', create(Item, { formatError })),
         agent => agent.post('/items').send({ name: 'a', qty: 'many' }),
       );
-      expect(error).toMatchObject({ code: 'VALIDATION_FAILED', field: 'qty' });
+      expect(error).toMatchObject({ code: 'VALIDATION_FAILED', field: 'qty', value: 'many' });
     });
 
     test('details for a VALIDATION_FAILED model validation', async () => {

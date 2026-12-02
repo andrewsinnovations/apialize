@@ -140,7 +140,7 @@ app.use(
 
 - **Type:** `boolean`
 - **Default:** `true`
-- **Description:** Enable or disable Sequelize model validation before updating the record. When patching, only the provided fields are validated. Note: To fully skip validation, you may also need to pass `{ validate: false }` in modelOptions.
+- **Description:** Enable or disable Sequelize model validation before updating the record, including the [data type checks](dataTypeValidation.md). When patching, only the provided fields are validated. Note: To fully skip validation, you may also need to pass `{ validate: false }` in modelOptions.
 
 ```javascript
 app.use(
