@@ -74,7 +74,7 @@ Content-Type: application/json
       "count": 3,
       "page": 1,
       "size": 100,
-      "total_pages": 1
+      "totalPages": 1
     }
   }
 }
@@ -100,7 +100,7 @@ Content-Type: application/json
     "category": "electronics"
   },
   "ordering": {
-    "order_by": "price",
+    "orderBy": "price",
     "direction": "desc"
   },
   "paging": {
@@ -135,7 +135,7 @@ Content-Type: application/json
       "count": 2,
       "page": 1,
       "size": 10,
-      "total_pages": 1
+      "totalPages": 1
     }
   }
 }
@@ -165,7 +165,7 @@ app.use(
 The request body's `filtering` (including nested `and` / `or` branches),
 `ordering`, and `paging` arrive on the context already resolved. All the options
 below are supplied the same way. See the
-[Records Function](records_function.md) guide for full details.
+[Records Function](recordsFunction.md) guide for full details.
 
 ## Configuration Options
 
@@ -177,32 +177,32 @@ search(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option                     | Type                            | Default     | Description                                                                                   |
-| -------------------------- | ------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `allow_filtering_on`       | `Array<string>` \| `null`       | `null`      | Whitelist of fields that can be filtered. See [Filtering](filtering.md)                       |
-| `block_filtering_on`       | `Array<string>` \| `null`       | `null`      | Blacklist of fields that cannot be filtered. See [Filtering](filtering.md)                    |
-| `allow_ordering_on`        | `Array<string>` \| `null`       | `null`      | Whitelist of fields that can be used for ordering                                             |
-| `block_ordering_on`        | `Array<string>` \| `null`       | `null`      | Blacklist of fields that cannot be used for ordering                                          |
-| `default_order_by`         | `string`                        | `'id'`      | Default field to order by                                                                     |
-| `default_order_dir`        | `'ASC'` \| `'DESC'`             | `'ASC'`     | Default sort direction                                                                        |
-| `default_page_size`        | `number`                        | `100`       | Default number of records per page                                                            |
-| `max_page_size`            | `number`                        | `1000`      | Maximum allowed page size                                                                     |
-| `id_mapping`               | `string`                        | `'id'`      | Field to use as the resource identifier                                                       |
-| `meta_show_ordering`       | `boolean`                       | `false`     | Include ordering info in response metadata                                                    |
-| `middleware`               | `Array<Function>`               | `[]`        | Express middleware functions to run before the operation                                      |
-| `pre`                      | `Function` \| `Array<Function>` | `null`      | Hook(s) called before query execution. See [Hooks](hooks.md)                                  |
-| `post`                     | `Function` \| `Array<Function>` | `null`      | Hook(s) called after query execution                                                          |
-| `aliases`                  | `Object`                        | `null`      | Map external field names to internal column names. See [Field Aliasing](aliasing.md)          |
-| `relation_id_mapping`      | `Object` \| `Array`             | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relation_id_mapping.md)    |
-| `auto_relation_id_mapping` | `boolean`                       | `true`      | Auto-detect ID mappings for related models. See [Relation ID Mapping](relation_id_mapping.md) |
-| `flattening`               | `Object`                        | `null`      | Configuration for flattening nested relationships. See [Response Flattening](flattening.md)   |
-| `path`                     | `string`                        | `'/search'` | Custom mount path for the search endpoint                                                     |
+| Option                  | Type                            | Default     | Description                                                                                 |
+| ----------------------- | ------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| `allowFilteringOn`      | `Array<string>` \| `null`       | `null`      | Whitelist of fields that can be filtered. See [Filtering](filtering.md)                     |
+| `blockFilteringOn`      | `Array<string>` \| `null`       | `null`      | Blacklist of fields that cannot be filtered. See [Filtering](filtering.md)                  |
+| `allowOrderingOn`       | `Array<string>` \| `null`       | `null`      | Whitelist of fields that can be used for ordering                                           |
+| `blockOrderingOn`       | `Array<string>` \| `null`       | `null`      | Blacklist of fields that cannot be used for ordering                                        |
+| `defaultOrderBy`        | `string`                        | `'id'`      | Default field to order by                                                                   |
+| `defaultOrderDir`       | `'ASC'` \| `'DESC'`             | `'ASC'`     | Default sort direction                                                                      |
+| `defaultPageSize`       | `number`                        | `100`       | Default number of records per page                                                          |
+| `maxPageSize`           | `number`                        | `1000`      | Maximum allowed page size                                                                   |
+| `idMapping`             | `string`                        | `'id'`      | Field to use as the resource identifier                                                     |
+| `metaShowOrdering`      | `boolean`                       | `false`     | Include ordering info in response metadata                                                  |
+| `middleware`            | `Array<Function>`               | `[]`        | Express middleware functions to run before the operation                                    |
+| `pre`                   | `Function` \| `Array<Function>` | `null`      | Hook(s) called before query execution. See [Hooks](hooks.md)                                |
+| `post`                  | `Function` \| `Array<Function>` | `null`      | Hook(s) called after query execution                                                        |
+| `aliases`               | `Object`                        | `null`      | Map external field names to internal column names. See [Field Aliasing](aliasing.md)        |
+| `relationIdMapping`     | `Object` \| `Array`             | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)    |
+| `autoRelationIdMapping` | `boolean`                       | `true`      | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md) |
+| `flattening`            | `Object`                        | `null`      | Configuration for flattening nested relationships. See [Response Flattening](flattening.md) |
+| `path`                  | `string`                        | `'/search'` | Custom mount path for the search endpoint                                                   |
 
 #### Filtering Options
 
 See [Filtering](filtering.md) for detailed information on filter operators and syntax.
 
-##### `allow_filtering_on`
+##### `allowFilteringOn`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null` (all fields allowed)
@@ -212,7 +212,7 @@ See [Filtering](filtering.md) for detailed information on filter operators and s
 app.use(
   '/items',
   search(Item, {
-    allow_filtering_on: ['category', 'status'],
+    allowFilteringOn: ['category', 'status'],
   }),
 );
 
@@ -220,24 +220,24 @@ app.use(
 // Blocked filter: { "filtering": { "name": "Product" } } returns 400
 ```
 
-##### `block_filtering_on`
+##### `blockFilteringOn`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null`
-- **Description:** Blacklist of fields that cannot be filtered. Takes precedence over `allow_filtering_on`. See [Filtering](filtering.md).
+- **Description:** Blacklist of fields that cannot be filtered. Takes precedence over `allowFilteringOn`. See [Filtering](filtering.md).
 
 ```javascript
 app.use(
   '/items',
   search(Item, {
-    block_filtering_on: ['password', 'secret_key'],
+    blockFilteringOn: ['password', 'secret_key'],
   }),
 );
 ```
 
 #### Ordering Options
 
-##### `allow_ordering_on`
+##### `allowOrderingOn`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null` (all fields allowed)
@@ -247,15 +247,15 @@ app.use(
 app.use(
   '/items',
   search(Item, {
-    allow_ordering_on: ['name', 'created_at', 'price'],
+    allowOrderingOn: ['name', 'created_at', 'price'],
   }),
 );
 
-// Allowed: { "ordering": { "order_by": "name" } }
-// Blocked: { "ordering": { "order_by": "score" } } returns 400
+// Allowed: { "ordering": { "orderBy": "name" } }
+// Blocked: { "ordering": { "orderBy": "score" } } returns 400
 ```
 
-##### `block_ordering_on`
+##### `blockOrderingOn`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null`
@@ -265,27 +265,27 @@ app.use(
 app.use(
   '/items',
   search(Item, {
-    block_ordering_on: ['password_hash', 'internal_score'],
+    blockOrderingOn: ['password_hash', 'internal_score'],
   }),
 );
 ```
 
-##### `default_order_by`
+##### `defaultOrderBy`
 
 - **Type:** `string`
-- **Default:** `'id'` (or the `id_mapping` field)
+- **Default:** `'id'` (or the `idMapping` field)
 - **Description:** Default field to order by when no ordering is specified in the request.
 
 ```javascript
 app.use(
   '/items',
   search(Item, {
-    default_order_by: 'created_at',
+    defaultOrderBy: 'created_at',
   }),
 );
 ```
 
-##### `default_order_dir`
+##### `defaultOrderDir`
 
 - **Type:** `'ASC'` or `'DESC'`
 - **Default:** `'ASC'`
@@ -295,15 +295,15 @@ app.use(
 app.use(
   '/items',
   search(Item, {
-    default_order_by: 'created_at',
-    default_order_dir: 'DESC',
+    defaultOrderBy: 'created_at',
+    defaultOrderDir: 'DESC',
   }),
 );
 ```
 
 #### Pagination Options
 
-##### `default_page_size`
+##### `defaultPageSize`
 
 - **Type:** `number`
 - **Default:** `100`
@@ -313,12 +313,12 @@ app.use(
 app.use(
   '/items',
   search(Item, {
-    default_page_size: 25,
+    defaultPageSize: 25,
   }),
 );
 ```
 
-##### `max_page_size`
+##### `maxPageSize`
 
 - **Type:** `number`
 - **Default:** `1000`
@@ -328,14 +328,14 @@ app.use(
 app.use(
   '/items',
   search(Item, {
-    max_page_size: 200,
+    maxPageSize: 200,
   }),
 );
 ```
 
 #### Metadata Options
 
-##### `meta_show_ordering`
+##### `metaShowOrdering`
 
 - **Type:** `boolean`
 - **Default:** `false`
@@ -345,7 +345,7 @@ app.use(
 app.use(
   '/items',
   search(Item, {
-    meta_show_ordering: true,
+    metaShowOrdering: true,
   }),
 );
 
@@ -354,7 +354,7 @@ app.use(
 //   data: [...],
 //   meta: {
 //     ordering: [
-//       { order_by: "name", direction: "ASC" }
+//       { orderBy: "name", direction: "ASC" }
 //     ]
 //   }
 // }
@@ -370,7 +370,7 @@ app.use(
 
 ```javascript
 const authMiddleware = (req, res, next) => {
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -559,7 +559,7 @@ Use `and` and `or` arrays for complex boolean logic:
 ```json
 {
   "ordering": {
-    "order_by": "name",
+    "orderBy": "name",
     "direction": "asc"
   }
 }
@@ -570,8 +570,8 @@ Use `and` and `or` arrays for complex boolean logic:
 ```json
 {
   "ordering": [
-    { "order_by": "category", "direction": "asc" },
-    { "order_by": "price", "direction": "desc" }
+    { "orderBy": "category", "direction": "asc" },
+    { "orderBy": "price", "direction": "desc" }
   ]
 }
 ```
@@ -589,11 +589,11 @@ Use `and` and `or` arrays for complex boolean logic:
 
 ### Count Only
 
-Return only the total count of matching records without fetching any data. Set `count_only: true` at the top level of the request body:
+Return only the total count of matching records without fetching any data. Set `countOnly: true` at the top level of the request body:
 
 ```json
 {
-  "count_only": true,
+  "countOnly": true,
   "filtering": {
     "category": "electronics"
   }
@@ -632,13 +632,13 @@ All filters are respected. Ordering and paging parameters are ignored since they
       "count": 100,
       "page": 1,
       "size": 25,
-      "total_pages": 4
+      "totalPages": 4
     }
   }
 }
 ```
 
-With `meta_show_ordering` enabled:
+With `metaShowOrdering` enabled:
 
 ```json
 {
@@ -647,7 +647,7 @@ With `meta_show_ordering` enabled:
   "meta": {
     "paging": { ... },
     "ordering": [
-      { "order_by": "name", "direction": "ASC" }
+      { "orderBy": "name", "direction": "ASC" }
     ]
   }
 }
@@ -670,31 +670,31 @@ See [Filtering](filtering.md) for comprehensive documentation on all filter oper
 
 ### List Operators
 
-| Operator | Description | Example                                               |
-| -------- | ----------- | ----------------------------------------------------- |
-| `in`     | In list     | `{ "category": { "in": ["electronics", "books"] } }`  |
-| `not_in` | Not in list | `{ "status": { "not_in": ["deleted", "archived"] } }` |
+| Operator | Description | Example                                              |
+| -------- | ----------- | ---------------------------------------------------- |
+| `in`     | In list     | `{ "category": { "in": ["electronics", "books"] } }` |
+| `notIn`  | Not in list | `{ "status": { "notIn": ["deleted", "archived"] } }` |
 
 ### String Operators
 
-| Operator          | Description                           | Example                                     |
-| ----------------- | ------------------------------------- | ------------------------------------------- |
-| `contains`        | Contains substring (case-sensitive)   | `{ "name": { "contains": "Phone" } }`       |
-| `icontains`       | Contains substring (case-insensitive) | `{ "name": { "icontains": "phone" } }`      |
-| `not_contains`    | Does not contain (case-sensitive)     | `{ "name": { "not_contains": "Test" } }`    |
-| `not_icontains`   | Does not contain (case-insensitive)   | `{ "name": { "not_icontains": "test" } }`   |
-| `starts_with`     | Starts with                           | `{ "name": { "starts_with": "Pro" } }`      |
-| `ends_with`       | Ends with                             | `{ "name": { "ends_with": "Phone" } }`      |
-| `not_starts_with` | Does not start with                   | `{ "name": { "not_starts_with": "Test" } }` |
-| `not_ends_with`   | Does not end with                     | `{ "name": { "not_ends_with": "Draft" } }`  |
+| Operator        | Description                           | Example                                   |
+| --------------- | ------------------------------------- | ----------------------------------------- |
+| `contains`      | Contains substring (case-sensitive)   | `{ "name": { "contains": "Phone" } }`     |
+| `icontains`     | Contains substring (case-insensitive) | `{ "name": { "icontains": "phone" } }`    |
+| `notContains`   | Does not contain (case-sensitive)     | `{ "name": { "notContains": "Test" } }`   |
+| `notIcontains`  | Does not contain (case-insensitive)   | `{ "name": { "notIcontains": "test" } }`  |
+| `startsWith`    | Starts with                           | `{ "name": { "startsWith": "Pro" } }`     |
+| `endsWith`      | Ends with                             | `{ "name": { "endsWith": "Phone" } }`     |
+| `notStartsWith` | Does not start with                   | `{ "name": { "notStartsWith": "Test" } }` |
+| `notEndsWith`   | Does not end with                     | `{ "name": { "notEndsWith": "Draft" } }`  |
 
 ### Boolean Operators
 
-| Operator      | Description          | Example                              |
-| ------------- | -------------------- | ------------------------------------ |
-| `is_true`     | Boolean true         | `{ "active": { "is_true": true } }`  |
-| `is_false`    | Boolean false        | `{ "active": { "is_false": true } }` |
-| (raw boolean) | Direct boolean value | `{ "active": true }`                 |
+| Operator      | Description          | Example                             |
+| ------------- | -------------------- | ----------------------------------- |
+| `isTrue`      | Boolean true         | `{ "active": { "isTrue": true } }`  |
+| `isFalse`     | Boolean false        | `{ "active": { "isFalse": true } }` |
+| (raw boolean) | Direct boolean value | `{ "active": true }`                |
 
 ## Examples
 
@@ -717,9 +717,9 @@ app.use('/items', search(Item));
 app.use(
   '/items',
   search(Item, {
-    allow_filtering_on: ['category', 'status', 'price'],
-    allow_ordering_on: ['name', 'created_at', 'price'],
-    default_page_size: 20,
+    allowFilteringOn: ['category', 'status', 'price'],
+    allowOrderingOn: ['name', 'created_at', 'price'],
+    defaultPageSize: 20,
   }),
 );
 ```
@@ -728,7 +728,7 @@ app.use(
 
 ```javascript
 const scopeToUser = (req, res, next) => {
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -736,8 +736,8 @@ app.use(
   '/items',
   search(Item, {
     middleware: [scopeToUser],
-    default_order_by: 'created_at',
-    default_order_dir: 'DESC',
+    defaultOrderBy: 'created_at',
+    defaultOrderDir: 'DESC',
   }),
 );
 ```
@@ -769,8 +769,8 @@ See [Filtering](filtering.md) for detailed documentation on AND/OR logic.
 // POST /items/search
 {
   "ordering": [
-    { "order_by": "category", "direction": "asc" },
-    { "order_by": "price", "direction": "desc" }
+    { "orderBy": "category", "direction": "asc" },
+    { "orderBy": "price", "direction": "desc" }
   ],
   "paging": {
     "page": 2,

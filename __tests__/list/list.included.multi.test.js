@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list } = require('../../src');
 
 async function buildAppAndModels() {
@@ -50,7 +50,7 @@ async function buildAppAndModels() {
     '/albums',
     list(
       Album,
-      { meta_show_ordering: true },
+      { metaShowOrdering: true },
       {
         include: [
           {
@@ -104,14 +104,14 @@ describe('list: multi-level include filtering and ordering', () => {
     await seed(Label, Artist, Album);
 
     const res = await request(app).get(
-      '/albums?artist.label.name=warner&api:order_by=artist.label.name,artist.name',
+      '/albums?artist.label.name=warner&api:orderBy=artist.label.name,artist.name',
     );
     expect(res.status).toBe(200);
     // Only prince albums (label Warner), ordered by label then artist
     expect(titles(res)).toEqual(['1999', 'Purple Rain']);
     expect(res.body.meta.ordering).toEqual([
-      { order_by: 'artist.label.name', direction: 'ASC' },
-      { order_by: 'artist.name', direction: 'ASC' },
+      { orderBy: 'artist.label.name', direction: 'ASC' },
+      { orderBy: 'artist.name', direction: 'ASC' },
     ]);
   });
 });

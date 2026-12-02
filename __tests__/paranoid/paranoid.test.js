@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, single, create, destroy, search } = require('../../src');
 
 async function build({
@@ -78,13 +78,13 @@ describe('paranoid (soft-delete) awareness', () => {
       expect(found.deletedAt).toBeTruthy();
     });
 
-    test('api:force=1 hard-deletes when allow_force_destroy is true', async () => {
+    test('api:force=1 hard-deletes when allowForceDestroy is true', async () => {
       const {
         sequelize: s,
         Item,
         app,
       } = await build({
-        destroyOptions: { allow_force_destroy: true },
+        destroyOptions: { allowForceDestroy: true },
       });
       sequelize = s;
 
@@ -97,7 +97,7 @@ describe('paranoid (soft-delete) awareness', () => {
       expect(found).toBeNull();
     });
 
-    test('api:force=1 is ignored when allow_force_destroy is false (default)', async () => {
+    test('api:force=1 is ignored when allowForceDestroy is false (default)', async () => {
       const { sequelize: s, Item, app } = await build();
       sequelize = s;
 
@@ -119,7 +119,7 @@ describe('paranoid (soft-delete) awareness', () => {
         app,
       } = await build({
         paranoid: false,
-        destroyOptions: { allow_force_destroy: true },
+        destroyOptions: { allowForceDestroy: true },
       });
       sequelize = s;
 
@@ -147,86 +147,86 @@ describe('paranoid (soft-delete) awareness', () => {
       expect(res.body.meta.paging.count).toBe(2);
     });
 
-    test('api:include_deleted=1 is ignored by default (must be opted in)', async () => {
+    test('api:includeDeleted=1 is ignored by default (must be opted in)', async () => {
       const { sequelize: s, app } = await build();
       sequelize = s;
 
       const [id1] = await seed(app, ['A', 'B', 'C']);
       await request(app).delete(`/items/${id1}`);
 
-      const res = await request(app).get('/items?api:include_deleted=1');
+      const res = await request(app).get('/items?api:includeDeleted=1');
       expect(res.status).toBe(200);
       expect(res.body.data.map(r => r.name).sort()).toEqual(['B', 'C']);
     });
 
-    test('api:include_deleted=1 returns soft-deleted rows when allow_include_deleted: true', async () => {
+    test('api:includeDeleted=1 returns soft-deleted rows when allowIncludeDeleted: true', async () => {
       const { sequelize: s, app } = await build({
-        listOptions: { allow_include_deleted: true },
+        listOptions: { allowIncludeDeleted: true },
       });
       sequelize = s;
 
       const [id1] = await seed(app, ['A', 'B', 'C']);
       await request(app).delete(`/items/${id1}`);
 
-      const res = await request(app).get('/items?api:include_deleted=1');
+      const res = await request(app).get('/items?api:includeDeleted=1');
       expect(res.status).toBe(200);
       expect(res.body.data.map(r => r.name).sort()).toEqual(['A', 'B', 'C']);
       expect(res.body.meta.paging.count).toBe(3);
     });
 
-    test('api:include_deleted is reserved (not treated as a filter)', async () => {
+    test('api:includeDeleted is reserved (not treated as a filter)', async () => {
       const { sequelize: s, app } = await build();
       sequelize = s;
 
       await seed(app, ['A', 'B']);
 
       // Bogus value shouldn't 400 or be applied as filter
-      const res = await request(app).get('/items?api:include_deleted=0');
+      const res = await request(app).get('/items?api:includeDeleted=0');
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(2);
     });
 
-    test('allow_include_deleted: false suppresses the opt-in (even if explicitly set)', async () => {
+    test('allowIncludeDeleted: false suppresses the opt-in (even if explicitly set)', async () => {
       const { sequelize: s, app } = await build({
-        listOptions: { allow_include_deleted: false },
+        listOptions: { allowIncludeDeleted: false },
       });
       sequelize = s;
 
       const [id1] = await seed(app, ['A', 'B']);
       await request(app).delete(`/items/${id1}`);
 
-      const res = await request(app).get('/items?api:include_deleted=1');
+      const res = await request(app).get('/items?api:includeDeleted=1');
       expect(res.status).toBe(200);
       expect(res.body.data.map(r => r.name)).toEqual(['B']);
     });
 
-    test('include_deleted is inert on a non-paranoid model', async () => {
+    test('includeDeleted is inert on a non-paranoid model', async () => {
       const { sequelize: s, app } = await build({ paranoid: false });
       sequelize = s;
 
       await seed(app, ['A', 'B']);
 
-      const res = await request(app).get('/items?api:include_deleted=1');
+      const res = await request(app).get('/items?api:includeDeleted=1');
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(2);
     });
   });
 
   describe('search on a paranoid model', () => {
-    test('include_deleted in body is ignored by default (must be opted in)', async () => {
+    test('includeDeleted in body is ignored by default (must be opted in)', async () => {
       const { sequelize: s, app } = await build();
       sequelize = s;
 
       const [id1] = await seed(app, ['A', 'B', 'C']);
       await request(app).delete(`/items/${id1}`);
 
-      const res = await request(app).post('/items/search').send({ include_deleted: true });
+      const res = await request(app).post('/items/search').send({ includeDeleted: true });
       expect(res.body.data.map(r => r.name).sort()).toEqual(['B', 'C']);
     });
 
-    test('include_deleted in body returns soft-deleted rows when allow_include_deleted: true', async () => {
+    test('includeDeleted in body returns soft-deleted rows when allowIncludeDeleted: true', async () => {
       const { sequelize: s, app } = await build({
-        searchOptions: { allow_include_deleted: true },
+        searchOptions: { allowIncludeDeleted: true },
       });
       sequelize = s;
 
@@ -236,20 +236,20 @@ describe('paranoid (soft-delete) awareness', () => {
       const without = await request(app).post('/items/search').send({});
       expect(without.body.data.map(r => r.name).sort()).toEqual(['B', 'C']);
 
-      const withDeleted = await request(app).post('/items/search').send({ include_deleted: true });
+      const withDeleted = await request(app).post('/items/search').send({ includeDeleted: true });
       expect(withDeleted.body.data.map(r => r.name).sort()).toEqual(['A', 'B', 'C']);
     });
 
-    test('api:include_deleted=1 query param also works on search when opted in', async () => {
+    test('api:includeDeleted=1 query param also works on search when opted in', async () => {
       const { sequelize: s, app } = await build({
-        searchOptions: { allow_include_deleted: true },
+        searchOptions: { allowIncludeDeleted: true },
       });
       sequelize = s;
 
       const [id1] = await seed(app, ['A', 'B', 'C']);
       await request(app).delete(`/items/${id1}`);
 
-      const res = await request(app).post('/items/search?api:include_deleted=1').send({});
+      const res = await request(app).post('/items/search?api:includeDeleted=1').send({});
       expect(res.body.data.map(r => r.name).sort()).toEqual(['A', 'B', 'C']);
     });
   });
@@ -266,32 +266,32 @@ describe('paranoid (soft-delete) awareness', () => {
       expect(res.status).toBe(404);
     });
 
-    test('api:include_deleted=1 is ignored by default (must be opted in)', async () => {
+    test('api:includeDeleted=1 is ignored by default (must be opted in)', async () => {
       const { sequelize: s, app } = await build();
       sequelize = s;
 
       const [id] = await seed(app, ['A']);
       await request(app).delete(`/items/${id}`);
 
-      const res = await request(app).get(`/items/${id}?api:include_deleted=1`);
+      const res = await request(app).get(`/items/${id}?api:includeDeleted=1`);
       expect(res.status).toBe(404);
     });
 
-    test('api:include_deleted=1 returns the soft-deleted row when allow_include_deleted: true', async () => {
+    test('api:includeDeleted=1 returns the soft-deleted row when allowIncludeDeleted: true', async () => {
       const { sequelize: s, app } = await build({
-        singleOptions: { allow_include_deleted: true },
+        singleOptions: { allowIncludeDeleted: true },
       });
       sequelize = s;
 
       const [id] = await seed(app, ['A']);
       await request(app).delete(`/items/${id}`);
 
-      const res = await request(app).get(`/items/${id}?api:include_deleted=1`);
+      const res = await request(app).get(`/items/${id}?api:includeDeleted=1`);
       expect(res.status).toBe(200);
       expect(res.body.record).toMatchObject({ id, name: 'A' });
     });
 
-    test('HEAD: 404 by default; api:include_deleted=1 also 404 unless opted in', async () => {
+    test('HEAD: 404 by default; api:includeDeleted=1 also 404 unless opted in', async () => {
       const { sequelize: s, app } = await build();
       sequelize = s;
 
@@ -301,14 +301,14 @@ describe('paranoid (soft-delete) awareness', () => {
       const plain = await request(app).head(`/items/${id}`);
       expect(plain.status).toBe(404);
 
-      // Default: opt-in flag NOT set, so include_deleted is ignored
-      const withFlag = await request(app).head(`/items/${id}?api:include_deleted=1`);
+      // Default: opt-in flag NOT set, so includeDeleted is ignored
+      const withFlag = await request(app).head(`/items/${id}?api:includeDeleted=1`);
       expect(withFlag.status).toBe(404);
     });
 
-    test('HEAD: with allow_include_deleted: true, include_deleted returns 200', async () => {
+    test('HEAD: with allowIncludeDeleted: true, includeDeleted returns 200', async () => {
       const { sequelize: s, app } = await build({
-        singleOptions: { allow_include_deleted: true },
+        singleOptions: { allowIncludeDeleted: true },
       });
       sequelize = s;
 
@@ -318,20 +318,20 @@ describe('paranoid (soft-delete) awareness', () => {
       const without = await request(app).head(`/items/${id}`);
       expect(without.status).toBe(404);
 
-      const withDeleted = await request(app).head(`/items/${id}?api:include_deleted=1`);
+      const withDeleted = await request(app).head(`/items/${id}?api:includeDeleted=1`);
       expect(withDeleted.status).toBe(200);
     });
 
-    test('allow_include_deleted: false suppresses the opt-in (explicit form)', async () => {
+    test('allowIncludeDeleted: false suppresses the opt-in (explicit form)', async () => {
       const { sequelize: s, app } = await build({
-        singleOptions: { allow_include_deleted: false },
+        singleOptions: { allowIncludeDeleted: false },
       });
       sequelize = s;
 
       const [id] = await seed(app, ['A']);
       await request(app).delete(`/items/${id}`);
 
-      const res = await request(app).get(`/items/${id}?api:include_deleted=1`);
+      const res = await request(app).get(`/items/${id}?api:includeDeleted=1`);
       expect(res.status).toBe(404);
     });
   });

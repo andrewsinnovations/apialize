@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { create, list } = require('../../src');
 
 async function build({ createOptions = {}, modelOptions = {}, listModelOptions = {} } = {}) {
@@ -28,7 +28,7 @@ async function build({ createOptions = {}, modelOptions = {}, listModelOptions =
   app.use('/items', create(Item, createOptions, modelOptions));
   app.use(
     '/items',
-    list(Item, { meta_show_filters: true, meta_show_ordering: true }, listModelOptions),
+    list(Item, { metaShowFilters: true, metaShowOrdering: true }, listModelOptions),
   );
   return { sequelize, Item, app };
 }
@@ -72,9 +72,9 @@ describe('create operation: comprehensive options coverage', () => {
     expect(listRes.body.data[0]).not.toHaveProperty('parent_id');
   });
 
-  test('custom id_mapping external_id returns external id', async () => {
+  test('custom idMapping external_id returns external id', async () => {
     const { sequelize: s, app } = await build({
-      createOptions: { id_mapping: 'external_id' },
+      createOptions: { idMapping: 'external_id' },
     });
     sequelize = s;
 

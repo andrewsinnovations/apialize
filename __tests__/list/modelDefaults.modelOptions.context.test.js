@@ -2,10 +2,10 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, _Op } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { _single, create, list, _update, _patch, _destroy, _search } = require('../../src');
 
-describe('Model-based apialize model_options in context', () => {
+describe('Model-based apialize modelOptions in context', () => {
   let sequelize;
   let TestModel;
   let app;
@@ -13,7 +13,7 @@ describe('Model-based apialize model_options in context', () => {
   beforeAll(async () => {
     sequelize = createTestDb();
 
-    // Test model with apialize configuration including model_options at the context level
+    // Test model with apialize configuration including modelOptions at the context level
     TestModel = sequelize.define(
       'TestModel',
       {
@@ -49,27 +49,27 @@ describe('Model-based apialize model_options in context', () => {
         timestamps: false,
         apialize: {
           default: {
-            id_mapping: 'external_id',
+            idMapping: 'external_id',
           },
           list: {
             default: {
-              default_page_size: 50,
-              default_order_by: 'name',
+              defaultPageSize: 50,
+              defaultOrderBy: 'name',
             },
             activeOnly: {
-              // Active context with model_options
-              model_options: {
+              // Active context with modelOptions
+              modelOptions: {
                 scopes: ['activeOnly'],
               },
             },
           },
           single: {
             default: {
-              param_name: 'external_id',
+              paramName: 'external_id',
             },
             featured: {
-              // Featured context with model_options
-              model_options: {
+              // Featured context with modelOptions
+              modelOptions: {
                 scopes: ['featured'],
               },
             },
@@ -96,13 +96,13 @@ describe('Model-based apialize model_options in context', () => {
     app.use(bodyParser.json());
   });
 
-  describe('model_options in list context', () => {
-    test('should apply scopes from model_options in list activeOnly context', async () => {
+  describe('modelOptions in list context', () => {
+    test('should apply scopes from modelOptions in list activeOnly context', async () => {
       const testApp = express();
       testApp.use(bodyParser.json());
       testApp.use('/items', create(TestModel));
       testApp.use('/items', list(TestModel));
-      testApp.use('/items-active', list(TestModel, { apialize_context: 'activeOnly' }));
+      testApp.use('/items-active', list(TestModel, { apializeContext: 'activeOnly' }));
 
       // Create test records
       await request(testApp).post('/items').send({
@@ -118,27 +118,27 @@ describe('Model-based apialize model_options in context', () => {
       });
 
       // List all items without context
-      const allRes = await request(testApp).get('/items?api:page_size=100');
+      const allRes = await request(testApp).get('/items?api:pageSize=100');
       expect(allRes.status).toBe(200);
       expect(allRes.body.data).toHaveLength(2);
 
       // List with activeOnly context (should only show active items)
-      const activeRes = await request(testApp).get('/items-active?api:page_size=100');
+      const activeRes = await request(testApp).get('/items-active?api:pageSize=100');
       expect(activeRes.status).toBe(200);
       expect(activeRes.body.data).toHaveLength(1);
       expect(activeRes.body.data[0].name).toBe('Active Item');
     });
   });
 
-  describe('model_options override with user-provided model_options', () => {
-    test('should allow user-provided model_options to override context model_options', async () => {
+  describe('modelOptions override with user-provided modelOptions', () => {
+    test('should allow user-provided modelOptions to override context modelOptions', async () => {
       const testApp = express();
       testApp.use(bodyParser.json());
       testApp.use('/items', create(TestModel));
-      // List endpoint with user-provided model_options that overrides context
+      // List endpoint with user-provided modelOptions that overrides context
       testApp.use(
         '/items-override',
-        list(TestModel, { apialize_context: 'activeOnly' }, { scopes: ['featured'] }),
+        list(TestModel, { apializeContext: 'activeOnly' }, { scopes: ['featured'] }),
       );
 
       // Create test records
@@ -163,9 +163,9 @@ describe('Model-based apialize model_options in context', () => {
         is_featured: true,
       });
 
-      // User-provided model_options should override context model_options
+      // User-provided modelOptions should override context modelOptions
       // So it should apply 'featured' scope instead of 'activeOnly'
-      const overrideRes = await request(testApp).get('/items-override?api:page_size=100');
+      const overrideRes = await request(testApp).get('/items-override?api:pageSize=100');
       expect(overrideRes.status).toBe(200);
       // Should only return featured items (2 items: both active and inactive featured)
       expect(overrideRes.body.data).toHaveLength(2);
@@ -173,8 +173,8 @@ describe('Model-based apialize model_options in context', () => {
     });
   });
 
-  describe('model_options merge with default context', () => {
-    test('should merge model_options from global default and operation default', async () => {
+  describe('modelOptions merge with default context', () => {
+    test('should merge modelOptions from global default and operation default', async () => {
       const MergedModel = sequelize.define(
         'MergedModel',
         {
@@ -201,14 +201,14 @@ describe('Model-based apialize model_options in context', () => {
           timestamps: false,
           apialize: {
             default: {
-              id_mapping: 'external_id',
-              model_options: {
+              idMapping: 'external_id',
+              modelOptions: {
                 scopes: ['activeOnly'],
               },
             },
             list: {
               default: {
-                // Can add more model_options here
+                // Can add more modelOptions here
               },
             },
           },
@@ -240,8 +240,8 @@ describe('Model-based apialize model_options in context', () => {
         status: 'inactive',
       });
 
-      // Global default model_options should apply scope
-      const listRes = await request(mergedApp).get('/items?api:page_size=100');
+      // Global default modelOptions should apply scope
+      const listRes = await request(mergedApp).get('/items?api:pageSize=100');
       expect(listRes.status).toBe(200);
       // Should only show active items due to global default scope
       expect(listRes.body.data).toHaveLength(1);

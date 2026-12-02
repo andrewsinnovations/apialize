@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list } = require('../../src');
 
 describe('Foreign key mapping with custom foreign key names', () => {
@@ -76,11 +76,11 @@ describe('Foreign key mapping with custom foreign key names', () => {
     const app = express();
     app.use(bodyParser.json());
 
-    // Configure with relation_id_mapping
+    // Configure with relationIdMapping
     app.use(
       '/albums',
       list(Album, {
-        relation_id_mapping: [{ model: Artist, id_field: 'external_id' }],
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
       }),
     );
 
@@ -163,7 +163,7 @@ describe('Foreign key mapping with custom foreign key names', () => {
     app.use(
       '/albums',
       list(Album, {
-        relation_id_mapping: [{ model: Artist, id_field: 'external_id' }],
+        relationIdMapping: [{ model: Artist, idField: 'external_id' }],
       }),
     );
 

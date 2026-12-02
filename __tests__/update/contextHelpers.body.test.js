@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { update } = require('../../src');
 
 describe('Context Helpers - Body Value Management', () => {
@@ -56,7 +56,7 @@ describe('Context Helpers - Body Value Management', () => {
     }
   });
 
-  describe('remove_value helper', () => {
+  describe('removeValue helper', () => {
     test('should work in update operations', async () => {
       const app = express();
       app.use(bodyParser.json());
@@ -72,7 +72,7 @@ describe('Context Helpers - Body Value Management', () => {
         update(TestModel, {
           pre: async ctx => {
             // Remove category from update
-            ctx.remove_value('category');
+            ctx.removeValue('category');
           },
         }),
       );

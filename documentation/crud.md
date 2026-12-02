@@ -61,7 +61,7 @@ The `crud` function creates the following endpoints:
 Retrieves a collection of records with support for filtering, sorting, and pagination.
 
 ```http
-GET /items?category=electronics&api:order_by=-price&api:page_size=10
+GET /items?category=electronics&api:orderBy=-price&api:pageSize=10
 ```
 
 See [List Documentation](list.md) for filtering operators, ordering syntax, and pagination options.
@@ -264,7 +264,7 @@ Scope all operations to the authenticated user's records:
 
 ```javascript
 const scopeToUser = (req, res, next) => {
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -385,30 +385,30 @@ const { list, single, create, patch, destroy } = require('apialize');
 app.use(
   '/items',
   list(Item, {
-    default_page_size: 50,
-    allow_filtering_on: ['category', 'status'],
+    defaultPageSize: 50,
+    allowFilteringOn: ['category', 'status'],
   }),
 );
 
 app.use(
   '/items',
   single(Item, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 
 app.use(
   '/items',
   create(Item, {
-    allowed_fields: ['name', 'description', 'price'],
-    blocked_fields: ['internal_notes'],
+    allowedFields: ['name', 'description', 'price'],
+    blockedFields: ['internal_notes'],
   }),
 );
 
 app.use(
   '/items',
   patch(Item, {
-    allowed_fields: ['name', 'description', 'price', 'status'],
+    allowedFields: ['name', 'description', 'price', 'status'],
   }),
 );
 

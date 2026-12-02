@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { search } = require('../../src');
 
 async function buildAppAndModels() {
@@ -50,7 +50,7 @@ async function buildAppAndModels() {
     '/albums',
     search(
       Album,
-      { meta_show_ordering: true },
+      { metaShowOrdering: true },
       {
         include: [
           {
@@ -107,9 +107,9 @@ describe('search: multi-level include ordering (three levels)', () => {
       .post('/albums/search')
       .send({
         ordering: [
-          { order_by: 'artist.label.name', direction: 'DESC' },
-          { order_by: 'artist.name', direction: 'ASC' },
-          { order_by: 'title', direction: 'ASC' },
+          { orderBy: 'artist.label.name', direction: 'DESC' },
+          { orderBy: 'artist.name', direction: 'ASC' },
+          { orderBy: 'title', direction: 'ASC' },
         ],
       });
 
@@ -119,9 +119,9 @@ describe('search: multi-level include ordering (three levels)', () => {
     // Within Prince by title ASC -> 1999, Purple Rain
     expect(titles(res)).toEqual(['1999', 'Purple Rain', 'Symphony No. 5']);
     expect(res.body.meta.ordering).toEqual([
-      { order_by: 'artist.label.name', direction: 'DESC' },
-      { order_by: 'artist.name', direction: 'ASC' },
-      { order_by: 'title', direction: 'ASC' },
+      { orderBy: 'artist.label.name', direction: 'DESC' },
+      { orderBy: 'artist.name', direction: 'ASC' },
+      { orderBy: 'title', direction: 'ASC' },
     ]);
   });
 });

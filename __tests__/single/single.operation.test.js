@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create, list } = require('../../src');
 
 async function build({ singleOptions = {}, modelOptions = {}, relatedConfig = null } = {}) {
@@ -76,9 +76,9 @@ describe('single operation: comprehensive options coverage', () => {
     expect(res.body.record).toEqual({ id: created.body.id, name: 'Alice' });
   });
 
-  test('id_mapping: external_id reads via external id', async () => {
+  test('idMapping: external_id reads via external id', async () => {
     const { sequelize: s, app } = await build({
-      singleOptions: { id_mapping: 'external_id' },
+      singleOptions: { idMapping: 'external_id' },
     });
     sequelize = s;
 
@@ -106,7 +106,7 @@ describe('single operation: comprehensive options coverage', () => {
 
   test('middleware modifies context before read (inject filter)', async () => {
     const scope = (req, _res, next) => {
-      req.apialize.apply_where({ parent_id: 5 });
+      req.apialize.applyWhere({ parent_id: 5 });
       next();
     };
     const { sequelize: s, app } = await build({

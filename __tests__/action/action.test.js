@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create, action, openapi } = require('../../src');
 
 async function buildModels() {
@@ -539,12 +539,12 @@ describe('action — default record envelope & lock', () => {
 
     const app = express();
     app.use(bodyParser.json());
-    app.use('/widgets', create(Widget, { id_mapping: 'external_id' }));
+    app.use('/widgets', create(Widget, { idMapping: 'external_id' }));
     app.use(
       '/widgets',
       single(Widget, {
-        id_mapping: 'external_id',
-        param_name: 'external_id',
+        idMapping: 'external_id',
+        paramName: 'external_id',
         authorize: () => true,
         actions: [
           {
@@ -565,7 +565,7 @@ describe('action — default record envelope & lock', () => {
     const res = await request(app).post('/widgets/w1/activate').send({});
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    // id_mapping normalization: external_id surfaces as `id`
+    // idMapping normalization: external_id surfaces as `id`
     expect(res.body.record.id).toBe('w1');
     expect(res.body.record.status).toBe('active');
     expect(res.body.record.external_id).toBeUndefined();

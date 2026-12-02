@@ -2,10 +2,10 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { search, list } = require('../../src');
 
-describe('disable_subquery configuration', () => {
+describe('disableSubqueryOnIncludeRequest configuration', () => {
   let sequelize;
 
   afterEach(async () => {
@@ -121,7 +121,7 @@ describe('disable_subquery configuration', () => {
       const response = await request(app)
         .post('/books/search')
         .send({
-          ordering: { order_by: 'author.name', direction: 'asc' },
+          ordering: { orderBy: 'author.name', direction: 'asc' },
         });
 
       expect(response.status).toBe(200);
@@ -160,9 +160,9 @@ describe('disable_subquery configuration', () => {
       Book.findAndCountAll = originalFindAndCountAll;
     });
 
-    test('should allow subQuery when disable_subquery is false', async () => {
+    test('should allow subQuery when disableSubqueryOnIncludeRequest is false', async () => {
       const { app, Book, Author } = await buildAppAndModels({
-        disable_subquery: false,
+        disableSubqueryOnIncludeRequest: false,
       });
       await seedData(Book, Author);
 

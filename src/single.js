@@ -14,6 +14,7 @@ const {
   resolveApializeContext,
 } = require('./operationUtils');
 const { resolveErrorLogger } = require('./logger');
+const { OPTION_ALIASES, normalizeOptions, normalizeOptionsArray } = require('./optionAliases');
 
 // Import operation handlers for related endpoints
 const list = require('./list');
@@ -184,7 +185,7 @@ function setupRelatedEndpoints(
     validateRelatedConfig(relatedConfig);
 
     const relatedModel = relatedConfig.model;
-    const relatedOptions = relatedConfig.options || {};
+    const relatedOptions = normalizeOptions(relatedConfig.options || {}, OPTION_ALIASES);
     const perOperation = relatedConfig.perOperation || {};
     const foreignKey = relatedConfig.foreignKey;
     const path = relatedConfig.path;
@@ -197,7 +198,7 @@ function setupRelatedEndpoints(
     const defaultParamName = isUnderscored
       ? modelNameLower + '_id'
       : modelNameLower.charAt(0).toLowerCase() + relatedModel.name.slice(1) + 'Id';
-    const relatedParamName = relatedConfig.param_name || defaultParamName;
+    const relatedParamName = relatedConfig.paramName || defaultParamName;
 
     const relatedForeignKey = foreignKey || parentModel.name.toLowerCase() + '_id';
 
@@ -471,7 +472,9 @@ function setupRelatedEndpoints(
     };
 
     const resolveOpConfig = function (opName) {
-      const op = getOperationConfig(perOperation, opName);
+      // Per-operation blocks are user-written options, so they carry the same
+      // deprecated names as any other option object.
+      const op = normalizeOptions(getOperationConfig(perOperation, opName), OPTION_ALIASES);
       const isWrite = isWriteOperation(opName);
 
       const opMiddleware = getOperationMiddleware(op);
@@ -481,15 +484,14 @@ function setupRelatedEndpoints(
       const mergedOptions = Object.assign({}, inheritedOptions, relatedOptions, op);
       mergedOptions.middleware = mergedMiddleware;
 
-      const allowBulkDelete =
-        typeof op.allow_bulk_delete === 'boolean' ? op.allow_bulk_delete : false;
+      const allowBulkDelete = typeof op.allowBulkDelete === 'boolean' ? op.allowBulkDelete : false;
 
       return {
         options: mergedOptions,
         modelOptions: op.modelOptions || relatedOptions.modelOptions || {},
-        id_mapping: op.id_mapping || relatedOptions.id_mapping || 'id',
+        idMapping: op.idMapping || relatedOptions.idMapping || 'id',
         middleware: mergedMiddleware,
-        allow_bulk_delete: allowBulkDelete,
+        allowBulkDelete: allowBulkDelete,
 
         parentFilterForRead: isWrite ? null : parentFilterForRead,
         parentFilterForWrite: isWrite ? parentFilterForWrite : null,
@@ -572,13 +574,13 @@ function setupRelatedEndpoints(
       const {
         options: getOptions,
         modelOptions: getModelOptions,
-        id_mapping: relatedIdMapping,
+        idMapping: relatedIdMapping,
         parentFilterForRead,
       } = resolveOpConfig('get');
 
       const childSingleOptions = Object.assign({}, getOptions);
-      childSingleOptions.param_name = relatedParamName;
-      childSingleOptions.id_mapping = relatedIdMapping;
+      childSingleOptions.paramName = relatedParamName;
+      childSingleOptions.idMapping = relatedIdMapping;
 
       const hasRelatedConfig = Array.isArray(relatedConfig.related);
       childSingleOptions.related = hasRelatedConfig ? relatedConfig.related : [];
@@ -659,13 +661,13 @@ function setupRelatedEndpoints(
 
       const {
         modelOptions: bulkDelModelOptions,
-        id_mapping: bulkDelIdMapping,
+        idMapping: bulkDelIdMapping,
         middleware: bulkDelMiddleware,
-        allow_bulk_delete,
+        allowBulkDelete,
         parentFilterForWrite: bulkDelParentFilter,
       } = resolveOpConfig('delete');
 
-      const shouldAllowBulkDelete = allow_bulk_delete;
+      const shouldAllowBulkDelete = allowBulkDelete;
       if (shouldAllowBulkDelete) {
         const isConfirmed = function (queryParams) {
           const query = queryParams || {};
@@ -732,7 +734,7 @@ function setupRelatedEndpoints(
 
             const needsConfirmation = !confirmed;
             if (needsConfirmation) {
-              return res.json({ success: true, confirm_required: true, ids });
+              return res.json({ success: true, confirmRequired: true, ids });
             }
 
             try {
@@ -954,7 +956,7 @@ function setupMemberRoutes(
     const isValidRoute = route && typeof route === 'object' && typeof route.handler === 'function';
     if (!isValidRoute) {
       throw new Error(
-        `[Apialize] member_routes[${index}] must be an object with a 'handler' function and a 'path' string`,
+        `[Apialize] memberRoutes[${index}] must be an object with a 'handler' function and a 'path' string`,
       );
     }
   };
@@ -964,7 +966,7 @@ function setupMemberRoutes(
     const isAllowedMethod = allowedMethods.indexOf(method) !== -1;
     if (!isAllowedMethod) {
       throw new Error(
-        `[Apialize] member_routes[${index}].method must be one of ${allowedMethods.join(', ')}`,
+        `[Apialize] memberRoutes[${index}].method must be one of ${allowedMethods.join(', ')}`,
       );
     }
     return method;
@@ -975,7 +977,7 @@ function setupMemberRoutes(
     const hasValidPath = subPath;
     if (!hasValidPath) {
       throw new Error(
-        `[Apialize] member_routes[${index}] requires a non-empty 'path' (e.g., 'stats' or '/stats')`,
+        `[Apialize] memberRoutes[${index}] requires a non-empty 'path' (e.g., 'stats' or '/stats')`,
       );
     }
     return subPath;
@@ -1001,7 +1003,7 @@ function setupMemberRoutes(
 
     const hasInvalidGate = authorize !== undefined && typeof authorize !== 'function';
     if (hasInvalidGate) {
-      throw new Error(`[Apialize] member_routes[${index}] authorize must be a function`);
+      throw new Error(`[Apialize] memberRoutes[${index}] authorize must be a function`);
     }
 
     return authorize;
@@ -1097,8 +1099,8 @@ function setupMemberRoutes(
 /**
  * Mounts the `actions` array declared on a single. Each entry is built into an
  * `action` sub-router under the single's param path (`/:param/<entry.path>`).
- * Entries inherit the parent single's `authorize`, scoped `load`, `id_mapping`,
- * `param_name`, `error` and instance defaults unless they override them.
+ * Entries inherit the parent single's `authorize`, scoped `load`, `idMapping`,
+ * `paramName`, `error` and instance defaults unless they override them.
  * @param {Object} router - The single's router
  * @param {Object} model - The Sequelize model
  * @param {Array} actions - The action entries
@@ -1126,7 +1128,7 @@ function setupActions(
       throw new Error(`[action] actions[${i}] must be an object with a 'handler' and a 'path'`);
     }
 
-    const entryParamName = entry.param_name || paramName;
+    const entryParamName = entry.paramName || paramName;
     const entrySubPath = ensureLeadingSlash(entry.path || '');
     if (!entrySubPath) {
       throw new Error(`[action] actions[${i}] requires a non-empty 'path'`);
@@ -1139,8 +1141,8 @@ function setupActions(
 
     const actionOptions = Object.assign({}, entry, {
       path: fullPath,
-      param_name: entryParamName,
-      id_mapping: entry.id_mapping || idMapping,
+      paramName: entryParamName,
+      idMapping: entry.idMapping || idMapping,
       authorize: inheritedAuthorize,
       load: inheritedLoad,
       error: entry.error !== undefined ? entry.error : options.error,
@@ -1169,11 +1171,13 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
 
   const router = baseSingle(model, mergedOptions, modelOptions, instanceConfig);
 
-  const idMapping = extractStringOption(mergedOptions, 'id_mapping', 'id');
-  const paramName = extractStringOption(mergedOptions, 'param_name', 'id');
-  const related = extractArrayOption(mergedOptions, 'related');
-  const memberRoutes = extractArrayOption(mergedOptions, 'member_routes');
-  const actions = extractArrayOption(mergedOptions, 'actions');
+  const idMapping = extractStringOption(mergedOptions, 'idMapping', 'id');
+  const paramName = extractStringOption(mergedOptions, 'paramName', 'id');
+  // The entries of these three arrays are option objects in their own right and
+  // may use the deprecated names, so each is normalized before it is read.
+  const related = normalizeOptionsArray(extractArrayOption(mergedOptions, 'related'));
+  const memberRoutes = normalizeOptionsArray(extractArrayOption(mergedOptions, 'memberRoutes'));
+  const actions = normalizeOptionsArray(extractArrayOption(mergedOptions, 'actions'));
 
   const hasMemberRoutes = Array.isArray(memberRoutes) && memberRoutes.length > 0;
   if (hasMemberRoutes) {

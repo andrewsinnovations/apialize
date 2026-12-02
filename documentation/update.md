@@ -88,22 +88,22 @@ update(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option                     | Type                            | Default | Description                                                                          |
-| -------------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `allowed_fields`           | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be set during update                                    |
-| `blocked_fields`           | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be set during update                                 |
-| `validate`                 | `boolean`                       | `true`  | Enable/disable Sequelize model validation                                            |
-| `id_mapping`               | `string`                        | `'id'`  | Field to use as the resource identifier                                              |
-| `relation_id_mapping`      | `Object`                        | `null`  | Configure ID mapping for related models                                              |
-| `auto_relation_id_mapping` | `boolean`                       | `true`  | Automatically map foreign key IDs based on related model id_mapping                  |
-| `middleware`               | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                             |
-| `pre`                      | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record update. See [Hooks](hooks.md)                           |
-| `post`                     | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record update                                                   |
-| `aliases`                  | `Object`                        | `null`  | Map external field names to internal column names. See [Field Aliasing](aliasing.md) |
+| Option                  | Type                            | Default | Description                                                                          |
+| ----------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `allowedFields`         | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be set during update                                    |
+| `blockedFields`         | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be set during update                                 |
+| `validate`              | `boolean`                       | `true`  | Enable/disable Sequelize model validation                                            |
+| `idMapping`             | `string`                        | `'id'`  | Field to use as the resource identifier                                              |
+| `relationIdMapping`     | `Object`                        | `null`  | Configure ID mapping for related models                                              |
+| `autoRelationIdMapping` | `boolean`                       | `true`  | Automatically map foreign key IDs based on related model idMapping                   |
+| `middleware`            | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                             |
+| `pre`                   | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record update. See [Hooks](hooks.md)                           |
+| `post`                  | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record update                                                   |
+| `aliases`               | `Object`                        | `null`  | Map external field names to internal column names. See [Field Aliasing](aliasing.md) |
 
 #### Field Control Options
 
-##### `allowed_fields`
+##### `allowedFields`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null` (all fields allowed)
@@ -113,7 +113,7 @@ update(model, options, modelOptions);
 app.use(
   '/items',
   update(Item, {
-    allowed_fields: ['name', 'description', 'price'],
+    allowedFields: ['name', 'description', 'price'],
   }),
 );
 
@@ -121,17 +121,17 @@ app.use(
 // Blocked: PUT /items/1 with { "cost": 50 } (returns 400)
 ```
 
-##### `blocked_fields`
+##### `blockedFields`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null`
-- **Description:** Blacklist of fields that cannot be set during update. Takes precedence over `allowed_fields`.
+- **Description:** Blacklist of fields that cannot be set during update. Takes precedence over `allowedFields`.
 
 ```javascript
 app.use(
   '/items',
   update(Item, {
-    blocked_fields: ['cost', 'internal_notes', 'created_by'],
+    blockedFields: ['cost', 'internal_notes', 'created_by'],
   }),
 );
 
@@ -139,16 +139,16 @@ app.use(
 // Allowed: PUT /items/1 with { "name": "Product", "price": 99.99 }
 ```
 
-##### Using Both `allowed_fields` and `blocked_fields`
+##### Using Both `allowedFields` and `blockedFields`
 
-When both are specified, `blocked_fields` takes precedence:
+When both are specified, `blockedFields` takes precedence:
 
 ```javascript
 app.use(
   '/items',
   update(Item, {
-    allowed_fields: ['name', 'description', 'price', 'cost'],
-    blocked_fields: ['cost'], // cost is blocked even though it's in allowed_fields
+    allowedFields: ['name', 'description', 'price', 'cost'],
+    blockedFields: ['cost'], // cost is blocked even though it's in allowedFields
   }),
 );
 ```
@@ -178,7 +178,7 @@ app.use(
 
 #### ID Mapping
 
-##### `id_mapping`
+##### `idMapping`
 
 - **Type:** `string`
 - **Default:** `'id'`
@@ -188,7 +188,7 @@ app.use(
 app.use(
   '/items',
   update(Item, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 
@@ -198,7 +198,7 @@ app.use(
 
 #### Relation ID Mapping
 
-##### `relation_id_mapping`
+##### `relationIdMapping`
 
 - **Type:** `Object`
 - **Default:** `null`
@@ -208,7 +208,7 @@ app.use(
 app.use(
   '/items',
   update(Item, {
-    relation_id_mapping: [{ model: Category, id_field: 'external_id' }],
+    relationIdMapping: [{ model: Category, idField: 'external_id' }],
   }),
 );
 
@@ -217,11 +217,11 @@ app.use(
 // Internally maps to the Category's internal id
 ```
 
-##### `auto_relation_id_mapping`
+##### `autoRelationIdMapping`
 
 - **Type:** `boolean`
 - **Default:** `true`
-- **Description:** Automatically map foreign key IDs based on related model's `id_mapping` configuration.
+- **Description:** Automatically map foreign key IDs based on related model's `idMapping` configuration.
 
 #### Middleware
 
@@ -234,7 +234,7 @@ app.use(
 ```javascript
 const enforceOwnership = (req, res, next) => {
   // Only allow users to update their own records
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -445,8 +445,8 @@ app.use('/items', update(Item));
 app.use(
   '/items',
   update(Item, {
-    allowed_fields: ['name', 'description', 'price'],
-    blocked_fields: ['cost', 'internal_notes'],
+    allowedFields: ['name', 'description', 'price'],
+    blockedFields: ['cost', 'internal_notes'],
   }),
 );
 ```
@@ -455,7 +455,7 @@ app.use(
 
 ```javascript
 const enforceOwnership = (req, res, next) => {
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -475,7 +475,7 @@ app.use(
 app.use(
   '/items',
   update(Item, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 

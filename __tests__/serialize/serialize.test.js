@@ -1,7 +1,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const {
   list,
   single,
@@ -11,7 +11,7 @@ const {
   destroy,
   search,
   crud,
-  create_apialize,
+  createApialize,
 } = require('../../src');
 
 function buildModel() {
@@ -237,7 +237,7 @@ describe('serialize option', () => {
     });
   });
 
-  describe('serialize_record (per-record serializer)', () => {
+  describe('serializeRecord (per-record serializer)', () => {
     // A reusable record serializer — the kind that would be `serializeCycle`.
     const chip = record => ({ id: record.id, label: record.name });
 
@@ -245,7 +245,7 @@ describe('serialize option', () => {
       await seed(3);
       const app = express();
       app.use(express.json());
-      app.use('/items', list(Item, { serialize_record: chip }));
+      app.use('/items', list(Item, { serializeRecord: chip }));
 
       const res = await request(app).get('/items');
       expect(res.status).toBe(200);
@@ -264,7 +264,7 @@ describe('serialize option', () => {
       await seed(2);
       const app = express();
       app.use(express.json());
-      app.use('/items', search(Item, { serialize_record: chip }));
+      app.use('/items', search(Item, { serializeRecord: chip }));
 
       const res = await request(app).post('/items/search').send({});
       expect(res.status).toBe(200);
@@ -278,7 +278,7 @@ describe('serialize option', () => {
       await seed(1);
       const app = express();
       app.use(express.json());
-      app.use('/items', single(Item, { serialize_record: chip }));
+      app.use('/items', single(Item, { serializeRecord: chip }));
 
       const res = await request(app).get('/items/1');
       expect(res.status).toBe(200);
@@ -290,8 +290,8 @@ describe('serialize option', () => {
       await seed(1);
       const app = express();
       app.use(express.json());
-      app.use('/items', list(Item, { serialize_record: chip }));
-      app.use('/items', single(Item, { serialize_record: chip }));
+      app.use('/items', list(Item, { serializeRecord: chip }));
+      app.use('/items', single(Item, { serializeRecord: chip }));
 
       const listed = await request(app).get('/items');
       const got = await request(app).get('/items/1');
@@ -306,7 +306,7 @@ describe('serialize option', () => {
       app.use(
         '/items',
         list(Item, {
-          serialize_record: (record, context) => ({
+          serializeRecord: (record, context) => ({
             id: record.id,
             op: context.operationType,
             method: context.req.method,
@@ -325,7 +325,7 @@ describe('serialize option', () => {
       app.use(
         '/items',
         list(Item, {
-          serialize_record: async record => {
+          serializeRecord: async record => {
             await Promise.resolve();
             return { id: record.id };
           },
@@ -343,7 +343,7 @@ describe('serialize option', () => {
       app.use(
         '/items',
         list(Item, {
-          serialize_record: chip,
+          serializeRecord: chip,
           serialize: (req, context) => ({
             results: context.payload.data,
             total: context.payload.data.length,
@@ -361,16 +361,16 @@ describe('serialize option', () => {
       });
     });
 
-    test('throws when serialize_record is not a function', () => {
-      expect(() => list(Item, { serialize_record: 'nope' })).toThrow(
-        /serialize_record must be a function/,
+    test('throws when serializeRecord is not a function', () => {
+      expect(() => list(Item, { serializeRecord: 'nope' })).toThrow(
+        /serializeRecord must be a function/,
       );
     });
 
-    test('configurable via create_apialize and reused across operations', async () => {
+    test('configurable via createApialize and reused across operations', async () => {
       await seed(1);
-      const apialize = create_apialize({
-        default: { serialize_record: chip },
+      const apialize = createApialize({
+        default: { serializeRecord: chip },
       });
 
       const app = express();
@@ -385,10 +385,10 @@ describe('serialize option', () => {
     });
   });
 
-  describe('create_apialize + crud', () => {
+  describe('createApialize + crud', () => {
     test('default-block serialize applies to every operation', async () => {
       await seed(2);
-      const apialize = create_apialize({
+      const apialize = createApialize({
         default: {
           serialize: (req, context) => ({
             envelope: 'custom',
@@ -415,7 +415,7 @@ describe('serialize option', () => {
 
     test('per-operation serialize overrides the default block', async () => {
       await seed(1);
-      const apialize = create_apialize({
+      const apialize = createApialize({
         default: { serialize: () => ({ from: 'default' }) },
         single: { serialize: () => ({ from: 'single' }) },
       });
@@ -435,7 +435,7 @@ describe('serialize option', () => {
 
     test('call-site serialize overrides the instance default', async () => {
       await seed(1);
-      const apialize = create_apialize({
+      const apialize = createApialize({
         default: { serialize: () => ({ from: 'instance' }) },
       });
 

@@ -9,7 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { create, list, single } = require('../../src');
 
 // Helper to build app with given create options and modelOptions
@@ -158,10 +158,10 @@ describe('Documentation Examples: create.md', () => {
   });
 
   describe('Configuration Options: Field Control', () => {
-    // Documentation: allowed_fields whitelist
-    test('allowed_fields restricts fields that can be set', async () => {
+    // Documentation: allowedFields whitelist
+    test('allowedFields restricts fields that can be set', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { allowed_fields: ['name', 'description', 'price'] },
+        createOptions: { allowedFields: ['name', 'description', 'price'] },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -178,18 +178,18 @@ describe('Documentation Examples: create.md', () => {
       // Blocked: field not in whitelist
       const blocked = await request(app).post('/items').send({
         name: 'Product',
-        cost: 50.0, // Not in allowed_fields
+        cost: 50.0, // Not in allowedFields
       });
       expect(blocked.status).toBe(400);
       expect(blocked.body.success).toBe(false);
       expect(blocked.body.error).toContain('cost');
     });
 
-    // Documentation: blocked_fields blacklist
-    test('blocked_fields prevents specific fields from being set', async () => {
+    // Documentation: blockedFields blacklist
+    test('blockedFields prevents specific fields from being set', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          blocked_fields: ['cost', 'internal_notes', 'created_by'],
+          blockedFields: ['cost', 'internal_notes', 'created_by'],
         },
       });
       sequelize = ctx.sequelize;
@@ -214,25 +214,25 @@ describe('Documentation Examples: create.md', () => {
       expect(allowed.body.success).toBe(true);
     });
 
-    // Documentation: blocked_fields takes precedence over allowed_fields
-    test('blocked_fields takes precedence over allowed_fields', async () => {
+    // Documentation: blockedFields takes precedence over allowedFields
+    test('blockedFields takes precedence over allowedFields', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          allowed_fields: ['name', 'description', 'price', 'cost'],
-          blocked_fields: ['cost'], // cost is blocked even though it's in allowed_fields
+          allowedFields: ['name', 'description', 'price', 'cost'],
+          blockedFields: ['cost'], // cost is blocked even though it's in allowedFields
         },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
 
-      // price is in allowed_fields and not blocked - should work
+      // price is in allowedFields and not blocked - should work
       const allowedRes = await request(app).post('/items').send({
         name: 'Product A',
         price: 99.99,
       });
       expect(allowedRes.status).toBe(201);
 
-      // cost is blocked even though it's in allowed_fields
+      // cost is blocked even though it's in allowedFields
       const blockedRes = await request(app).post('/items').send({
         name: 'Product B',
         cost: 50.0,
@@ -321,10 +321,10 @@ describe('Documentation Examples: create.md', () => {
   });
 
   describe('Configuration Options: Bulk Create', () => {
-    // Documentation: allow_bulk_create: true enables bulk insert
-    test('allow_bulk_create: true enables bulk insert with array body', async () => {
+    // Documentation: allowBulkCreate: true enables bulk insert
+    test('allowBulkCreate: true enables bulk insert with array body', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { allow_bulk_create: true },
+        createOptions: { allowBulkCreate: true },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -346,7 +346,7 @@ describe('Documentation Examples: create.md', () => {
     // Documentation: Bulk create returns array of ids
     test('bulk create returns array of ids', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { allow_bulk_create: true },
+        createOptions: { allowBulkCreate: true },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -368,7 +368,7 @@ describe('Documentation Examples: create.md', () => {
     // Documentation: Atomic rollback - if any record fails, all are rolled back
     test('bulk create is atomic - failure rolls back all records', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { allow_bulk_create: true },
+        createOptions: { allowBulkCreate: true },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -394,9 +394,9 @@ describe('Documentation Examples: create.md', () => {
     });
 
     // Documentation: Bulk create not allowed returns 400
-    test('array body without allow_bulk_create returns 400', async () => {
+    test('array body without allowBulkCreate returns 400', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { allow_bulk_create: false }, // Default
+        createOptions: { allowBulkCreate: false }, // Default
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -417,10 +417,10 @@ describe('Documentation Examples: create.md', () => {
   });
 
   describe('Configuration Options: ID Mapping', () => {
-    // Documentation: id_mapping: 'external_id' returns external id
-    test('id_mapping returns specified field as id in response', async () => {
+    // Documentation: idMapping: 'external_id' returns external id
+    test('idMapping returns specified field as id in response', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { id_mapping: 'external_id' },
+        createOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -438,10 +438,10 @@ describe('Documentation Examples: create.md', () => {
       });
     });
 
-    // Documentation: Bulk create with id_mapping returns mapped ids
-    test('bulk create with id_mapping returns mapped ids', async () => {
+    // Documentation: Bulk create with idMapping returns mapped ids
+    test('bulk create with idMapping returns mapped ids', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { id_mapping: 'external_id', allow_bulk_create: true },
+        createOptions: { idMapping: 'external_id', allowBulkCreate: true },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -488,8 +488,8 @@ describe('Documentation Examples: create.md', () => {
       expect(created.created_by).toBe(42);
     });
 
-    // Documentation: Middleware with blocked_fields prevents client override
-    test('middleware sets field while blocked_fields prevents client override', async () => {
+    // Documentation: Middleware with blockedFields prevents client override
+    test('middleware sets field while blockedFields prevents client override', async () => {
       const setOwner = (req, res, next) => {
         req.apialize.values = {
           ...(req.apialize.values || {}),
@@ -502,7 +502,7 @@ describe('Documentation Examples: create.md', () => {
       const ctx = await buildAppAndModel({
         createOptions: {
           middleware: [setOwner],
-          blocked_fields: ['user_id', 'created_at'], // Prevent client from setting
+          blockedFields: ['user_id', 'created_at'], // Prevent client from setting
         },
       });
       sequelize = ctx.sequelize;
@@ -719,7 +719,7 @@ describe('Documentation Examples: create.md', () => {
     // Documentation: Bulk create response format
     test('bulk create response: { success: true, ids: [<numbers>] }', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { allow_bulk_create: true },
+        createOptions: { allowBulkCreate: true },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -741,9 +741,9 @@ describe('Documentation Examples: create.md', () => {
     });
 
     // Documentation: With custom ID mapping response
-    test('custom id_mapping response uses mapped field value', async () => {
+    test('custom idMapping response uses mapped field value', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { id_mapping: 'external_id' },
+        createOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -789,9 +789,9 @@ describe('Documentation Examples: create.md', () => {
 
   describe('Error Handling', () => {
     // Documentation: Field not allowed returns 400
-    test('field not in allowed_fields returns 400', async () => {
+    test('field not in allowedFields returns 400', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { allowed_fields: ['name', 'category'] },
+        createOptions: { allowedFields: ['name', 'category'] },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -809,9 +809,9 @@ describe('Documentation Examples: create.md', () => {
     });
 
     // Documentation: Blocked field returns 400
-    test('field in blocked_fields returns 400', async () => {
+    test('field in blockedFields returns 400', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { blocked_fields: ['cost', 'internal_notes'] },
+        createOptions: { blockedFields: ['cost', 'internal_notes'] },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -866,8 +866,8 @@ describe('Documentation Examples: create.md', () => {
       expect(res.body.success).toBe(false);
     });
 
-    // Documentation: Bulk create without allow_bulk_create returns 400
-    test('bulk create without allow_bulk_create returns 400', async () => {
+    // Documentation: Bulk create without allowBulkCreate returns 400
+    test('bulk create without allowBulkCreate returns 400', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -930,8 +930,8 @@ describe('Documentation Examples: create.md', () => {
     test('Restricted Fields example', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          allowed_fields: ['name', 'description', 'price'],
-          blocked_fields: ['cost', 'internal_notes'],
+          allowedFields: ['name', 'description', 'price'],
+          blockedFields: ['cost', 'internal_notes'],
         },
       });
       sequelize = ctx.sequelize;
@@ -956,7 +956,7 @@ describe('Documentation Examples: create.md', () => {
     // Documentation: Custom ID Mapping with UUID example
     test('Custom ID Mapping with UUID example', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { id_mapping: 'external_id' },
+        createOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -978,8 +978,8 @@ describe('Documentation Examples: create.md', () => {
     test('Bulk Create with Field Controls example', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          allow_bulk_create: true,
-          allowed_fields: ['name', 'description', 'price'],
+          allowBulkCreate: true,
+          allowedFields: ['name', 'description', 'price'],
           validate: true,
         },
       });
@@ -1054,11 +1054,11 @@ describe('Documentation Examples: create.md', () => {
 
   describe('Bulk Create: Field Controls', () => {
     // Documentation: Validates all items in bulk create
-    test('bulk create validates allowed_fields on all items', async () => {
+    test('bulk create validates allowedFields on all items', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          allow_bulk_create: true,
-          allowed_fields: ['name', 'price'],
+          allowBulkCreate: true,
+          allowedFields: ['name', 'price'],
         },
       });
       sequelize = ctx.sequelize;
@@ -1077,12 +1077,12 @@ describe('Documentation Examples: create.md', () => {
       expect(res.body.error).toContain('internal_notes');
     });
 
-    // Documentation: Bulk create with blocked_fields
-    test('bulk create validates blocked_fields on all items', async () => {
+    // Documentation: Bulk create with blockedFields
+    test('bulk create validates blockedFields on all items', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
-          allow_bulk_create: true,
-          blocked_fields: ['cost', 'internal_notes'],
+          allowBulkCreate: true,
+          blockedFields: ['cost', 'internal_notes'],
         },
       });
       sequelize = ctx.sequelize;
@@ -1106,7 +1106,7 @@ describe('Documentation Examples: create.md', () => {
     // Verify created records are persisted and retrievable
     test('created record can be retrieved via list', async () => {
       const ctx = await buildAppAndModel({
-        listOptions: { meta_show_filters: true },
+        listOptions: { metaShowFilters: true },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -1153,7 +1153,7 @@ describe('Documentation Examples: create.md', () => {
     // Verify bulk created records are all persisted
     test('bulk created records can all be retrieved', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { allow_bulk_create: true },
+        createOptions: { allowBulkCreate: true },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;

@@ -1,5 +1,6 @@
 const express = require('express');
 const { createHelpers } = require('./contextHelpers');
+const { QUERY_PARAM_ALIASES, normalizeQuery, normalizeSearchBody } = require('./requestAliases');
 
 function safeGetObject(source, fallback = {}) {
   if (source && typeof source === 'object') {
@@ -8,26 +9,20 @@ function safeGetObject(source, fallback = {}) {
   return fallback;
 }
 
+/** @const {Set} The `api:*` query parameters apialize reads, never filters. */
+const RESERVED_QUERY_KEYS = new Set([
+  'api:page',
+  'api:pageSize',
+  'api:orderBy',
+  'api:orderDir',
+  'api:includeDeleted',
+  'api:force',
+  'api:countOnly',
+  ...Object.keys(QUERY_PARAM_ALIASES),
+]);
+
 function isReservedQueryKey(key) {
-  if (key === 'api:page') {
-    return true;
-  }
-  if (key === 'api:page_size') {
-    return true;
-  }
-  if (key === 'api:order_by') {
-    return true;
-  }
-  if (key === 'api:order_dir') {
-    return true;
-  }
-  if (key === 'api:include_deleted') {
-    return true;
-  }
-  if (key === 'api:force') {
-    return true;
-  }
-  if (key === 'api:count_only') {
+  if (RESERVED_QUERY_KEYS.has(key)) {
     return true;
   }
   if (key.indexOf('.') !== -1) {
@@ -58,13 +53,13 @@ function shouldIncludeDeleted(req) {
   if (!req) {
     return false;
   }
-  const query = req.query || {};
-  if (toTruthyFlag(query['api:include_deleted'])) {
+  const query = normalizeQuery(req.query);
+  if (toTruthyFlag(query['api:includeDeleted'])) {
     return true;
   }
   const body = req.body || {};
   if (body && typeof body === 'object' && !Array.isArray(body)) {
-    if (toTruthyFlag(body.include_deleted)) {
+    if (toTruthyFlag(normalizeSearchBody(body).includeDeleted)) {
       return true;
     }
   }

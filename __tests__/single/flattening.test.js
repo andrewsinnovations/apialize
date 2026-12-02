@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single } = require('../../src');
 
 describe('Response Flattening', () => {
@@ -184,7 +184,7 @@ describe('Response Flattening', () => {
       expect(res.body.record.Names).toBeUndefined(); // Include should be removed
     });
 
-    test('single endpoint works with id_mapping and flattening', async () => {
+    test('single endpoint works with idMapping and flattening', async () => {
       const ctx = await buildAppAndModels();
       const { Person, PersonNames, app } = ctx;
       await seedData(Person, PersonNames);
@@ -194,7 +194,7 @@ describe('Response Flattening', () => {
         single(
           Person,
           {
-            id_mapping: 'external_id',
+            idMapping: 'external_id',
             flattening: {
               model: PersonNames,
               as: 'Names',

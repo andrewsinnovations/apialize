@@ -2,10 +2,10 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create } = require('../../src');
 
-describe('single() with id_mapping option', () => {
+describe('single() with idMapping option', () => {
   let sequelize;
   let TestModel;
   let app;
@@ -44,7 +44,7 @@ describe('single() with id_mapping option', () => {
     app.use(bodyParser.json());
   });
 
-  describe("default behavior (id_mapping = 'id')", () => {
+  describe("default behavior (idMapping = 'id')", () => {
     test('should work with default id mapping when no options provided', async () => {
       app.use('/items', create(TestModel));
       app.use('/items', single(TestModel));
@@ -72,7 +72,7 @@ describe('single() with id_mapping option', () => {
 
     test('should work with explicit default id mapping', async () => {
       app.use('/items', create(TestModel));
-      app.use('/items', single(TestModel, { id_mapping: 'id' }));
+      app.use('/items', single(TestModel, { idMapping: 'id' }));
 
       // Create a test record
       const createRes = await request(app)
@@ -96,10 +96,10 @@ describe('single() with id_mapping option', () => {
     });
   });
 
-  describe('custom id_mapping behavior', () => {
+  describe('custom idMapping behavior', () => {
     test('should work with external_id mapping', async () => {
       app.use('/items', create(TestModel));
-      app.use('/items', single(TestModel, { id_mapping: 'external_id' }));
+      app.use('/items', single(TestModel, { idMapping: 'external_id' }));
 
       // Create a test record
       const createRes = await request(app)
@@ -119,13 +119,13 @@ describe('single() with id_mapping option', () => {
     });
 
     test('should return 404 when record not found with custom mapping', async () => {
-      app.use('/items', single(TestModel, { id_mapping: 'external_id' }));
+      app.use('/items', single(TestModel, { idMapping: 'external_id' }));
 
       const getRes = await request(app).get(`/items/nonexistent-id`);
       expect(getRes.status).toBe(404);
     });
 
-    test('should work with middleware and custom id_mapping', async () => {
+    test('should work with middleware and custom idMapping', async () => {
       const testMiddleware = (req, res, next) => {
         req.testMiddlewareRan = true;
         next();
@@ -135,7 +135,7 @@ describe('single() with id_mapping option', () => {
       app.use(
         '/items',
         single(TestModel, {
-          id_mapping: 'external_id',
+          idMapping: 'external_id',
           middleware: [testMiddleware],
         }),
       );
@@ -161,7 +161,7 @@ describe('single() with id_mapping option', () => {
   describe('edge cases', () => {
     test('should handle numeric external_id values', async () => {
       app.use('/items', create(TestModel));
-      app.use('/items', single(TestModel, { id_mapping: 'external_id' }));
+      app.use('/items', single(TestModel, { idMapping: 'external_id' }));
 
       // Create a test record with numeric external_id
       const createRes = await request(app)
@@ -182,7 +182,7 @@ describe('single() with id_mapping option', () => {
 
     test('should handle special characters in external_id', async () => {
       app.use('/items', create(TestModel));
-      app.use('/items', single(TestModel, { id_mapping: 'external_id' }));
+      app.use('/items', single(TestModel, { idMapping: 'external_id' }));
 
       const specialId = 'ext-test_123';
 
@@ -216,7 +216,7 @@ describe('single() with id_mapping option', () => {
       app.use(
         '/items',
         single(TestModel, {
-          id_mapping: 'external_id',
+          idMapping: 'external_id',
           middleware: [contextCheckMiddleware],
         }),
       );
@@ -235,7 +235,7 @@ describe('single() with id_mapping option', () => {
 
     test('should respect existing where conditions in apialize context', async () => {
       const addWhereMiddleware = (req, res, next) => {
-        req.apialize.apply_where({ name: 'Context Test' }); // Additional where condition using helper
+        req.apialize.applyWhere({ name: 'Context Test' }); // Additional where condition using helper
         next();
       };
 
@@ -243,7 +243,7 @@ describe('single() with id_mapping option', () => {
       app.use(
         '/items',
         single(TestModel, {
-          id_mapping: 'external_id',
+          idMapping: 'external_id',
           middleware: [addWhereMiddleware],
         }),
       );

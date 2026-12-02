@@ -27,48 +27,48 @@ Both operations support the same filtering capabilities, just with different syn
 
 ### String Matching
 
-| Operator                        | List Syntax                    | Search Syntax                                 | Description                           |
-| ------------------------------- | ------------------------------ | --------------------------------------------- | ------------------------------------- |
-| Contains                        | `?field:contains=value`        | `{ "field": { "contains": "value" } }`        | Contains substring (case-sensitive)   |
-| Contains (case-insensitive)     | `?field:icontains=value`       | `{ "field": { "icontains": "value" } }`       | Contains substring (case-insensitive) |
-| Not contains                    | `?field:not_contains=value`    | `{ "field": { "not_contains": "value" } }`    | Does not contain (case-sensitive)     |
-| Not contains (case-insensitive) | `?field:not_icontains=value`   | `{ "field": { "not_icontains": "value" } }`   | Does not contain (case-insensitive)   |
-| Starts with                     | `?field:starts_with=value`     | `{ "field": { "starts_with": "value" } }`     | Starts with string                    |
-| Not starts with                 | `?field:not_starts_with=value` | `{ "field": { "not_starts_with": "value" } }` | Does not start with string            |
-| Ends with                       | `?field:ends_with=value`       | `{ "field": { "ends_with": "value" } }`       | Ends with string                      |
-| Not ends with                   | `?field:not_ends_with=value`   | `{ "field": { "not_ends_with": "value" } }`   | Does not end with string              |
+| Operator                        | List Syntax                  | Search Syntax                               | Description                           |
+| ------------------------------- | ---------------------------- | ------------------------------------------- | ------------------------------------- |
+| Contains                        | `?field:contains=value`      | `{ "field": { "contains": "value" } }`      | Contains substring (case-sensitive)   |
+| Contains (case-insensitive)     | `?field:icontains=value`     | `{ "field": { "icontains": "value" } }`     | Contains substring (case-insensitive) |
+| Not contains                    | `?field:notContains=value`   | `{ "field": { "notContains": "value" } }`   | Does not contain (case-sensitive)     |
+| Not contains (case-insensitive) | `?field:notIcontains=value`  | `{ "field": { "notIcontains": "value" } }`  | Does not contain (case-insensitive)   |
+| Starts with                     | `?field:startsWith=value`    | `{ "field": { "startsWith": "value" } }`    | Starts with string                    |
+| Not starts with                 | `?field:notStartsWith=value` | `{ "field": { "notStartsWith": "value" } }` | Does not start with string            |
+| Ends with                       | `?field:endsWith=value`      | `{ "field": { "endsWith": "value" } }`      | Ends with string                      |
+| Not ends with                   | `?field:notEndsWith=value`   | `{ "field": { "notEndsWith": "value" } }`   | Does not end with string              |
 
 ### List & Boolean
 
-| Operator    | List Syntax           | Search Syntax                                | Description            |
-| ----------- | --------------------- | -------------------------------------------- | ---------------------- |
-| In list     | `?field:in=a,b,c`     | `{ "field": { "in": ["a", "b", "c"] } }`     | Value is in list       |
-| Not in list | `?field:not_in=a,b,c` | `{ "field": { "not_in": ["a", "b", "c"] } }` | Value is not in list   |
-| Is true     | `?field:is_true`      | `{ "field": { "is_true": true } }`           | Boolean field is true  |
-| Is false    | `?field:is_false`     | `{ "field": { "is_false": true } }`          | Boolean field is false |
+| Operator    | List Syntax          | Search Syntax                               | Description            |
+| ----------- | -------------------- | ------------------------------------------- | ---------------------- |
+| In list     | `?field:in=a,b,c`    | `{ "field": { "in": ["a", "b", "c"] } }`    | Value is in list       |
+| Not in list | `?field:notIn=a,b,c` | `{ "field": { "notIn": ["a", "b", "c"] } }` | Value is not in list   |
+| Is true     | `?field:isTrue`      | `{ "field": { "isTrue": true } }`           | Boolean field is true  |
+| Is false    | `?field:isFalse`     | `{ "field": { "isFalse": true } }`          | Boolean field is false |
 
 ### Null & Empty
 
-| Operator  | List Syntax        | Search Syntax                        | Description                                          |
-| --------- | ------------------ | ------------------------------------ | ---------------------------------------------------- |
-| Is null   | `?field:is_null`   | `{ "field": { "is_null": true } }`   | Field is `NULL`                                      |
-| Not null  | `?field:not_null`  | `{ "field": { "not_null": true } }`  | Field is not `NULL`                                  |
-| Is empty  | `?field:is_empty`  | `{ "field": { "is_empty": true } }`  | Field is `NULL` or empty string (string fields only) |
-| Not empty | `?field:not_empty` | `{ "field": { "not_empty": true } }` | Field is not `NULL` and not empty string             |
+| Operator  | List Syntax       | Search Syntax                       | Description                                          |
+| --------- | ----------------- | ----------------------------------- | ---------------------------------------------------- |
+| Is null   | `?field:isNull`   | `{ "field": { "isNull": true } }`   | Field is `NULL`                                      |
+| Not null  | `?field:notNull`  | `{ "field": { "notNull": true } }`  | Field is not `NULL`                                  |
+| Is empty  | `?field:isEmpty`  | `{ "field": { "isEmpty": true } }`  | Field is `NULL` or empty string (string fields only) |
+| Not empty | `?field:notEmpty` | `{ "field": { "notEmpty": true } }` | Field is not `NULL` and not empty string             |
 
-`is_null` and `not_null` accept any column type. `is_empty` and `not_empty` apply only to string columns and return **400 Bad Request** if used against a numeric, boolean, or date column.
+`isNull` and `notNull` accept any column type. `isEmpty` and `notEmpty` apply only to string columns and return **400 Bad Request** if used against a numeric, boolean, or date column.
 
-In list syntax these operators are value-less — `?field:is_null` (no `=...`) is the canonical form. Any value supplied is ignored.
+In list syntax these operators are value-less — `?field:isNull` (no `=...`) is the canonical form. Any value supplied is ignored.
 
 #### Examples
 
 **List:**
 
 ```http
-GET /items?description:is_null
-GET /items?description:not_null
-GET /items?description:is_empty
-GET /items?description:not_empty
+GET /items?description:isNull
+GET /items?description:notNull
+GET /items?description:isEmpty
+GET /items?description:notEmpty
 ```
 
 **Search:**
@@ -77,18 +77,18 @@ GET /items?description:not_empty
 POST /items/search
 {
   "filtering": {
-    "description": { "is_null": true }
+    "description": { "isNull": true }
   }
 }
 ```
 
-Combine with other operators on the same field — `not_null` paired with `icontains` filters out NULLs and matches a substring:
+Combine with other operators on the same field — `notNull` paired with `icontains` filters out NULLs and matches a substring:
 
 ```json
 {
   "filtering": {
     "description": {
-      "not_null": true,
+      "notNull": true,
       "icontains": "important"
     }
   }
@@ -189,7 +189,7 @@ POST /items/search
 
 Control filtering behavior through operation options:
 
-### `allow_filtering_on`
+### `allowFilteringOn`
 
 Whitelist specific fields that can be filtered:
 
@@ -197,7 +197,7 @@ Whitelist specific fields that can be filtered:
 app.use(
   '/items',
   list(Item, {
-    allow_filtering_on: ['category', 'status', 'price'],
+    allowFilteringOn: ['category', 'status', 'price'],
   }),
 );
 
@@ -205,20 +205,20 @@ app.use(
 // Blocked: GET /items?secret_field=value (returns 400)
 ```
 
-### `block_filtering_on`
+### `blockFilteringOn`
 
-Blacklist specific fields from filtering. Takes precedence over `allow_filtering_on`:
+Blacklist specific fields from filtering. Takes precedence over `allowFilteringOn`:
 
 ```javascript
 app.use(
   '/items',
   list(Item, {
-    block_filtering_on: ['password', 'secret_key', 'internal_id'],
+    blockFilteringOn: ['password', 'secret_key', 'internal_id'],
   }),
 );
 ```
 
-### `allow_filtering`
+### `allowFiltering`
 
 Disable all filtering entirely:
 
@@ -226,7 +226,7 @@ Disable all filtering entirely:
 app.use(
   '/items',
   list(Item, {
-    allow_filtering: false,
+    allowFiltering: false,
   }),
 );
 
@@ -234,7 +234,7 @@ app.use(
 // Users can only fetch unfiltered results
 ```
 
-### `meta_show_filters`
+### `metaShowFilters`
 
 Include applied filters in the response metadata:
 
@@ -242,7 +242,7 @@ Include applied filters in the response metadata:
 app.use(
   '/items',
   list(Item, {
-    meta_show_filters: true,
+    metaShowFilters: true,
   }),
 );
 ```

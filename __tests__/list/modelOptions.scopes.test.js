@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, _create, _single, _update, _patch, _destroy, _search } = require('../../src');
 
 /**
@@ -331,7 +331,7 @@ describe('modelOptions scopes support', () => {
           {
             pre: async context => {
               // Add additional filtering on top of scopes
-              context.apply_where({ tenant_id: 1 });
+              context.applyWhere({ tenant_id: 1 });
               return { preHookFiltered: true };
             },
           },

@@ -180,7 +180,7 @@ async function executeCreateOperation(model, req, rawBody, createOptions, contex
 async function processCreateRequest(context, config, req, _res) {
   const rawBody = extractRequestBody(req);
 
-  const isValidRequest = validateBulkCreateRequest(rawBody, config.allow_bulk_create, context);
+  const isValidRequest = validateBulkCreateRequest(rawBody, config.allowBulkCreate, context);
   if (!isValidRequest) {
     return;
   }
@@ -225,7 +225,7 @@ async function processCreateRequest(context, config, req, _res) {
     mappedBody,
     createOptions,
     context,
-    config.id_mapping,
+    config.idMapping,
   );
 }
 

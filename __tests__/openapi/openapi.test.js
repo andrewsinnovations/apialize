@@ -1,6 +1,16 @@
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const { list, single, create, update, patch, destroy, search, openapi } = require('../../src');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
+const {
+  list,
+  single,
+  create,
+  update,
+  patch,
+  destroy,
+  search,
+  action,
+  openapi,
+} = require('../../src');
 
 function buildModel({ paranoid = false } = {}) {
   const sequelize = createTestDb();
@@ -97,30 +107,30 @@ describe('openapi generation', () => {
     expect(input.required).not.toEqual(expect.arrayContaining(['active']));
   });
 
-  test('paranoid models advertise api:include_deleted / api:force ONLY when their opt-in flag is set', () => {
+  test('paranoid models advertise api:includeDeleted / api:force ONLY when their opt-in flag is set', () => {
     const { Widget } = buildModel({ paranoid: true });
     const spec = openapi({
       routes: [
         {
           path: '/widgets',
-          router: list(Widget, { allow_include_deleted: true }),
+          router: list(Widget, { allowIncludeDeleted: true }),
         },
         {
           path: '/widgets',
-          router: single(Widget, { allow_include_deleted: true }),
+          router: single(Widget, { allowIncludeDeleted: true }),
         },
         {
           path: '/widgets',
-          router: destroy(Widget, { allow_force_destroy: true }),
+          router: destroy(Widget, { allowForceDestroy: true }),
         },
       ],
     });
 
     const listParams = spec.paths['/widgets'].get.parameters.map(p => p.name);
-    expect(listParams).toContain('api:include_deleted');
+    expect(listParams).toContain('api:includeDeleted');
 
     const singleParams = spec.paths['/widgets/{id}'].get.parameters.map(p => p.name);
-    expect(singleParams).toContain('api:include_deleted');
+    expect(singleParams).toContain('api:includeDeleted');
 
     const deleteParams = spec.paths['/widgets/{id}'].delete.parameters.map(p => p.name);
     expect(deleteParams).toContain('api:force');
@@ -137,32 +147,32 @@ describe('openapi generation', () => {
     });
 
     const listParams = spec.paths['/widgets'].get.parameters.map(p => p.name);
-    expect(listParams).not.toContain('api:include_deleted');
+    expect(listParams).not.toContain('api:includeDeleted');
 
     const singleParams = spec.paths['/widgets/{id}'].get.parameters.map(p => p.name);
-    expect(singleParams).not.toContain('api:include_deleted');
+    expect(singleParams).not.toContain('api:includeDeleted');
 
     const deleteParams = spec.paths['/widgets/{id}'].delete.parameters.map(p => p.name);
     expect(deleteParams).not.toContain('api:force');
   });
 
-  test('non-paranoid models do NOT advertise include_deleted / force', () => {
+  test('non-paranoid models do NOT advertise includeDeleted / force', () => {
     const { Widget } = buildModel({ paranoid: false });
     const spec = openapi({
       routes: [
         {
           path: '/widgets',
-          router: list(Widget, { allow_include_deleted: true }),
+          router: list(Widget, { allowIncludeDeleted: true }),
         },
         {
           path: '/widgets',
-          router: destroy(Widget, { allow_force_destroy: true }),
+          router: destroy(Widget, { allowForceDestroy: true }),
         },
       ],
     });
 
     const listParams = spec.paths['/widgets'].get.parameters.map(p => p.name);
-    expect(listParams).not.toContain('api:include_deleted');
+    expect(listParams).not.toContain('api:includeDeleted');
 
     const deleteParams = spec.paths['/widgets/{id}'].delete.parameters || [];
     expect(deleteParams.map(p => p.name)).not.toContain('api:force');
@@ -177,13 +187,13 @@ describe('openapi generation', () => {
     expect(spec.paths['/widgets/query'].post).toBeDefined();
   });
 
-  test('id_mapping renames the id property in the resource schema', () => {
+  test('idMapping renames the id property in the resource schema', () => {
     const { Widget } = buildModel();
     const spec = openapi({
       routes: [
         {
           path: '/widgets',
-          router: single(Widget, { id_mapping: 'external_id' }),
+          router: single(Widget, { idMapping: 'external_id' }),
         },
       ],
     });
@@ -221,5 +231,49 @@ describe('openapi generation', () => {
     expect(spec.components.securitySchemes.bearerAuth.scheme).toBe('bearer');
     expect(spec.components.schemas.ApializeError).toBeDefined();
     expect(spec.components.schemas.Widget).toBeDefined();
+  });
+
+  test('every operationId is camelCase, including actions', () => {
+    const { Widget } = buildModel();
+    const handler = async () => ({ ok: true });
+    const spec = openapi({
+      routes: [
+        { path: '/widgets', router: list(Widget) },
+        { path: '/widgets', router: single(Widget) },
+        { path: '/widgets', router: create(Widget) },
+        { path: '/widgets', router: search(Widget) },
+        {
+          path: '/widgets',
+          router: action(Widget, { path: '/:id/pay-now', public: true, handler }),
+        },
+        { path: '/widgets', router: action(Widget, { path: '/import', public: true, handler }) },
+        {
+          path: '/widgets',
+          router: action(Widget, { path: '/:external_id/archive', public: true, handler }),
+        },
+      ],
+    });
+
+    const ids = [];
+    for (const item of Object.values(spec.paths)) {
+      for (const operation of Object.values(item)) {
+        ids.push(operation.operationId);
+      }
+    }
+
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'listWidget',
+        'getWidget',
+        'createWidget',
+        'searchWidget',
+        'actionPostWidgetIdPayNow',
+        'actionPostWidgetImport',
+        'actionPostWidgetExternalIdArchive',
+      ]),
+    );
+    for (const id of ids) {
+      expect(id).toMatch(/^[a-z][A-Za-z0-9]*$/);
+    }
   });
 });

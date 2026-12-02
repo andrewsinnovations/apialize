@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { search } = require('../../src');
 
 async function buildAppAndModel() {
@@ -127,7 +127,7 @@ describe('search operation: predicate coverage', () => {
     const res = await request(app)
       .post('/items/search')
       .send({
-        filtering: { category: 'electronics', active: { is_true: true } },
+        filtering: { category: 'electronics', active: { isTrue: true } },
       });
     expect(res.status).toBe(200);
     expect(res.body.meta.paging.count).toBe(2);
@@ -178,14 +178,14 @@ describe('search operation: predicate coverage', () => {
       filtering: {
         and: [{ category: 'electronics' }, { or: [{ price: { lt: 300 } }, { score: { gte: 9 } }] }],
       },
-      ordering: { order_by: 'price', direction: 'asc' },
+      ordering: { orderBy: 'price', direction: 'asc' },
     };
     const res = await request(app).post('/items/search').send(body);
     expect(res.status).toBe(200);
     expect(names(res)).toEqual(['Budget Display', 'Mid Display', 'Pro Display']);
   });
 
-  test('contains, icontains, starts_with, ends_with', async () => {
+  test('contains, icontains, startsWith, endsWith', async () => {
     const ctx = await buildAppAndModel();
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
@@ -242,16 +242,16 @@ describe('search operation: predicate coverage', () => {
     // anchors
     const res4 = await request(app)
       .post('/items/search')
-      .send({ filtering: { name: { starts_with: 'dis' } } });
+      .send({ filtering: { name: { startsWith: 'dis' } } });
     expect(names(res4)).toEqual(['display stand']);
 
     const res5 = await request(app)
       .post('/items/search')
-      .send({ filtering: { name: { ends_with: 'tor' } } });
+      .send({ filtering: { name: { endsWith: 'tor' } } });
     expect(names(res5)).toEqual(['Monitor']);
   });
 
-  test('negative string operators: not_contains, not_icontains, not_starts_with, not_ends_with', async () => {
+  test('negative string operators: notContains, notIcontains, notStartsWith, notEndsWith', async () => {
     const ctx = await buildAppAndModel();
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
@@ -291,39 +291,39 @@ describe('search operation: predicate coverage', () => {
       },
     ]);
 
-    // not_contains: exclude anything with 'Auto' (case-sensitive substring)
+    // notContains: exclude anything with 'Auto' (case-sensitive substring)
     const r1 = await request(app)
       .post('/items/search')
       .send({
-        filtering: { name: { not_contains: 'Auto' } },
-        ordering: { order_by: 'id', direction: 'asc' },
+        filtering: { name: { notContains: 'Auto' } },
+        ordering: { orderBy: 'id', direction: 'asc' },
       });
     expect(names(r1)).toEqual(['Manual Bike', 'Router']);
 
-    // not_icontains: exclude 'auto' regardless of case
+    // notIcontains: exclude 'auto' regardless of case
     const r2 = await request(app)
       .post('/items/search')
       .send({
-        filtering: { name: { not_icontains: 'auto' } },
-        ordering: { order_by: 'id', direction: 'asc' },
+        filtering: { name: { notIcontains: 'auto' } },
+        ordering: { orderBy: 'id', direction: 'asc' },
       });
     expect(names(r2)).toEqual(['Manual Bike', 'Router']);
 
-    // not_starts_with
+    // notStartsWith
     const r3 = await request(app)
       .post('/items/search')
       .send({
-        filtering: { name: { not_starts_with: 'Auto' } },
-        ordering: { order_by: 'id', direction: 'asc' },
+        filtering: { name: { notStartsWith: 'Auto' } },
+        ordering: { orderBy: 'id', direction: 'asc' },
       });
     expect(names(r3)).toEqual(['Manual Bike', 'Router']);
 
-    // not_ends_with
+    // notEndsWith
     const r4 = await request(app)
       .post('/items/search')
       .send({
-        filtering: { name: { not_ends_with: 'er' } },
-        ordering: { order_by: 'id', direction: 'asc' },
+        filtering: { name: { notEndsWith: 'er' } },
+        ordering: { orderBy: 'id', direction: 'asc' },
       });
     expect(names(r4)).toEqual(['Auto Wrench', 'Automatic Transmission', 'Manual Bike']);
   });
@@ -504,13 +504,13 @@ describe('search operation: predicate coverage', () => {
       .post('/items/search')
       .send({
         filtering: { category: { in: ['A', 'C'] } },
-        ordering: { order_by: 'id', direction: 'asc' },
+        ordering: { orderBy: 'id', direction: 'asc' },
       });
     expect(names(inRes)).toEqual(['A', 'C']);
 
     const notInRes = await request(app)
       .post('/items/search')
-      .send({ filtering: { category: { not_in: ['A', 'C'] } } });
+      .send({ filtering: { category: { notIn: ['A', 'C'] } } });
     expect(names(notInRes)).toEqual(['B']);
   });
 
@@ -591,8 +591,8 @@ describe('search operation: predicate coverage', () => {
 
     const body = {
       ordering: [
-        { order_by: 'category', direction: 'asc' },
-        { order_by: 'price', direction: 'desc' },
+        { orderBy: 'category', direction: 'asc' },
+        { orderBy: 'price', direction: 'desc' },
       ],
       paging: { page: 2, size: 2 },
     };
@@ -604,7 +604,7 @@ describe('search operation: predicate coverage', () => {
     expect(res.body.meta).toMatchObject({
       paging: {
         size: 2,
-        total_pages: 2,
+        totalPages: 2,
         count: 4,
       },
     });

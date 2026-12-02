@@ -1,0 +1,444 @@
+const express = require('express');
+const bodyParser = require('body-parser');
+const request = require('supertest');
+const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
+const { list, search } = require('../../src');
+
+describe('Ordering Field Controls', () => {
+  let sequelize;
+
+  afterEach(async () => {
+    if (sequelize) {
+      await sequelize.close();
+      sequelize = null;
+    }
+  });
+
+  async function buildAppAndModel(listOptions = {}, searchOptions = {}) {
+    sequelize = createTestDb();
+
+    const Item = sequelize.define(
+      'Item',
+      {
+        id: {
+          type: DataTypes.INTEGER,
+          primaryKey: true,
+          autoIncrement: true,
+        },
+        external_id: {
+          type: DataTypes.STRING(50),
+          allowNull: false,
+          unique: true,
+        },
+        name: {
+          type: DataTypes.STRING(100),
+          allowNull: false,
+        },
+        category: {
+          type: DataTypes.STRING(50),
+          allowNull: true,
+        },
+        price: {
+          type: DataTypes.DECIMAL(10, 2),
+          allowNull: true,
+        },
+        score: {
+          type: DataTypes.INTEGER,
+          allowNull: true,
+        },
+        status: {
+          type: DataTypes.STRING(20),
+          allowNull: true,
+        },
+      },
+      {
+        tableName: 'items',
+        timestamps: false,
+      },
+    );
+
+    await sequelize.sync({ force: true });
+
+    const app = express();
+    app.use(bodyParser.json());
+
+    app.use('/items', list(Item, listOptions));
+    app.use('/items', search(Item, searchOptions));
+
+    return { Item, app };
+  }
+
+  async function seedData(Item) {
+    await Item.bulkCreate([
+      {
+        external_id: 'item-1',
+        name: 'Product A',
+        category: 'electronics',
+        price: 99.99,
+        score: 85,
+        status: 'active',
+      },
+      {
+        external_id: 'item-2',
+        name: 'Product B',
+        category: 'books',
+        price: 19.99,
+        score: 92,
+        status: 'inactive',
+      },
+      {
+        external_id: 'item-3',
+        name: 'Product C',
+        category: 'electronics',
+        price: 149.99,
+        score: 78,
+        status: 'active',
+      },
+    ]);
+  }
+
+  describe('Search endpoint with allowOrderingOn', () => {
+    test('allows ordering on fields in allowOrderingOn list', async () => {
+      const { Item, app } = await buildAppAndModel(
+        {},
+        {
+          allowOrderingOn: ['name', 'price'],
+        },
+      );
+      await seedData(Item);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [{ orderBy: 'price', direction: 'ASC' }],
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.length).toBe(3);
+      expect(parseFloat(res.body.data[0].price)).toBe(19.99);
+      expect(parseFloat(res.body.data[1].price)).toBe(99.99);
+      expect(parseFloat(res.body.data[2].price)).toBe(149.99);
+    });
+
+    test('returns 400 when ordering on field not in allowOrderingOn list', async () => {
+      const { Item, app } = await buildAppAndModel(
+        {},
+        {
+          allowOrderingOn: ['name', 'price'],
+        },
+      );
+      await seedData(Item);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [{ orderBy: 'category', direction: 'ASC' }],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toBe('Bad request');
+    });
+
+    test('allows multiple order fields if all are in allow list', async () => {
+      const { Item, app } = await buildAppAndModel(
+        {},
+        {
+          allowOrderingOn: ['category', 'score'],
+        },
+      );
+      await seedData(Item);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [
+            { orderBy: 'category', direction: 'ASC' },
+            { orderBy: 'score', direction: 'DESC' },
+          ],
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.length).toBe(3);
+    });
+
+    test('returns 400 when one field in multi-field ordering not allowed', async () => {
+      const { Item, app } = await buildAppAndModel(
+        {},
+        {
+          allowOrderingOn: ['category'],
+        },
+      );
+      await seedData(Item);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [
+            { orderBy: 'category', direction: 'ASC' },
+            { orderBy: 'score', direction: 'DESC' },
+          ],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+
+    test('allows all fields when allowOrderingOn is null', async () => {
+      const { Item, app } = await buildAppAndModel(
+        {},
+        {
+          allowOrderingOn: null,
+        },
+      );
+      await seedData(Item);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [{ orderBy: 'status', direction: 'DESC' }],
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.length).toBe(3);
+    });
+
+    test('blocks all ordering when allowOrderingOn is empty array', async () => {
+      const { Item, app } = await buildAppAndModel(
+        {},
+        {
+          allowOrderingOn: [],
+        },
+      );
+      await seedData(Item);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [{ orderBy: 'name', direction: 'ASC' }],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    });
+
+    test('ordering can be combined with filtering', async () => {
+      const { Item, app } = await buildAppAndModel(
+        {},
+        {
+          allowOrderingOn: ['price'],
+          allowFilteringOn: ['category'],
+        },
+      );
+      await seedData(Item);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          filtering: {
+            category: 'electronics',
+          },
+          ordering: [{ orderBy: 'price', direction: 'DESC' }],
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.length).toBe(2);
+      expect(parseFloat(res.body.data[0].price)).toBe(149.99);
+      expect(parseFloat(res.body.data[1].price)).toBe(99.99);
+    });
+  });
+
+  describe('Block ordering configuration', () => {
+    describe('Search endpoint with blockOrderingOn', () => {
+      test('blocks ordering on fields in blockOrderingOn list', async () => {
+        const { Item, app } = await buildAppAndModel(
+          {},
+          {
+            blockOrderingOn: ['name', 'status'],
+          },
+        );
+        await seedData(Item);
+
+        // Try to order by name (blocked)
+        const res1 = await request(app)
+          .post('/items/search')
+          .send({
+            ordering: [{ orderBy: 'name', direction: 'ASC' }],
+          });
+        expect(res1.status).toBe(400);
+        expect(res1.body.success).toBe(false);
+
+        // Try to order by status (blocked)
+        const res2 = await request(app)
+          .post('/items/search')
+          .send({
+            ordering: [{ orderBy: 'status', direction: 'DESC' }],
+          });
+        expect(res2.status).toBe(400);
+        expect(res2.body.success).toBe(false);
+      });
+
+      test('allows ordering on fields not in blockOrderingOn list', async () => {
+        const { Item, app } = await buildAppAndModel(
+          {},
+          {
+            blockOrderingOn: ['name', 'status'],
+          },
+        );
+        await seedData(Item);
+
+        const res = await request(app)
+          .post('/items/search')
+          .send({
+            ordering: [
+              { orderBy: 'category', direction: 'ASC' },
+              { orderBy: 'price', direction: 'DESC' },
+            ],
+          });
+
+        expect(res.status).toBe(200);
+        expect(res.body.data.length).toBe(3);
+      });
+
+      test('blocks field in multi-field ordering', async () => {
+        const { Item, app } = await buildAppAndModel(
+          {},
+          {
+            blockOrderingOn: ['score'],
+          },
+        );
+        await seedData(Item);
+
+        const res = await request(app)
+          .post('/items/search')
+          .send({
+            ordering: [
+              { orderBy: 'category', direction: 'ASC' },
+              { orderBy: 'score', direction: 'DESC' },
+            ],
+          });
+
+        expect(res.status).toBe(400);
+        expect(res.body.success).toBe(false);
+      });
+    });
+
+    describe('Interaction between allowOrderingOn and blockOrderingOn', () => {
+      test('blockOrderingOn takes precedence when both are configured', async () => {
+        const { Item, app } = await buildAppAndModel(
+          {},
+          {
+            allowOrderingOn: ['name', 'category', 'price'],
+            blockOrderingOn: ['price'], // price is in both - block wins
+          },
+        );
+        await seedData(Item);
+
+        // name and category are allowed
+        const res1 = await request(app)
+          .post('/items/search')
+          .send({
+            ordering: [{ orderBy: 'name', direction: 'ASC' }],
+          });
+        expect(res1.status).toBe(200);
+
+        // price is blocked even though it's in allow list
+        const res2 = await request(app)
+          .post('/items/search')
+          .send({
+            ordering: [{ orderBy: 'price', direction: 'DESC' }],
+          });
+        expect(res2.status).toBe(400);
+        expect(res2.body.success).toBe(false);
+      });
+
+      test('only fields in allow list and not in block list can be ordered', async () => {
+        const { Item, app } = await buildAppAndModel(
+          {},
+          {
+            allowOrderingOn: ['name', 'category', 'price'],
+            blockOrderingOn: ['price'],
+          },
+        );
+        await seedData(Item);
+
+        // score is not in allow list
+        const res1 = await request(app)
+          .post('/items/search')
+          .send({
+            ordering: [{ orderBy: 'score', direction: 'DESC' }],
+          });
+        expect(res1.status).toBe(400);
+
+        // name and category are in allow list and not in block list
+        const res2 = await request(app)
+          .post('/items/search')
+          .send({
+            ordering: [
+              { orderBy: 'category', direction: 'ASC' },
+              { orderBy: 'name', direction: 'DESC' },
+            ],
+          });
+        expect(res2.status).toBe(200);
+        expect(res2.body.data.length).toBe(3);
+      });
+    });
+  });
+
+  describe('Combined filtering and ordering controls', () => {
+    test('allowFilteringOn and allowOrderingOn work independently', async () => {
+      const { Item, app } = await buildAppAndModel(
+        {},
+        {
+          allowFilteringOn: ['category'],
+          allowOrderingOn: ['price'],
+        },
+      );
+      await seedData(Item);
+
+      // Can filter by category and order by price
+      const res = await request(app)
+        .post('/items/search')
+        .send({
+          filtering: {
+            category: 'electronics',
+          },
+          ordering: [{ orderBy: 'price', direction: 'ASC' }],
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.length).toBe(2);
+      expect(parseFloat(res.body.data[0].price)).toBe(99.99);
+    });
+
+    test('cannot filter by ordering field and cannot order by filtering field', async () => {
+      const { Item, app } = await buildAppAndModel(
+        {},
+        {
+          allowFilteringOn: ['category'],
+          allowOrderingOn: ['price'],
+        },
+      );
+      await seedData(Item);
+
+      // Cannot filter by price
+      const res1 = await request(app)
+        .post('/items/search')
+        .send({
+          filtering: {
+            price: { gte: 50 },
+          },
+        });
+      expect(res1.status).toBe(400);
+
+      // Cannot order by category
+      const res2 = await request(app)
+        .post('/items/search')
+        .send({
+          ordering: [{ orderBy: 'category', direction: 'ASC' }],
+        });
+      expect(res2.status).toBe(400);
+    });
+  });
+});

@@ -221,7 +221,9 @@ In your Custom GPT, paste `https://api.example.com/openapi.json` into the
   staging deploy or a tunnel (ngrok / cloudflared) for development.
 - **HTTPS required.**
 - **Operation IDs must be unique.** Apialize auto-generates them as
-  `<operation><ResourceName>` (`listItem`, `createItem`, etc.).
+  `<operation><ResourceName>` (`listItem`, `createItem`, etc.). Actions get
+  `action<Method><ResourceName><PathSegments>`: `POST /:id/pay-now` on `Order`
+  is `actionPostOrderIdPayNow`, and an action at `/` ends in `Root`.
 
 ## Filtering Routes for Sub-Specs
 
@@ -337,17 +339,17 @@ Nullability (`allowNull: true`) becomes `type: ['<base>', 'null']`.
 
 ### Per-operation behavior reflected in the spec
 
-- `id_mapping: 'external_id'` renames the property to `id` in the resource
+- `idMapping: 'external_id'` renames the property to `id` in the resource
   schema and uses `{id}` in the path.
-- `field_aliases` rename properties in the resource schema.
-- `allowed_fields` / `blocked_fields` filter create/update/patch inputs.
-- `allow_bulk_create: true` makes the create body `oneOf: [object, array]`.
-- Paranoid models advertise `?api:include_deleted` on `list`, `single`, and
-  `search` ONLY when `allow_include_deleted: true` is set on the operation
+- `aliases` rename properties in the resource schema.
+- `allowedFields` / `blockedFields` filter create/update/patch inputs.
+- `allowBulkCreate: true` makes the create body `oneOf: [object, array]`.
+- Paranoid models advertise `?api:includeDeleted` on `list`, `single`, and
+  `search` ONLY when `allowIncludeDeleted: true` is set on the operation
   (the default is `false`, so by default the parameter is not exposed and is
   ignored at runtime). Similarly, `?api:force` is advertised on `destroy`
-  only when `allow_force_destroy: true` is set (also default `false`).
-- Pagination, ordering, and `?api:count_only` are advertised on `list`.
+  only when `allowForceDestroy: true` is set (also default `false`).
+- Pagination, ordering, and `?api:countOnly` are advertised on `list`.
 - Search request bodies document the full filter operator vocabulary.
 
 ### Components

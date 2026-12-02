@@ -2,13 +2,13 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create } = require('../../src');
 
 // This suite verifies DELETE on a related collection without :id
 // - Dry run: confirm missing or false returns ids only
 // - Confirmed: confirm=true performs deletion and returns deleted count and ids
-// - id_mapping override is respected for returned ids
+// - idMapping override is respected for returned ids
 
 describe('bulk delete on related collections', () => {
   let sequelize;
@@ -81,8 +81,8 @@ describe('bulk delete on related collections', () => {
                 // Per-op override to use custom id mapping for DELETE operations
                 perOperation: {
                   delete: {
-                    id_mapping: 'comment_key',
-                    allow_bulk_delete: true,
+                    idMapping: 'comment_key',
+                    allowBulkDelete: true,
                   },
                 },
               },
@@ -121,8 +121,8 @@ describe('bulk delete on related collections', () => {
 
     const dry = await request(app).delete(`/users/${userId}/posts/${postId}/comments`);
     expect(dry.status).toBe(200);
-    expect(dry.body).toMatchObject({ success: true, confirm_required: true });
-    // ids reflect id_mapping override (comment_key) as strings
+    expect(dry.body).toMatchObject({ success: true, confirmRequired: true });
+    // ids reflect idMapping override (comment_key) as strings
     expect(dry.body.ids.sort()).toEqual(['k1', 'k2', 'k3']);
 
     // Ensure records still exist

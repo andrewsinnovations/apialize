@@ -63,14 +63,14 @@ destroy(model, options, modelOptions);
 
 | Option       | Type                            | Default | Description                                                  |
 | ------------ | ------------------------------- | ------- | ------------------------------------------------------------ |
-| `id_mapping` | `string`                        | `'id'`  | Field to use as the resource identifier                      |
+| `idMapping`  | `string`                        | `'id'`  | Field to use as the resource identifier                      |
 | `middleware` | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation     |
 | `pre`        | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record deletion. See [Hooks](hooks.md) |
 | `post`       | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record deletion                         |
 
 #### ID Mapping
 
-##### `id_mapping`
+##### `idMapping`
 
 - **Type:** `string`
 - **Default:** `'id'`
@@ -80,7 +80,7 @@ destroy(model, options, modelOptions);
 app.use(
   '/items',
   destroy(Item, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 
@@ -94,11 +94,11 @@ app.use(
 
 - **Type:** `Array<Function>`
 - **Default:** `[]`
-- **Description:** Array of Express middleware functions to run before the destroy operation. Middleware can scope deletions to specific records using `req.apialize.apply_where()`.
+- **Description:** Array of Express middleware functions to run before the destroy operation. Middleware can scope deletions to specific records using `req.apialize.applyWhere()`.
 
 ```javascript
 const scopeToUser = (req, res, next) => {
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -215,7 +215,7 @@ This will only delete the record if both `id = 1` AND `user_id = 42`.
 
 ### With Custom ID Mapping
 
-When using `id_mapping: 'external_id'`:
+When using `idMapping: 'external_id'`:
 
 ```json
 {
@@ -253,7 +253,7 @@ app.use('/items', destroy(Item));
 app.use(
   '/items',
   destroy(Item, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 
@@ -266,7 +266,7 @@ app.use(
 
 ```javascript
 const scopeToUser = (req, res, next) => {
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -285,7 +285,7 @@ app.use(
 
 ```javascript
 const scopeToParent = (req, res, next) => {
-  req.apialize.apply_where({ parent_id: req.params.parentId });
+  req.apialize.applyWhere({ parent_id: req.params.parentId });
   next();
 };
 

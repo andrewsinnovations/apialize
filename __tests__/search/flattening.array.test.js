@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { search } = require('../../src');
 
 describe('Response Flattening - Array Configuration', () => {
@@ -316,7 +316,7 @@ describe('Response Flattening - Array Configuration', () => {
       const res = await request(app)
         .post('/persons/search')
         .send({
-          ordering: [{ order_by: 'age', direction: 'DESC' }],
+          ordering: [{ orderBy: 'age', direction: 'DESC' }],
         });
 
       expect(res.status).toBe(200);

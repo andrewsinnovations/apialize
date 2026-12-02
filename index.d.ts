@@ -44,8 +44,10 @@ export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
   model: TModel;
   options: Record<string, unknown>;
   modelOptions: Record<string, unknown>;
+  /** @deprecated Use `modelOptions` instead. */
   model_options: Record<string, unknown>;
   idMapping: string;
+  /** @deprecated Use `idMapping` instead. */
   id_mapping: string;
   /** The operation that produced this context (e.g. `'list'`, `'create'`). */
   operationType?: OperationType;
@@ -55,16 +57,52 @@ export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
   /** The loaded record on a resource `action` (undefined for collection actions). */
   record?: unknown;
   apialize?: ApializeRequestContext;
-  /** Set when `cancel_operation` was called from a hook. */
+  /** Set when `cancelOperation` was called from a hook. */
   _cancelled?: boolean;
   /** Convenience helpers attached during request handling. */
-  cancel_operation?(payload?: unknown, statusCode?: number): void;
-  set_value?(name: string, value: unknown): void;
-  set_values?(values: Record<string, unknown>): void;
+  applyWhere?(where: Record<string, unknown>): void;
+  applyMultipleWhere?(whereConditions: Array<Record<string, unknown>>): void;
+  applyWhereIfNotExists?(conditionalWhere: Record<string, unknown>): void;
+  removeWhere?(keysToRemove: string | string[]): void;
+  replaceWhere?(newWhere: Record<string, unknown>): void;
+  applyInclude?(include: unknown): unknown;
+  applyOptions?(options: Record<string, unknown>): Record<string, unknown>;
+  applyScope?(scope: unknown, ...scopeArgs: unknown[]): void;
+  applyScopes?(scopes: unknown[]): void;
+  setValue?(name: string, value: unknown): void;
+  setMultipleValues?(values: Record<string, unknown>): void;
+  removeValue?(keysToRemove: string | string[]): void;
+  replaceBody?(newBody: unknown): void;
+  cancelOperation?(statusCode?: number, response?: unknown): unknown;
+
+  /** @deprecated Use `applyWhere` instead. Snake_case helpers are still attached. */
   apply_where?(where: Record<string, unknown>): void;
+  /** @deprecated Use `applyMultipleWhere` instead. */
+  apply_multiple_where?(whereConditions: Array<Record<string, unknown>>): void;
+  /** @deprecated Use `applyWhereIfNotExists` instead. */
+  apply_where_if_not_exists?(conditionalWhere: Record<string, unknown>): void;
+  /** @deprecated Use `removeWhere` instead. */
+  remove_where?(keysToRemove: string | string[]): void;
+  /** @deprecated Use `replaceWhere` instead. */
+  replace_where?(newWhere: Record<string, unknown>): void;
+  /** @deprecated Use `applyInclude` instead. */
   apply_include?(include: unknown): unknown;
+  /** @deprecated Use `applyOptions` instead. */
   apply_options?(options: Record<string, unknown>): Record<string, unknown>;
-  set_attribute?(name: string, value: unknown): void;
+  /** @deprecated Use `applyScope` instead. */
+  apply_scope?(scope: unknown, ...scopeArgs: unknown[]): void;
+  /** @deprecated Use `applyScopes` instead. */
+  apply_scopes?(scopes: unknown[]): void;
+  /** @deprecated Use `setValue` instead. */
+  set_value?(name: string, value: unknown): void;
+  /** @deprecated Use `setMultipleValues` instead. */
+  set_multiple_values?(values: Record<string, unknown>): void;
+  /** @deprecated Use `removeValue` instead. */
+  remove_value?(keysToRemove: string | string[]): void;
+  /** @deprecated Use `replaceBody` instead. */
+  replace_body?(newBody: unknown): void;
+  /** @deprecated Use `cancelOperation` instead. */
+  cancel_operation?(statusCode?: number, response?: unknown): unknown;
   [key: string]: unknown;
 }
 
@@ -87,6 +125,14 @@ export type ApializeRecordsFunction = (
   | void
   | Promise<unknown[] | { rows: unknown[]; count?: number } | void>;
 
+/** One resolved ordering entry handed to a records function. */
+export interface ApializeOrderingItem {
+  orderBy: string;
+  direction: 'ASC' | 'DESC';
+  /** @deprecated Use `orderBy` instead. */
+  readonly order_by: string;
+}
+
 /** The context passed to a records function. */
 export interface ApializeRecordsContext extends ApializeContext<ApializeModel> {
   /** No model backs this endpoint. */
@@ -94,10 +140,12 @@ export interface ApializeRecordsContext extends ApializeContext<ApializeModel> {
   /** The requested filters, alias-resolved. */
   filtering: Record<string, unknown>;
   /** The requested ordering, defaults applied. */
-  ordering: Array<{ order_by: string; direction: 'ASC' | 'DESC' }>;
+  ordering: ApializeOrderingItem[];
   /** The resolved paging window. */
   paging: { page: number; size: number; limit?: number; offset?: number };
-  /** True when only a count was requested (`api:count_only` / `count_only`). */
+  /** True when only a count was requested (`api:countOnly` / `countOnly`). */
+  countOnly: boolean;
+  /** @deprecated Use `countOnly` instead. */
   count_only: boolean;
 }
 
@@ -177,6 +225,8 @@ export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeMode
    * (single), receiving `(record, context)`. Runs before `serialize` and
    * leaves the envelope shape intact.
    */
+  serializeRecord?: ApializeRecordSerializer<TModel>;
+  /** @deprecated Use `serializeRecord` instead. Snake_case names are still accepted. */
   serialize_record?: ApializeRecordSerializer<TModel>;
   /**
    * Authorization gate, `(req, context) => boolean`. Runs before pre hooks and
@@ -188,37 +238,87 @@ export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeMode
   /** Post-hook (or array of hooks) executed inside the transaction. */
   post?: ApializeHookList<TModel>;
   /** Maps an external API field name → internal database column. */
-  field_aliases?: Record<string, string>;
-  /** Synonym for `field_aliases`. */
   aliases?: Record<string, string>;
   /** Per-context overrides; pulled from `Model.options.apialize`. */
+  apializeContext?: string;
+  /** @deprecated Use `apializeContext` instead. Snake_case names are still accepted. */
   apialize_context?: string;
-  /** Automatically build relation_id_mapping from associations. */
+  /** Automatically build `relationIdMapping` from associations. */
+  autoRelationIdMapping?: boolean;
+  /** @deprecated Use `autoRelationIdMapping` instead. Snake_case names are still accepted. */
   auto_relation_id_mapping?: boolean;
-  /** Map relationships to a custom id field on the target model. */
-  relation_id_mapping?:
-    Array<{ model: ApializeModel; id_field: string; pk_field?: string }> | Record<string, string>;
+  /**
+   * Map relationships to a custom id field on the target model. An entry supplies
+   * exactly one of `idField` / `id_field` (and, optionally, one of `pkField` /
+   * `pk_field`); the snake_case spellings are the deprecated form.
+   */
+  relationIdMapping?: RelationIdMappingEntry[] | Record<string, string>;
+  /** @deprecated Use `relationIdMapping` instead. Snake_case names are still accepted. */
+  relation_id_mapping?: RelationIdMappingEntry[] | Record<string, string>;
+}
+
+/** One `relationIdMapping` entry: a related model and the columns it maps through. */
+export interface RelationIdMappingEntry {
+  model: ApializeModel;
+  /** External column exposed by the API for this relationship. */
+  idField?: string;
+  /** @deprecated Use `idField` instead. */
+  id_field?: string;
+  /** Column on the target model the relationship resolves through. */
+  pkField?: string;
+  /** @deprecated Use `pkField` instead. */
+  pk_field?: string;
 }
 
 export interface ListOptions<
   TModel extends ApializeModel = ApializeModel,
 > extends ApializeBaseOptions<TModel> {
+  defaultPageSize?: number;
+  /** @deprecated Use `defaultPageSize` instead. Snake_case names are still accepted. */
   default_page_size?: number;
+  maxPageSize?: number;
+  /** @deprecated Use `maxPageSize` instead. Snake_case names are still accepted. */
   max_page_size?: number;
+  defaultOrderBy?: string;
+  /** @deprecated Use `defaultOrderBy` instead. Snake_case names are still accepted. */
   default_order_by?: string;
+  defaultOrderDir?: 'ASC' | 'DESC';
+  /** @deprecated Use `defaultOrderDir` instead. Snake_case names are still accepted. */
   default_order_dir?: 'ASC' | 'DESC';
+  allowFiltering?: boolean;
+  /** @deprecated Use `allowFiltering` instead. Snake_case names are still accepted. */
   allow_filtering?: boolean;
+  allowOrdering?: boolean;
+  /** @deprecated Use `allowOrdering` instead. Snake_case names are still accepted. */
   allow_ordering?: boolean;
+  allowFilteringOn?: string[];
+  /** @deprecated Use `allowFilteringOn` instead. Snake_case names are still accepted. */
   allow_filtering_on?: string[];
+  blockFilteringOn?: string[];
+  /** @deprecated Use `blockFilteringOn` instead. Snake_case names are still accepted. */
   block_filtering_on?: string[];
+  allowOrderingOn?: string[];
+  /** @deprecated Use `allowOrderingOn` instead. Snake_case names are still accepted. */
   allow_ordering_on?: string[];
+  blockOrderingOn?: string[];
+  /** @deprecated Use `blockOrderingOn` instead. Snake_case names are still accepted. */
   block_ordering_on?: string[];
+  metaShowFilters?: boolean;
+  /** @deprecated Use `metaShowFilters` instead. Snake_case names are still accepted. */
   meta_show_filters?: boolean;
+  metaShowOrdering?: boolean;
+  /** @deprecated Use `metaShowOrdering` instead. Snake_case names are still accepted. */
   meta_show_ordering?: boolean;
+  disableSubqueryOnIncludeRequest?: boolean;
+  /** @deprecated Use `disableSubqueryOnIncludeRequest` instead. Snake_case names are still accepted. */
   disable_subquery?: boolean;
   flattening?: unknown;
+  idMapping?: string;
+  /** @deprecated Use `idMapping` instead. Snake_case names are still accepted. */
   id_mapping?: string;
-  /** When the underlying model is `paranoid`, honor `?api:include_deleted=1`. */
+  /** When the underlying model is `paranoid`, honor `?api:includeDeleted=1`. */
+  allowIncludeDeleted?: boolean;
+  /** @deprecated Use `allowIncludeDeleted` instead. Snake_case names are still accepted. */
   allow_include_deleted?: boolean;
 }
 
@@ -232,21 +332,29 @@ export interface SearchOptions<
 export interface SingleOptions<
   TModel extends ApializeModel = ApializeModel,
 > extends ApializeBaseOptions<TModel> {
+  idMapping?: string;
+  /** @deprecated Use `idMapping` instead. Snake_case names are still accepted. */
   id_mapping?: string;
+  paramName?: string;
+  /** @deprecated Use `paramName` instead. Snake_case names are still accepted. */
   param_name?: string;
   related?: Array<RelatedConfig | ApializeModel>;
+  memberRoutes?: MemberRouteConfig[];
+  /** @deprecated Use `memberRoutes` instead. Snake_case names are still accepted. */
   member_routes?: MemberRouteConfig[];
   /**
    * First-class custom verbs mounted under `/:param/<path>` that share the CRUD
    * request lifecycle (authorize, scoped load, transaction, hooks,
    * serialization). Each entry inherits the single's `authorize`/`load`/
-   * `id_mapping`/`param_name`/`error` unless it overrides them.
+   * `idMapping`/`paramName`/`error` unless it overrides them.
    */
   actions?: ActionEntry<TModel>[];
   /** Row-level scoping inherited by `actions` entries that omit their own. */
   load?: ActionLoad<TModel>;
   flattening?: unknown;
-  /** When the underlying model is `paranoid`, honor `?api:include_deleted=1`. */
+  /** When the underlying model is `paranoid`, honor `?api:includeDeleted=1`. */
+  allowIncludeDeleted?: boolean;
+  /** @deprecated Use `allowIncludeDeleted` instead. Snake_case names are still accepted. */
   allow_include_deleted?: boolean;
 }
 
@@ -254,9 +362,17 @@ export interface CreateOptions<
   TModel extends ApializeModel = ApializeModel,
 > extends ApializeBaseOptions<TModel> {
   validate?: boolean;
+  allowBulkCreate?: boolean;
+  /** @deprecated Use `allowBulkCreate` instead. Snake_case names are still accepted. */
   allow_bulk_create?: boolean;
+  allowedFields?: string[];
+  /** @deprecated Use `allowedFields` instead. Snake_case names are still accepted. */
   allowed_fields?: string[];
+  blockedFields?: string[];
+  /** @deprecated Use `blockedFields` instead. Snake_case names are still accepted. */
   blocked_fields?: string[];
+  idMapping?: string;
+  /** @deprecated Use `idMapping` instead. Snake_case names are still accepted. */
   id_mapping?: string;
 }
 
@@ -264,8 +380,14 @@ export interface UpdateOptions<
   TModel extends ApializeModel = ApializeModel,
 > extends ApializeBaseOptions<TModel> {
   validate?: boolean;
+  allowedFields?: string[];
+  /** @deprecated Use `allowedFields` instead. Snake_case names are still accepted. */
   allowed_fields?: string[];
+  blockedFields?: string[];
+  /** @deprecated Use `blockedFields` instead. Snake_case names are still accepted. */
   blocked_fields?: string[];
+  idMapping?: string;
+  /** @deprecated Use `idMapping` instead. Snake_case names are still accepted. */
   id_mapping?: string;
 }
 
@@ -276,8 +398,12 @@ export interface PatchOptions<
 export interface DestroyOptions<
   TModel extends ApializeModel = ApializeModel,
 > extends ApializeBaseOptions<TModel> {
+  idMapping?: string;
+  /** @deprecated Use `idMapping` instead. Snake_case names are still accepted. */
   id_mapping?: string;
   /** When the underlying model is `paranoid`, honor `?api:force=1` for hard delete. */
+  allowForceDestroy?: boolean;
+  /** @deprecated Use `allowForceDestroy` instead. Snake_case names are still accepted. */
   allow_force_destroy?: boolean;
 }
 
@@ -293,7 +419,10 @@ export interface ModelOptions {
 
 // Per-operation/per-context defaults attached to `Model.options.apialize`.
 export interface ApializeModelDefaults {
-  default?: Record<string, unknown> & { model_options?: ModelOptions };
+  default?: Record<string, unknown> & {
+    modelOptions?: ModelOptions;
+    /** @deprecated */ model_options?: ModelOptions;
+  };
   list?: ContextScopedOptions;
   search?: ContextScopedOptions;
   single?: ContextScopedOptions;
@@ -301,11 +430,16 @@ export interface ApializeModelDefaults {
   update?: ContextScopedOptions;
   patch?: ContextScopedOptions;
   destroy?: ContextScopedOptions;
+  apializeId?: string;
+  /** @deprecated Use `apializeId` instead. Snake_case names are still accepted. */
   apialize_id?: string;
 }
 
 export interface ContextScopedOptions {
-  default?: Record<string, unknown> & { model_options?: ModelOptions };
+  default?: Record<string, unknown> & {
+    modelOptions?: ModelOptions;
+    /** @deprecated */ model_options?: ModelOptions;
+  };
   [contextName: string]: Record<string, unknown> | undefined;
 }
 
@@ -318,16 +452,10 @@ export interface RelatedConfig {
   as?: string;
   path?: string;
   through?: ApializeModel | { model: ApializeModel; [key: string]: unknown };
-  through_attributes?: string[];
+  idMapping?: string;
+  /** @deprecated Use `idMapping` instead. Snake_case names are still accepted. */
   id_mapping?: string;
-  parent_id_mapping?: string;
   related?: RelatedConfig[];
-  allow_create?: boolean;
-  allow_update?: boolean;
-  allow_patch?: boolean;
-  allow_destroy?: boolean;
-  allow_bulk_destroy?: boolean;
-  allow_bulk_destroy_confirm?: boolean;
   [key: string]: unknown;
 }
 
@@ -372,16 +500,22 @@ export interface ActionOptionsBase<
   public?: boolean;
   /** Wrap the handler in a managed transaction. Defaults by method. */
   transaction?: boolean;
+  idMapping?: string;
+  /** @deprecated Use `idMapping` instead. Snake_case names are still accepted. */
   id_mapping?: string;
   /** URL param holding the record id (defaults to the path's param). */
+  paramName?: string;
+  /** @deprecated Use `paramName` instead. Snake_case names are still accepted. */
   param_name?: string;
   /** Row-level scoping for the record load. */
   load?: ActionLoad<TModel>;
-  /** Transition guard: allowed values of `status_field` before the handler. */
+  /** Transition guard: allowed values of `statusField` before the handler. */
   from?: string[];
-  /** Transition target written to `status_field` after the handler resolves. */
+  /** Transition target written to `statusField` after the handler resolves. */
   to?: string;
   /** Column inspected by `from` and written by `to` (default `'status'`). */
+  statusField?: string;
+  /** @deprecated Use `statusField` instead. Snake_case names are still accepted. */
   status_field?: string;
 }
 
@@ -392,7 +526,7 @@ export interface ActionOptions<
 
 /**
  * A single `actions` entry. Same as {@link ActionOptions} minus `model`;
- * `authorize`, `load`, `id_mapping`, `param_name` and `error` are inherited
+ * `authorize`, `load`, `idMapping`, `paramName` and `error` are inherited
  * from the parent single when omitted.
  */
 export interface ActionEntry<
@@ -432,14 +566,24 @@ export interface ApializeRequestContext {
   };
   values: Record<string, unknown>;
   body?: unknown;
-  apply_where(where: Record<string, unknown>): void;
-  apply_include(include: unknown): unknown;
-  apply_options(options: Record<string, unknown>): Record<string, unknown>;
-  set_value(name: string, value: unknown): void;
-  set_values(values: Record<string, unknown>): void;
-  get_value(name: string): unknown;
-  get_values(): Record<string, unknown>;
-  cancel_operation(payload?: unknown, statusCode?: number): void;
+  applyWhere(where: Record<string, unknown>): void;
+  applyInclude(include: unknown): unknown;
+  applyOptions(options: Record<string, unknown>): Record<string, unknown>;
+  setValue(name: string, value: unknown): void;
+  setMultipleValues(values: Record<string, unknown>): void;
+  cancelOperation(statusCode?: number, response?: unknown): unknown;
+  /** @deprecated Use `applyWhere` instead. */
+  apply_where?(where: Record<string, unknown>): void;
+  /** @deprecated Use `applyInclude` instead. */
+  apply_include?(include: unknown): unknown;
+  /** @deprecated Use `applyOptions` instead. */
+  apply_options?(options: Record<string, unknown>): Record<string, unknown>;
+  /** @deprecated Use `setValue` instead. */
+  set_value?(name: string, value: unknown): void;
+  /** @deprecated Use `setMultipleValues` instead. */
+  set_multiple_values?(values: Record<string, unknown>): void;
+  /** @deprecated Use `cancelOperation` instead. */
+  cancel_operation?(statusCode?: number, response?: unknown): unknown;
   models?: Record<string, ApializeModel>;
   [key: string]: unknown;
 }
@@ -527,25 +671,29 @@ export function crud<TModel extends ApializeModel = ApializeModel>(
 export function apializeContext(req: Request, res: Response, next: NextFunction): void;
 
 // ---------------------------------------------------------------------------
-// create_apialize — application-wide default options
+// createApialize — application-wide default options
 // ---------------------------------------------------------------------------
 
 /**
- * Per-operation option defaults usable inside a `create_apialize` config.
- * Both the snake_case option names (e.g. `default_page_size`) and the
+ * Per-operation option defaults usable inside a `createApialize` config.
+ * Both the camelCase option names (e.g. `defaultPageSize`) and the
  * internal camelCase names (e.g. `defaultPageSize`) are accepted, plus an
  * optional `model_options` block applied to that operation.
  */
 export type InstanceOperationConfig = Record<string, unknown> & {
+  modelOptions?: ModelOptions;
+  /** @deprecated Use `modelOptions` instead. Snake_case names are still accepted. */
   model_options?: ModelOptions;
   error?: ApializeErrorHandler;
   serialize?: ApializeSerializer;
+  serializeRecord?: ApializeRecordSerializer;
+  /** @deprecated Use `serializeRecord` instead. Snake_case names are still accepted. */
   serialize_record?: ApializeRecordSerializer;
   authorize?: ApializeAuthorize;
 };
 
 /**
- * Configuration accepted by {@link create_apialize}. A `default` block applies
+ * Configuration accepted by {@link createApialize}. A `default` block applies
  * to every operation; each per-operation block overrides it for that
  * operation only. Resolution precedence, lowest to highest:
  *
@@ -569,7 +717,7 @@ export interface CreateApializeConfig {
 }
 
 /**
- * An apialize instance returned by {@link create_apialize}. Mirrors the
+ * An apialize instance returned by {@link createApialize}. Mirrors the
  * top-level module, but every builder is pre-bound to the supplied defaults.
  */
 export interface ApializeInstance {
@@ -621,7 +769,7 @@ export interface ApializeInstance {
   openapi: OpenAPIFunction;
   mount: OpenAPIFunction['mount'];
   apializeContext: typeof apializeContext;
-  /** The resolved defaults supplied to `create_apialize`. */
+  /** The resolved defaults supplied to `createApialize`. */
   defaults: CreateApializeConfig;
 }
 
@@ -629,19 +777,19 @@ export interface ApializeInstance {
  * Creates an apialize instance pre-bound to application-wide default options
  * so they can be shared across a codebase.
  *
- *   const apialize = create_apialize({
- *     default: { id_mapping: 'uuid' },
+ *   const apialize = createApialize({
+ *     default: { idMapping: 'uuid' },
  *     search: { defaultPageSize: 25, maxPageSize: 200 },
  *   });
  *   app.use('/users', apialize.crud(User));
  */
-export function create_apialize(config?: CreateApializeConfig): ApializeInstance;
+export function createApialize(config?: CreateApializeConfig): ApializeInstance;
 
 /**
- * Historical camelCase alias for {@link create_apialize}. Both names refer to
- * the same function; `create_apialize` is the documented form.
+ * @deprecated Use {@link createApialize}. The snake_case name is still exported
+ * and reports itself once when called.
  */
-export function createApialize(config?: CreateApializeConfig): ApializeInstance;
+export function create_apialize(config?: CreateApializeConfig): ApializeInstance;
 
 // ---------------------------------------------------------------------------
 // OpenAPI generation

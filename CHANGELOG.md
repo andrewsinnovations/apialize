@@ -10,6 +10,299 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
 > 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
 
+## [0.9.0] - 2026-11-21
+
+### Breaking
+
+- **Response keys are camelCase.** There is no fallback: a client reading the old
+  keys must be updated.
+
+  | Before                                                      | Now                       |
+  | ----------------------------------------------------------- | ------------------------- |
+  | `meta.paging.total_pages`                                   | `meta.paging.totalPages`  |
+  | `meta.ordering[].order_by`                                  | `meta.ordering[].orderBy` |
+  | `confirm_required` (related bulk delete without `?confirm`) | `confirmRequired`         |
+
+  Filter operators echoed back in `meta.filtering` (`metaShowFilters`) are also
+  reported under their camelCase names, whichever spelling the request used.
+
+  This is the same object your own code sees before it is sent: `post` hooks
+  (`context.payload`), `serialize` and anything else that reads the response
+  payload gets the camelCase keys too. A hook that reads
+  `context.payload.meta.paging.total_pages` now reads `undefined`; read
+  `context.payload.meta.paging.totalPages` instead.
+  The generated OpenAPI document describes the new keys (and now documents
+  `meta.paging` as `page`, `size`, `totalPages`, `count`, which is what responses
+  have always carried — it previously listed a `page_size` key that never
+  existed).
+
+- **Generated OpenAPI operationIds for actions are camelCase.** They were the
+  only snake_case ids in the document (`action_post_Order_id_pay`); they now
+  follow the same form as every other operation (`listOrder`, `createOrder`):
+  `action` + method + resource + each path segment.
+
+  | Action                     | Before                     | Now                     |
+  | -------------------------- | -------------------------- | ----------------------- |
+  | `POST /:id/pay` on `Order` | `action_post_Order_id_pay` | `actionPostOrderIdPay`  |
+  | `POST /import` on `Order`  | `action_post_Order_import` | `actionPostOrderImport` |
+  | `GET /` on `Order`         | `action_get_Order_root`    | `actionGetOrderRoot`    |
+
+  Clients generated from the document (openapi-generator, GPT actions, and
+  similar) name their methods after operationIds, so regenerate them. Anything
+  that looks up an operation by id must use the new id.
+
+### Changed
+
+- **camelCase is now the canonical spelling of every apialize option.** Apialize
+  configures a JavaScript library, so its options read like JavaScript:
+  `defaultPageSize`, not `default_page_size`. The behaviour is identical — these
+  names were already what the library used internally; the snake_case spellings
+  in the documentation were a second, drifting dialect that sometimes described
+  options the runtime did not read at all. Every option, every documentation page,
+  every example and every test now uses one spelling.
+
+  ```javascript
+  app.use(
+    '/items',
+    list(Item, {
+      defaultPageSize: 25,
+      maxPageSize: 200,
+      idMapping: 'uuid',
+      allowIncludeDeleted: true,
+      serializeRecord: (record, context) => ({ id: record.id }),
+    }),
+  );
+  ```
+
+  Renamed, old → new:
+
+  | Deprecated                 | Use                               |
+  | -------------------------- | --------------------------------- |
+  | `allow_bulk_create`        | `allowBulkCreate`                 |
+  | `allow_bulk_delete`        | `allowBulkDelete`                 |
+  | `allowed_fields`           | `allowedFields`                   |
+  | `allow_filtering`          | `allowFiltering`                  |
+  | `allow_filtering_on`       | `allowFilteringOn`                |
+  | `allow_force_destroy`      | `allowForceDestroy`               |
+  | `allow_include_deleted`    | `allowIncludeDeleted`             |
+  | `allow_ordering`           | `allowOrdering`                   |
+  | `allow_ordering_on`        | `allowOrderingOn`                 |
+  | `apialize_context`         | `apializeContext`                 |
+  | `apialize_id`              | `apializeId`                      |
+  | `auto_relation_id_mapping` | `autoRelationIdMapping`           |
+  | `blocked_fields`           | `blockedFields`                   |
+  | `block_filtering_on`       | `blockFilteringOn`                |
+  | `block_ordering_on`        | `blockOrderingOn`                 |
+  | `default_order_by`         | `defaultOrderBy`                  |
+  | `default_order_dir`        | `defaultOrderDir`                 |
+  | `default_page_size`        | `defaultPageSize`                 |
+  | `disable_subquery`         | `disableSubqueryOnIncludeRequest` |
+  | `id_field`                 | `idField`                         |
+  | `id_mapping`               | `idMapping`                       |
+  | `max_page_size`            | `maxPageSize`                     |
+  | `member_routes`            | `memberRoutes`                    |
+  | `meta_show_filters`        | `metaShowFilters`                 |
+  | `meta_show_ordering`       | `metaShowOrdering`                |
+  | `model_options`            | `modelOptions`                    |
+  | `orderby`                  | `orderBy`                         |
+  | `orderdir`                 | `orderDir`                        |
+  | `page_size`                | `pageSize`                        |
+  | `param_name`               | `paramName`                       |
+  | `pk_field`                 | `pkField`                         |
+  | `relation_id_mapping`      | `relationIdMapping`               |
+  | `serialize_record`         | `serializeRecord`                 |
+  | `status_field`             | `statusField`                     |
+
+  `id_field` and `pk_field` are the keys inside a `relationIdMapping` entry;
+  `page_size`, `orderby` and `orderdir` are the `Model.apialize` paging and
+  ordering knobs.
+
+- **Documentation pages are named in camelCase**, like the code they describe.
+  Update any bookmark or link to the old names:
+
+  | Old                                      | New                                    |
+  | ---------------------------------------- | -------------------------------------- |
+  | `documentation/context_helpers.md`       | `documentation/contextHelpers.md`      |
+  | `documentation/create_apialize.md`       | `documentation/createApialize.md`      |
+  | `documentation/model_configuration.md`   | `documentation/modelConfiguration.md`  |
+  | `documentation/records_function.md`      | `documentation/recordsFunction.md`     |
+  | `documentation/relation_id_mapping.md`   | `documentation/relationIdMapping.md`   |
+  | `documentation/single_member_routes.md`  | `documentation/singleMemberRoutes.md`  |
+  | `documentation/single_related_models.md` | `documentation/singleRelatedModels.md` |
+
+- **Context helper methods are camelCase.** `context.applyWhere(...)`,
+  `context.setValue(...)`, `context.cancelOperation(status, response)` and
+  friends. Five of them had no camelCase form at all until now — `setValue`,
+  `setMultipleValues`, `removeValue`, `replaceBody`, `cancelOperation` — and
+  `applyScope` / `applyScopes` now both expose their camelCase name first. Reading a
+  deprecated helper name reports the deprecation once, the same way an option does.
+
+  | Deprecated                  | Use                     |
+  | --------------------------- | ----------------------- |
+  | `apply_where`               | `applyWhere`            |
+  | `apply_multiple_where`      | `applyMultipleWhere`    |
+  | `apply_where_if_not_exists` | `applyWhereIfNotExists` |
+  | `remove_where`              | `removeWhere`           |
+  | `replace_where`             | `replaceWhere`          |
+  | `apply_include`             | `applyInclude`          |
+  | `apply_options`             | `applyOptions`          |
+  | `apply_scope`               | `applyScope`            |
+  | `apply_scopes`              | `applyScopes`           |
+  | `set_value`                 | `setValue`              |
+  | `set_multiple_values`       | `setMultipleValues`     |
+  | `remove_value`              | `removeValue`           |
+  | `replace_body`              | `replaceBody`           |
+  | `cancel_operation`          | `cancelOperation`       |
+
+  The factory follows the same rule: `create_apialize` → `createApialize`.
+
+- **Context properties are camelCase.** A records function reads
+  `context.countOnly`, and each `context.ordering` item is `{ orderBy, direction }`.
+  `context.model_options` and `context.id_mapping`, already deprecated in the
+  types, now also report themselves when read.
+
+  | Deprecated                    | Use                          |
+  | ----------------------------- | ---------------------------- |
+  | `context.count_only`          | `context.countOnly`          |
+  | `context.ordering[].order_by` | `context.ordering[].orderBy` |
+  | `context.model_options`       | `context.modelOptions`       |
+  | `context.id_mapping`          | `context.idMapping`          |
+
+- **Request names are camelCase**: the `api:*` query parameters, search body
+  keys, `ordering` items and filter operators. `api:page`, `api:force`,
+  `filtering`, `paging.page`, `paging.size`, `direction`, `and`, `or` and the
+  single-word operators (`eq`, `in`, `contains`, `icontains`, …) were already
+  camelCase-compatible and are unchanged.
+
+  ```http
+  GET /items?api:pageSize=25&api:orderBy=-score&name:startsWith=Ap&api:countOnly=true
+  ```
+
+  ```json
+  {
+    "filtering": { "status": { "notIn": ["archived"] }, "note": { "isEmpty": true } },
+    "ordering": [{ "orderBy": "name", "direction": "ASC" }],
+    "paging": { "page": 1, "size": 25 },
+    "includeDeleted": true,
+    "countOnly": false
+  }
+  ```
+
+  | Deprecated                 | Use                   |
+  | -------------------------- | --------------------- |
+  | `?api:page_size`           | `?api:pageSize`       |
+  | `?api:order_by`            | `?api:orderBy`        |
+  | `?api:order_dir`           | `?api:orderDir`       |
+  | `?api:count_only`          | `?api:countOnly`      |
+  | `?api:include_deleted`     | `?api:includeDeleted` |
+  | body `count_only`          | `countOnly`           |
+  | body `include_deleted`     | `includeDeleted`      |
+  | body `paging.page_size`    | `paging.size`         |
+  | `ordering[].order_by`      | `ordering[].orderBy`  |
+  | `ordering[].orderby`       | `ordering[].orderBy`  |
+  | operator `not_in`          | `notIn`               |
+  | operator `not_contains`    | `notContains`         |
+  | operator `not_icontains`   | `notIcontains`        |
+  | operator `starts_with`     | `startsWith`          |
+  | operator `ends_with`       | `endsWith`            |
+  | operator `not_starts_with` | `notStartsWith`       |
+  | operator `not_ends_with`   | `notEndsWith`         |
+  | operator `is_true`         | `isTrue`              |
+  | operator `is_false`        | `isFalse`             |
+  | operator `is_null`         | `isNull`              |
+  | operator `not_null`        | `notNull`             |
+  | operator `is_empty`        | `isEmpty`             |
+  | operator `not_empty`       | `notEmpty`            |
+
+  Operators are renamed in a search body's `filtering` (including inside
+  `and` / `or` branches) and in a list query's `field:operator` keys.
+
+- **`createApialize` is the documented factory name**, and `Model.apialize` knobs
+  are read as `pageSize` / `orderBy` / `orderDir`.
+
+### Deprecated
+
+- **Every snake_case option and helper above is deprecated, not removed.** Supply
+  one and it still works: it is normalized to its camelCase name before anything
+  reads it, and apialize reports the name once per process through the standard
+  pino logger at `warn` level (set `APIALIZE_LOG_LEVEL=error` to silence it, or
+  route it through your own logger the same way errors are routed). Where one
+  object supplies both spellings, the camelCase value wins.
+
+  ```
+  [Apialize] The 'default_page_size' option is deprecated, use 'defaultPageSize' instead. Snake_case option names will stop being read in a future release.
+  ```
+
+- **Every snake_case request name and context property above is deprecated, not
+  removed.** A request that sends one is answered exactly as if it had used the
+  camelCase name; the first time each name is seen the process logs one warning
+  for it (not one per request), through the same logger. Where a request sends
+  both spellings, the camelCase value wins. Deprecated context properties are
+  non-enumerable, so they do not appear in `Object.keys`, spreads or JSON.
+- **`create_apialize` is deprecated** in favour of `createApialize`. It remains
+  exported and reports itself the first time it is called.
+- **`field_aliases` is gone from the type declarations.** It was declared but never
+  implemented; the implemented option has always been `aliases`.
+
+### Added
+
+- **`src/optionAliases.js`** holds the one copy of the rename table. Option
+  normalization happens at the merge choke point (`mergeModelAndUserOptions`) and
+  in the nested `related` / `memberRoutes` / `actions` blocks, so a deprecated
+  name is understood in every place an option can be written — call site,
+  `createApialize` block, `Model.options.apialize`, and per-operation overrides —
+  and nowhere else in the library reads a snake_case name.
+- **Deprecation warnings are testable:** `logger.warnOnce(key, message)`, with
+  `setWarningObserver()` and `resetWarnings()` for tests.
+- **`src/requestAliases.js`** holds the request-side rename tables (query
+  parameters, search body, paging, ordering, filter operators). Every search body
+  is normalized once at the top of the search pipeline, and list queries before
+  they are converted into one, so nothing downstream reads a snake_case request
+  name. It also provides `defineDeprecatedProperty` for the context aliases.
+- **Compatibility suites in `__tests__/deprecated/`** drive every deprecated
+  name through a real request, so the legacy spellings cannot rot silently:
+  `options.test.js` (options, helpers, model knobs, relation id mapping keys),
+  `requestNames.test.js` (query parameters, search body, paging, ordering, every
+  filter operator), `contextNames.test.js` (every deprecated context property,
+  in the pre and post hooks of every operation) and `createApialize.test.js`
+  (the factory). They capture the warnings they trigger rather than writing them
+  to stderr. `usageGuard.test.js` fails the suite if a deprecated name appears in
+  any test outside that folder; its list of names is read from the rename tables
+  in `src`, so it covers names deprecated later without changes.
+
+### Fixed
+
+- `field_aliases` is no longer mentioned in the `aliases` type documentation.
+- **The type smoke test now checks the Express types and `index.d.ts` itself.**
+  `index.d.ts` imports `Request`, `Response` and friends from `express`; the
+  smoke fixture's own `@types/express` sat in its own `node_modules`, out of
+  reach of the root-level `index.d.ts`, so those imports silently resolved to
+  `any`, and `skipLibCheck` hid the resulting error. Misuse of `context.req`,
+  `context.res` or middleware signatures could not fail the check. `@types/express`
+  and `@types/node` are now root dev dependencies and `skipLibCheck` is off, so
+  the check type-checks the declarations themselves as well as their use. This
+  affects only the repository's own check: the published `index.d.ts` is
+  unchanged and still needs `@types/express` installed by the consumer, as before.
+
+### Development
+
+- **`npm test` runs the type smoke check first** (`npm run test:types`, which is
+  `tsc --project typeTests/tsconfig.json`), then the Jest suite. The fixture no
+  longer has its own `package.json`; it uses the root `typescript`,
+  `@types/express` and `@types/node`, so there is no separate install step.
+- **Every file name is camelCase.** Test files, test fixtures and the type
+  fixture folder used a mix of kebab-case and snake_case
+  (`vrm-application.test.js`, `null_empty_filters.test.js`,
+  `fixtures/sqljs-test-helper.js`, `type-tests/`); they are now
+  `vrmApplication.test.js`, `nullEmptyFilters.test.js`,
+  `fixtures/sqljsTestHelper.js` and `typeTests/`. Dot-separated names
+  (`list.maxPageSize.test.js`) keep their dots. The renames were made with
+  `git mv`, so history follows each file.
+
+### What did not change
+
+- Database column names, including Sequelize `underscored: true` naming.
+
 ## [0.8.0] - 2026-08-12
 
 ### Added
@@ -40,7 +333,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   This change is purely additive and backward compatible — model-backed `list`
   and `search` behavior is unchanged. See
-  [documentation/records_function.md](documentation/records_function.md).
+  [documentation/recordsFunction.md](documentation/recordsFunction.md).
 
 - **`create_apialize`** — the instance factory is now exported under a
   snake_case name matching the rest of the public option and helper vocabulary
@@ -99,7 +392,7 @@ modelOptions?)` and on `createApialize` instances. The handler receives the
   includes) to the current query, merging with any includes already present
   instead of replacing them. Available in pre/post hooks as
   `context.apply_include` (camelCase `applyInclude` alias) and on `req.apialize`.
-  See [documentation/context_helpers.md](./documentation/context_helpers.md).
+  See [documentation/contextHelpers.md](./documentation/contextHelpers.md).
 - `apply_options` context helper — applies arbitrary Sequelize query options in a
   single call, replacing verbose `context.apialize.options.*` assignments. `where`
   and `include` are merged with any existing values; other keys (for example
@@ -161,7 +454,7 @@ endpoint config → user input → pre hook`). An `order`, `limit`, or `offset` 
   both snake_case and camelCase option names are supported, along with a
   per-block `model_options`. Resolution precedence is built-in defaults <
   instance defaults < model `apialize` config < call-site options. See
-  [documentation/create_apialize.md](./documentation/create_apialize.md).
+  [documentation/createApialize.md](./documentation/createApialize.md).
 
 ## [0.5.0] - 2026-05-25
 

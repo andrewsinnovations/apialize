@@ -9,7 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { create, destroy, single, list } = require('../../src');
 
 // Helper to build app with given destroy options and modelOptions
@@ -102,7 +102,7 @@ describe('Documentation Examples: destroy.md', () => {
       expect(res.body).toHaveProperty('id', String(id));
     });
 
-    // Documentation: Default id_mapping is 'id'
+    // Documentation: Default idMapping is 'id'
     test('defaults to id field for lookup', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
@@ -138,10 +138,10 @@ describe('Documentation Examples: destroy.md', () => {
   });
 
   describe('Configuration Options: ID Mapping', () => {
-    // Documentation: id_mapping: 'external_id' deletes by external id
-    test('id_mapping allows deletion by custom field', async () => {
+    // Documentation: idMapping: 'external_id' deletes by external id
+    test('idMapping allows deletion by custom field', async () => {
       const ctx = await buildAppAndModel({
-        destroyOptions: { id_mapping: 'external_id' },
+        destroyOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -161,9 +161,9 @@ describe('Documentation Examples: destroy.md', () => {
     });
 
     // Verify record is gone after deletion by custom id
-    test('record is removed when deleted by custom id_mapping', async () => {
+    test('record is removed when deleted by custom idMapping', async () => {
       const ctx = await buildAppAndModel({
-        destroyOptions: { id_mapping: 'external_id' },
+        destroyOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -185,7 +185,7 @@ describe('Documentation Examples: destroy.md', () => {
     // Documentation: Middleware can scope deletions
     test('middleware can scope deletions to specific records', async () => {
       const scopeToUser = (req, res, next) => {
-        req.apialize.apply_where({ user_id: 42 });
+        req.apialize.applyWhere({ user_id: 42 });
         next();
       };
 
@@ -219,7 +219,7 @@ describe('Documentation Examples: destroy.md', () => {
     // Documentation: Parent scoping via middleware
     test('middleware can enforce parent scoping', async () => {
       const scopeToParent = (req, res, next) => {
-        req.apialize.apply_where({ parent_id: 50 });
+        req.apialize.applyWhere({ parent_id: 50 });
         next();
       };
 
@@ -444,10 +444,10 @@ describe('Documentation Examples: destroy.md', () => {
       });
     });
 
-    // Documentation: Custom id_mapping response
-    test('custom id_mapping response uses mapped field value', async () => {
+    // Documentation: Custom idMapping response
+    test('custom idMapping response uses mapped field value', async () => {
       const ctx = await buildAppAndModel({
-        destroyOptions: { id_mapping: 'external_id' },
+        destroyOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -502,10 +502,10 @@ describe('Documentation Examples: destroy.md', () => {
       expect(res.body.success).toBe(false);
     });
 
-    // Documentation: Custom id_mapping with non-existent record
-    test('non-existent record with custom id_mapping returns 404', async () => {
+    // Documentation: Custom idMapping with non-existent record
+    test('non-existent record with custom idMapping returns 404', async () => {
       const ctx = await buildAppAndModel({
-        destroyOptions: { id_mapping: 'external_id' },
+        destroyOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -569,7 +569,7 @@ describe('Documentation Examples: destroy.md', () => {
     // Documentation: Custom ID Mapping with UUID example
     test('Custom ID Mapping with UUID example', async () => {
       const ctx = await buildAppAndModel({
-        destroyOptions: { id_mapping: 'external_id' },
+        destroyOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -592,7 +592,7 @@ describe('Documentation Examples: destroy.md', () => {
     test('With Authentication Scoping example', async () => {
       const scopeToUser = (req, res, next) => {
         // Simulating req.user.id = 42
-        req.apialize.apply_where({ user_id: 42 });
+        req.apialize.applyWhere({ user_id: 42 });
         next();
       };
 

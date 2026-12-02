@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { create, list } = require('../../src');
 
 async function build({ createOptions = {}, listModelOptions = {} } = {}) {
@@ -25,7 +25,7 @@ async function build({ createOptions = {}, listModelOptions = {} } = {}) {
   const app = express();
   app.use(bodyParser.json());
   app.use('/items', create(Item, createOptions));
-  app.use('/items', list(Item, { meta_show_filters: true }, listModelOptions));
+  app.use('/items', list(Item, { metaShowFilters: true }, listModelOptions));
   return { sequelize, Item, app };
 }
 
@@ -41,7 +41,7 @@ describe('create operation: batch array body', () => {
 
   test('creates multiple records atomically and returns array of created objects', async () => {
     const { sequelize: s, app } = await build({
-      createOptions: { allow_bulk_create: true },
+      createOptions: { allowBulkCreate: true },
     });
     sequelize = s;
 
@@ -67,7 +67,7 @@ describe('create operation: batch array body', () => {
 
   test('fails entire batch when one insert violates a constraint (rollback)', async () => {
     const { sequelize: s, app } = await build({
-      createOptions: { allow_bulk_create: true },
+      createOptions: { allowBulkCreate: true },
     });
     sequelize = s;
 
@@ -86,9 +86,9 @@ describe('create operation: batch array body', () => {
     expect(listRes.body.meta.paging.count).toBe(0);
   });
 
-  test('respects id_mapping in batch response by mirroring mapped value into id', async () => {
+  test('respects idMapping in batch response by mirroring mapped value into id', async () => {
     const { sequelize: s, app } = await build({
-      createOptions: { id_mapping: 'external_id', allow_bulk_create: true },
+      createOptions: { idMapping: 'external_id', allowBulkCreate: true },
     });
     sequelize = s;
 
@@ -104,7 +104,7 @@ describe('create operation: batch array body', () => {
     expect(res.body.ids).toEqual(['m1', 'm2']);
   });
 
-  test('returns 400 when allow_bulk_create is false (default) and body is array', async () => {
+  test('returns 400 when allowBulkCreate is false (default) and body is array', async () => {
     const { sequelize: s, app } = await build();
     sequelize = s;
 

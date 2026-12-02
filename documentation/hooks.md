@@ -68,22 +68,20 @@ app.use(
 
 ## Context Object
 
-The context object provides access to the request, response, models, and operation-specific data. It also includes [context helpers](context_helpers.md) for common operations.
+The context object provides access to the request, response, models, and operation-specific data. It also includes [context helpers](contextHelpers.md) for common operations.
 
 ### Common Properties (All Operations)
 
-| Property                | Type       | Description                                         |
-| ----------------------- | ---------- | --------------------------------------------------- |
-| `context.model`         | `Model`    | The Sequelize model for the operation               |
-| `context.models`        | `Object`   | All Sequelize models keyed by name                  |
-| `context.req`           | `Request`  | Express request object                              |
-| `context.res`           | `Response` | Express response object                             |
-| `context.preResult`     | `any`      | Return value from the last pre hook (in post hooks) |
-| `context.payload`       | `Object`   | Response payload (modifiable in post hooks)         |
-| `context.idMapping`     | `string`   | The ID mapping field name                           |
-| `context.id_mapping`    | `string`   | Snake_case alias for `idMapping`                    |
-| `context.modelOptions`  | `Object`   | The modelOptions passed to the operation            |
-| `context.model_options` | `Object`   | Snake_case alias for `modelOptions`                 |
+| Property               | Type       | Description                                         |
+| ---------------------- | ---------- | --------------------------------------------------- |
+| `context.model`        | `Model`    | The Sequelize model for the operation               |
+| `context.models`       | `Object`   | All Sequelize models keyed by name                  |
+| `context.req`          | `Request`  | Express request object                              |
+| `context.res`          | `Response` | Express response object                             |
+| `context.preResult`    | `any`      | Return value from the last pre hook (in post hooks) |
+| `context.payload`      | `Object`   | Response payload (modifiable in post hooks)         |
+| `context.idMapping`    | `string`   | The ID mapping field name                           |
+| `context.modelOptions` | `Object`   | The modelOptions passed to the operation            |
 
 ### Operation-Specific Properties
 
@@ -128,34 +126,34 @@ The context object provides access to the request, response, models, and operati
 
 ## Context Helpers
 
-The context object includes helper functions for common operations. See [Context Helpers](context_helpers.md) for complete documentation.
+The context object includes helper functions for common operations. See [Context Helpers](contextHelpers.md) for complete documentation.
 
 ### Query Helpers
 
-| Helper                                  | Description                                   |
-| --------------------------------------- | --------------------------------------------- |
-| `apply_where(conditions)`               | Add WHERE conditions to the query             |
-| `apply_multiple_where(array)`           | Apply multiple WHERE conditions at once       |
-| `apply_where_if_not_exists(conditions)` | Add WHERE conditions only if they don't exist |
-| `remove_where(keys)`                    | Remove conditions from WHERE clause           |
-| `replace_where(newWhere)`               | Replace entire WHERE clause                   |
-| `apply_scope(name, ...args)`            | Apply a Sequelize scope                       |
-| `apply_scopes(array)`                   | Apply multiple scopes at once                 |
+| Helper                              | Description                                   |
+| ----------------------------------- | --------------------------------------------- |
+| `applyWhere(conditions)`            | Add WHERE conditions to the query             |
+| `applyMultipleWhere(array)`         | Apply multiple WHERE conditions at once       |
+| `applyWhereIfNotExists(conditions)` | Add WHERE conditions only if they don't exist |
+| `removeWhere(keys)`                 | Remove conditions from WHERE clause           |
+| `replaceWhere(newWhere)`            | Replace entire WHERE clause                   |
+| `applyScope(name, ...args)`         | Apply a Sequelize scope                       |
+| `applyScopes(array)`                | Apply multiple scopes at once                 |
 
 ### Body Helpers (create/update/patch only)
 
-| Helper                        | Description                            |
-| ----------------------------- | -------------------------------------- |
-| `set_value(key, value)`       | Set a single value in the request body |
-| `set_multiple_values(values)` | Set multiple values at once            |
-| `remove_value(keys)`          | Remove values from the request body    |
-| `replace_body(newBody)`       | Replace entire request body            |
+| Helper                      | Description                            |
+| --------------------------- | -------------------------------------- |
+| `setValue(key, value)`      | Set a single value in the request body |
+| `setMultipleValues(values)` | Set multiple values at once            |
+| `removeValue(keys)`         | Remove values from the request body    |
+| `replaceBody(newBody)`      | Replace entire request body            |
 
 ### Operation Control
 
-| Helper                               | Description                                 |
-| ------------------------------------ | ------------------------------------------- |
-| `cancel_operation(status, response)` | Cancel operation and return custom response |
+| Helper                              | Description                                 |
+| ----------------------------------- | ------------------------------------------- |
+| `cancelOperation(status, response)` | Cancel operation and return custom response |
 
 **Example:**
 
@@ -165,14 +163,14 @@ app.use(
   create(Item, {
     pre: async context => {
       // Apply tenant filter
-      context.apply_where({ tenant_id: context.req.user.tenantId });
+      context.applyWhere({ tenant_id: context.req.user.tenantId });
 
       // Auto-populate fields
-      context.set_value('created_by', context.req.user.id);
+      context.setValue('created_by', context.req.user.id);
 
       // Validation
       if (context.req.body.price < 0) {
-        context.cancel_operation(400, {
+        context.cancelOperation(400, {
           success: false,
           error: 'Price cannot be negative',
         });
@@ -336,8 +334,8 @@ app.use(
   '/items',
   create(Item, {
     pre: async context => {
-      // Add created_by from authenticated user using set_value helper
-      context.set_value('created_by', context.req.user?.id);
+      // Add created_by from authenticated user using setValue helper
+      context.setValue('created_by', context.req.user?.id);
     },
   }),
 );
@@ -400,8 +398,8 @@ app.use(
   create(Item, {
     pre: async context => {
       if (context.req.body.price < 0) {
-        // Use cancel_operation helper to stop execution and return error
-        context.cancel_operation(400, {
+        // Use cancelOperation helper to stop execution and return error
+        context.cancelOperation(400, {
           success: false,
           error: 'Price cannot be negative',
         });
@@ -517,7 +515,7 @@ app.use(
 
 ### Sending Custom Error Responses
 
-Use `cancel_operation` helper to send a custom error response and stop execution:
+Use `cancelOperation` helper to send a custom error response and stop execution:
 
 ```javascript
 app.use(
@@ -525,7 +523,7 @@ app.use(
   create(Item, {
     pre: async context => {
       if (!isValidCategory(context.req.body.category)) {
-        context.cancel_operation(400, {
+        context.cancelOperation(400, {
           success: false,
           error: 'Invalid category',
         });
@@ -621,9 +619,9 @@ await RelatedModel.create(data, { transaction: context.transaction });
 await RelatedModel.create(data); // Won't roll back if main op fails
 ```
 
-### 4. Use cancel_operation for Validation Errors
+### 4. Use cancelOperation for Validation Errors
 
-Use the `cancel_operation` helper to send error responses and stop execution:
+Use the `cancelOperation` helper to send error responses and stop execution:
 
 ```javascript
 app.use(
@@ -631,7 +629,7 @@ app.use(
   create(Item, {
     pre: async context => {
       if (invalid) {
-        context.cancel_operation(400, { error: 'Invalid' });
+        context.cancelOperation(400, { error: 'Invalid' });
         return;
       }
       // Continue with operation...
@@ -649,7 +647,7 @@ app.use(
     // Validation in pre hook
     pre: async context => {
       if (!isValid(context.req.body)) {
-        context.cancel_operation(400, { error: 'Validation failed' });
+        context.cancelOperation(400, { error: 'Validation failed' });
         return;
       }
     },

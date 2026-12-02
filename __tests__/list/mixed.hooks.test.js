@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { create, _single, update, list } = require('../../src');
 
 async function build() {
@@ -144,12 +144,12 @@ describe('mixed hooks: single functions and arrays together', () => {
         pre: [
           async ctx => {
             // First pre hook: filter by status
-            ctx.apply_where({ status: 'active' });
+            ctx.applyWhere({ status: 'active' });
             return { step: 1 };
           },
           async ctx => {
             // Second pre hook: further filter by price > 20
-            ctx.apply_where({ price: { [Op.gt]: 20 } });
+            ctx.applyWhere({ price: { [Op.gt]: 20 } });
             return { step: 2, whereModified: true };
           },
         ],

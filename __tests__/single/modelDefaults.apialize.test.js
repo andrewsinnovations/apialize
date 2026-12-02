@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create, _list, _update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
@@ -42,19 +42,19 @@ describe('Model-based apialize configuration', () => {
         apialize: {
           default: {
             // Applied to all operations by default
-            id_mapping: 'external_id',
+            idMapping: 'external_id',
           },
           list: {
             default: {
               // Applied to list operations
-              default_page_size: 50,
-              default_order_by: 'name',
+              defaultPageSize: 50,
+              defaultOrderBy: 'name',
             },
           },
           single: {
             default: {
               // Applied to single operations
-              param_name: 'external_id',
+              paramName: 'external_id',
             },
           },
           create: {
@@ -76,7 +76,7 @@ describe('Model-based apialize configuration', () => {
   });
 
   describe('default configuration (applied to all operations)', () => {
-    test('should use id_mapping from model default for single operation', async () => {
+    test('should use idMapping from model default for single operation', async () => {
       app.use('/items', create(TestModel));
       app.use('/items', single(TestModel));
 
@@ -99,7 +99,7 @@ describe('Model-based apialize configuration', () => {
   });
 
   describe('operation-specific configuration', () => {
-    test('should use param_name from model config for single operation', async () => {
+    test('should use paramName from model config for single operation', async () => {
       app.use('/items', create(TestModel));
       app.use('/items', single(TestModel));
 
@@ -110,7 +110,7 @@ describe('Model-based apialize configuration', () => {
 
       expect(createRes.status).toBe(201);
 
-      // Single should use param_name: 'external_id' from model config
+      // Single should use paramName: 'external_id' from model config
       const getRes = await request(app).get('/items/ext-param-test');
       expect(getRes.status).toBe(200);
       expect(getRes.body).toMatchObject({
@@ -121,10 +121,10 @@ describe('Model-based apialize configuration', () => {
   });
 
   describe('user options override model configuration', () => {
-    test('should allow user to override id_mapping from model config', async () => {
-      // Override model config with explicit id_mapping: 'id' for both operations
-      app.use('/items', create(TestModel, { id_mapping: 'id' }));
-      app.use('/items', single(TestModel, { id_mapping: 'id', param_name: 'id' }));
+    test('should allow user to override idMapping from model config', async () => {
+      // Override model config with explicit idMapping: 'id' for both operations
+      app.use('/items', create(TestModel, { idMapping: 'id' }));
+      app.use('/items', single(TestModel, { idMapping: 'id', paramName: 'id' }));
 
       // Create a test record
       const createRes = await request(app)
@@ -147,10 +147,10 @@ describe('Model-based apialize configuration', () => {
       });
     });
 
-    test('should allow user to override param_name from model config', async () => {
-      app.use('/items', create(TestModel, { param_name: 'id', id_mapping: 'id' }));
-      // Override model config with explicit param_name: 'id'
-      app.use('/items', single(TestModel, { param_name: 'id', id_mapping: 'id' }));
+    test('should allow user to override paramName from model config', async () => {
+      app.use('/items', create(TestModel, { paramName: 'id', idMapping: 'id' }));
+      // Override model config with explicit paramName: 'id'
+      app.use('/items', single(TestModel, { paramName: 'id', idMapping: 'id' }));
 
       // Create a test record
       const createRes = await request(app)
@@ -160,7 +160,7 @@ describe('Model-based apialize configuration', () => {
       expect(createRes.status).toBe(201);
       const recordId = createRes.body.id;
 
-      // Single should use param_name: 'id' from user options
+      // Single should use paramName: 'id' from user options
       const getRes = await request(app).get(`/items/${recordId}`);
       expect(getRes.status).toBe(200);
       expect(getRes.body).toMatchObject({
@@ -205,7 +205,7 @@ describe('Model-based apialize configuration', () => {
           timestamps: false,
           apialize: {
             default: {
-              id_mapping: 'country_code',
+              idMapping: 'country_code',
             },
           },
         },
@@ -239,7 +239,7 @@ describe('Model-based apialize configuration', () => {
           timestamps: false,
           apialize: {
             default: {
-              id_mapping: 'state_code',
+              idMapping: 'state_code',
             },
           },
         },
@@ -273,7 +273,7 @@ describe('Model-based apialize configuration', () => {
           timestamps: false,
           apialize: {
             default: {
-              id_mapping: 'city_code',
+              idMapping: 'city_code',
             },
           },
         },
@@ -307,11 +307,11 @@ describe('Model-based apialize configuration', () => {
           timestamps: false,
           apialize: {
             default: {
-              id_mapping: 'location_code',
+              idMapping: 'location_code',
             },
             single: {
               default: {
-                param_name: 'location_code',
+                paramName: 'location_code',
               },
             },
           },
@@ -338,11 +338,11 @@ describe('Model-based apialize configuration', () => {
       await Country.destroy({ where: {}, force: true });
     });
 
-    test('should apply id_mapping to three levels of nested related models', async () => {
+    test('should apply idMapping to three levels of nested related models', async () => {
       const testApp = express();
       testApp.use(bodyParser.json());
 
-      // Create endpoints - rely on model defaults for id_mapping
+      // Create endpoints - rely on model defaults for idMapping
       testApp.use(
         '/locations',
         single(
@@ -401,24 +401,24 @@ describe('Model-based apialize configuration', () => {
       expect(getRes.status).toBe(200);
       expect(getRes.body.success).toBe(true);
 
-      // Check that location uses id_mapping
+      // Check that location uses idMapping
       expect(getRes.body.record.id).toBe('LOC-001');
       expect(getRes.body.record.name).toBe('Downtown Office');
       expect(getRes.body.record).not.toHaveProperty('location_code');
 
-      // Check level 1: City uses id_mapping
+      // Check level 1: City uses idMapping
       expect(getRes.body.record.city).toBeDefined();
       expect(getRes.body.record.city.id).toBe('SF');
       expect(getRes.body.record.city.name).toBe('San Francisco');
       expect(getRes.body.record.city).not.toHaveProperty('city_code');
 
-      // Check level 2: State uses id_mapping
+      // Check level 2: State uses idMapping
       expect(getRes.body.record.city.state).toBeDefined();
       expect(getRes.body.record.city.state.id).toBe('CA');
       expect(getRes.body.record.city.state.name).toBe('California');
       expect(getRes.body.record.city.state).not.toHaveProperty('state_code');
 
-      // Check level 3: Country uses id_mapping
+      // Check level 3: Country uses idMapping
       expect(getRes.body.record.city.state.country).toBeDefined();
       expect(getRes.body.record.city.state.country.id).toBe('US');
       expect(getRes.body.record.city.state.country.name).toBe('United States');
@@ -488,7 +488,7 @@ describe('Model-based apialize configuration', () => {
   });
 
   describe('custom apialize context', () => {
-    test('should use non-default context when apialize_context is specified', async () => {
+    test('should use non-default context when apializeContext is specified', async () => {
       const CustomContextModel = sequelize.define(
         'CustomContextModel',
         {
@@ -515,15 +515,15 @@ describe('Model-based apialize configuration', () => {
           timestamps: false,
           apialize: {
             default: {
-              id_mapping: 'external_id',
+              idMapping: 'external_id',
             },
             single: {
               default: {
-                param_name: 'external_id',
+                paramName: 'external_id',
               },
               alternate: {
-                id_mapping: 'alt_id',
-                param_name: 'alt_id',
+                idMapping: 'alt_id',
+                paramName: 'alt_id',
               },
             },
           },
@@ -542,7 +542,7 @@ describe('Model-based apialize configuration', () => {
       testApp.use('/items', single(CustomContextModel));
 
       // Single endpoint using alternate context
-      testApp.use('/alt-items', single(CustomContextModel, { apialize_context: 'alternate' }));
+      testApp.use('/alt-items', single(CustomContextModel, { apializeContext: 'alternate' }));
 
       // Create a test record
       const _item = await CustomContextModel.create({

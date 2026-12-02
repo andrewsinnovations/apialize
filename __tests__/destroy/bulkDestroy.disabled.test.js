@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create } = require('../../src');
 
 describe('bulk delete can be disabled per related config', () => {
@@ -70,7 +70,7 @@ describe('bulk delete can be disabled per related config', () => {
                 model: Comment,
                 operations: ['list', 'post', 'get', 'delete'],
                 perOperation: {
-                  delete: { allow_bulk_delete: false, id_mapping: 'keyx' },
+                  delete: { allowBulkDelete: false, idMapping: 'keyx' },
                 },
               },
             ],

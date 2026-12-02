@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { search, _list } = require('../../src');
 
 async function buildAppAndModels() {
@@ -128,7 +128,7 @@ function getSongTitles(res) {
   return res.body.data.map(r => r.title);
 }
 
-describe('relation_id_mapping feature', () => {
+describe('relationIdMapping feature', () => {
   let sequelize;
 
   afterEach(async () => {
@@ -138,22 +138,22 @@ describe('relation_id_mapping feature', () => {
     }
   });
 
-  describe('search endpoint with relation_id_mapping', () => {
+  describe('search endpoint with relationIdMapping', () => {
     test('filters by artist.id using external_id mapping', async () => {
       const ctx = await buildAppAndModels();
       sequelize = ctx.sequelize;
       const { Artist, Album, Song, app } = ctx;
       const _seedData = await seed(Artist, Album, Song);
 
-      // Configure search with relation_id_mapping
+      // Configure search with relationIdMapping
       app.use(
         '/songs',
         search(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -196,15 +196,15 @@ describe('relation_id_mapping feature', () => {
       const { Artist, Album, Song, app } = ctx;
       await seed(Artist, Album, Song);
 
-      // Configure search with relation_id_mapping
+      // Configure search with relationIdMapping
       app.use(
         '/songs',
         search(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -241,9 +241,9 @@ describe('relation_id_mapping feature', () => {
         search(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -285,9 +285,9 @@ describe('relation_id_mapping feature', () => {
         search(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -303,7 +303,7 @@ describe('relation_id_mapping feature', () => {
       const res = await request(app)
         .post('/songs/search')
         .send({
-          ordering: [{ order_by: 'artist.id', direction: 'DESC' }],
+          ordering: [{ orderBy: 'artist.id', direction: 'DESC' }],
         });
 
       expect(res.status).toBe(200);
@@ -317,7 +317,7 @@ describe('relation_id_mapping feature', () => {
       ]);
     });
 
-    test('works with partial relation_id_mapping configuration', async () => {
+    test('works with partial relationIdMapping configuration', async () => {
       const ctx = await buildAppAndModels();
       sequelize = ctx.sequelize;
       const { Artist, Album, Song, app } = ctx;
@@ -329,8 +329,8 @@ describe('relation_id_mapping feature', () => {
         search(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
               // Album intentionally omitted - should use regular id
             ],
           },
@@ -382,9 +382,9 @@ describe('relation_id_mapping feature', () => {
         search(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -396,7 +396,7 @@ describe('relation_id_mapping feature', () => {
         ),
       );
 
-      // artist.name should not be affected by relation_id_mapping
+      // artist.name should not be affected by relationIdMapping
       const res = await request(app)
         .post('/songs/search')
         .send({
@@ -413,20 +413,20 @@ describe('relation_id_mapping feature', () => {
   });
 
   describe('error handling', () => {
-    test('handles invalid relation_id_mapping gracefully', async () => {
+    test('handles invalid relationIdMapping gracefully', async () => {
       const ctx = await buildAppAndModels();
       sequelize = ctx.sequelize;
       const { Artist, Album, Song, app } = ctx;
       await seed(Artist, Album, Song);
 
-      // Configure with invalid mapping (missing id_field)
+      // Configure with invalid mapping (missing idField)
       app.use(
         '/songs',
         search(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist }, // Missing id_field
+            relationIdMapping: [
+              { model: Artist }, // Missing idField
             ],
           },
           {
@@ -459,7 +459,7 @@ describe('relation_id_mapping feature', () => {
         search(
           Song,
           {
-            relation_id_mapping: [{ model: Artist, id_field: 'nonexistent_field' }],
+            relationIdMapping: [{ model: Artist, idField: 'nonexistent_field' }],
           },
           {
             include: [{ model: Artist, as: 'artist' }],
@@ -479,23 +479,23 @@ describe('relation_id_mapping feature', () => {
     });
   });
 
-  describe('combination with regular id_mapping', () => {
-    test('works together with root model id_mapping', async () => {
+  describe('combination with regular idMapping', () => {
+    test('works together with root model idMapping', async () => {
       const ctx = await buildAppAndModels();
       sequelize = ctx.sequelize;
       const { Artist, Album, Song, app } = ctx;
       await seed(Artist, Album, Song);
 
-      // Configure both root id_mapping and relation_id_mapping
+      // Configure both root idMapping and relationIdMapping
       app.use(
         '/songs',
         search(
           Song,
           {
-            id_mapping: 'external_id', // Root model uses external_id for id
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            idMapping: 'external_id', // Root model uses external_id for id
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -523,7 +523,7 @@ describe('relation_id_mapping feature', () => {
         'Symphony No. 5 - Movement 2',
       ]);
 
-      // Response should use external_id as id field due to root id_mapping
+      // Response should use external_id as id field due to root idMapping
       expect(res.body.data[0].id).toBe('song-sym5-1');
       expect(res.body.data[1].id).toBe('song-sym5-2');
     });

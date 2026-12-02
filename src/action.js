@@ -24,8 +24,8 @@ const WRITE_METHODS = ['post', 'put', 'patch', 'delete'];
 
 const ACTION_DEFAULTS = {
   method: 'post',
-  id_mapping: 'id',
-  status_field: 'status',
+  idMapping: 'id',
+  statusField: 'status',
   public: false,
   load: null,
   from: undefined,
@@ -101,9 +101,8 @@ function buildActionConfig(model, options, instanceConfig) {
 
   config.method = String(config.method || 'post').toLowerCase();
   config.path = config.path ? ensureLeadingSlash(String(config.path)) : config.path;
-  config.param_name =
-    config.param_name || (config.path ? firstParamName(config.path) : null) || 'id';
-  config.is_resource = config.path ? firstParamName(config.path) !== null : false;
+  config.paramName = config.paramName || (config.path ? firstParamName(config.path) : null) || 'id';
+  config.isResource = config.path ? firstParamName(config.path) !== null : false;
   config.load = config.load || {};
 
   const isWriteMethod = WRITE_METHODS.indexOf(config.method) !== -1;
@@ -156,33 +155,33 @@ function validateActionConfig(config, model) {
     throw new Error('[action] serialize must be a function');
   }
 
-  if (config.serialize_record && typeof config.serialize_record !== 'function') {
-    throw new Error('[action] serialize_record must be a function');
+  if (config.serializeRecord && typeof config.serializeRecord !== 'function') {
+    throw new Error('[action] serializeRecord must be a function');
   }
 
-  if (config.id_mapping && typeof config.id_mapping !== 'string') {
-    throw new Error('[action] id_mapping must be a string');
+  if (config.idMapping && typeof config.idMapping !== 'string') {
+    throw new Error('[action] idMapping must be a string');
   }
 
   const hasTransition = Array.isArray(config.from) || config.to !== undefined;
-  if (hasTransition && !config.is_resource) {
+  if (hasTransition && !config.isResource) {
     throw new Error('[action] from/to require a resource action (a path with a route param)');
   }
 
-  if (hasTransition && typeof config.status_field !== 'string') {
-    throw new Error('[action] status_field must be a string when from/to are used');
+  if (hasTransition && typeof config.statusField !== 'string') {
+    throw new Error('[action] statusField must be a string when from/to are used');
   }
 
   if (config.load && config.load.lock === true && config.transaction === false) {
     throw new Error('[action] load.lock requires a transaction (transaction: true)');
   }
 
-  if (config.id_mapping && config.id_mapping !== 'id' && model) {
+  if (config.idMapping && config.idMapping !== 'id' && model) {
     const hasRawAttributes = model.rawAttributes && typeof model.rawAttributes === 'object';
-    if (hasRawAttributes && !(config.id_mapping in model.rawAttributes)) {
+    if (hasRawAttributes && !(config.idMapping in model.rawAttributes)) {
       const availableFields = Object.keys(model.rawAttributes).join(', ');
       throw new Error(
-        `[action] id_mapping field '${config.id_mapping}' does not exist on model. Available fields: ${availableFields}`,
+        `[action] idMapping field '${config.idMapping}' does not exist on model. Available fields: ${availableFields}`,
       );
     }
   }
@@ -191,7 +190,7 @@ function validateActionConfig(config, model) {
 /**
  * Builds the Sequelize `findOne` options for a resource action's scoped load,
  * composing the model-level where, the configured `load` scoping and anything
- * `pre` hooks applied via `apply_where` / `apply_include` (mirroring how
+ * `pre` hooks applied via `applyWhere` / `applyInclude` (mirroring how
  * `single` composes `req.apialize.options`).
  * @param {Object} context - The operation context
  * @param {Object} config - The resolved config
@@ -202,14 +201,14 @@ function buildLoadOptions(context, config, effectiveModelOptions) {
   const req = context.req;
   const load = config.load || {};
 
-  const paramValue = req.params[config.param_name];
+  const paramValue = req.params[config.paramName];
   const modelWhere = (effectiveModelOptions && effectiveModelOptions.where) || {};
   const loadWhere = resolveLoadValue(load.where, context) || {};
   const reqOptionsWhere =
     (req.apialize && req.apialize.options && req.apialize.options.where) || {};
 
   const where = Object.assign({}, modelWhere, loadWhere, reqOptionsWhere, {
-    [config.id_mapping]: paramValue,
+    [config.idMapping]: paramValue,
   });
 
   const findOptions = { where };
@@ -252,7 +251,7 @@ function buildSuccessPayload(context, handlerResult, config) {
   if (context.record) {
     return {
       success: true,
-      record: recordToPlain(context.record, config.id_mapping),
+      record: recordToPlain(context.record, config.idMapping),
     };
   }
 
@@ -300,7 +299,7 @@ async function rejectAction(context, statusCode, payload) {
 async function runAction(context, config, effectiveModelOptions) {
   const res = context.res;
 
-  if (config.is_resource) {
+  if (config.isResource) {
     const findOptions = buildLoadOptions(context, config, effectiveModelOptions);
     const record = await context.model.findOne(findOptions);
 
@@ -314,7 +313,7 @@ async function runAction(context, config, effectiveModelOptions) {
     context.record = record;
 
     if (Array.isArray(config.from)) {
-      const current = readStatus(record, config.status_field);
+      const current = readStatus(record, config.statusField);
       if (config.from.indexOf(current) === -1) {
         return rejectAction(context, 409, {
           success: false,
@@ -335,9 +334,9 @@ async function runAction(context, config, effectiveModelOptions) {
 
   if (config.to !== undefined && context.record) {
     if (typeof context.record.set === 'function') {
-      context.record.set(config.status_field, config.to);
+      context.record.set(config.statusField, config.to);
     } else {
-      context.record[config.status_field] = config.to;
+      context.record[config.statusField] = config.to;
     }
     const saveOptions = {};
     if (context.transaction) {
@@ -433,10 +432,10 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
           req,
           res,
           modelOptions: effectiveModelOptions,
-          idMapping: config.id_mapping,
+          idMapping: config.idMapping,
           contextExtras: { operationType: 'action' },
           serialize: config.serialize,
-          serializeRecord: config.serialize_record,
+          serializeRecord: config.serializeRecord,
           authorize: config.authorize,
         },
         async ctx => runAction(ctx, config, effectiveModelOptions),
@@ -480,12 +479,12 @@ function action(model, options = {}, modelOptions = {}, instanceConfig = {}) {
       config: {
         method: config.method,
         path: config.path,
-        id_mapping: config.id_mapping,
-        param_name: config.param_name,
+        idMapping: config.idMapping,
+        paramName: config.paramName,
         from: config.from,
         to: config.to,
-        status_field: config.status_field,
-        is_resource: config.is_resource,
+        statusField: config.statusField,
+        isResource: config.isResource,
         transaction: config.transaction,
       },
     },

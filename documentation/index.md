@@ -22,35 +22,35 @@ Apialize provides the following operations for building your API:
 
 | Guide                                               | Description                                                                                     |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| [create_apialize](create_apialize.md)               | Share application-wide default options across a single apialize object                          |
-| [Model Configuration](model_configuration.md)       | Configure apialize defaults and contexts directly in your models                                |
-| [Records Function](records_function.md)             | Back `list`/`search` with a function instead of a model                                         |
+| [createApialize](createApialize.md)                 | Share application-wide default options across a single apialize object                          |
+| [Model Configuration](modelConfiguration.md)        | Configure apialize defaults and contexts directly in your models                                |
+| [Records Function](recordsFunction.md)              | Back `list`/`search` with a function instead of a model                                         |
 | [Field Aliasing](aliasing.md)                       | Map external API field names to internal database column names                                  |
-| [Context Helpers](context_helpers.md)               | Helper functions for filtering, scoping, and modifying data in hooks                            |
+| [Context Helpers](contextHelpers.md)                | Helper functions for filtering, scoping, and modifying data in hooks                            |
 | [Filtering](filtering.md)                           | Filter operators and syntax for list and search operations                                      |
 | [Flattening](flattening.md)                         | Flatten nested relationships into parent records                                                |
 | [Custom Serialization of Results](serialization.md) | Reshape each record or replace the whole response envelope                                      |
 | [Authorization](authorization.md)                   | Gate access to each call with an `authorize` function                                           |
 | [Hooks](hooks.md)                                   | Pre and post hooks for custom logic during operations                                           |
-| [Relation ID Mapping](relation_id_mapping.md)       | Map external IDs for related models in filters and responses                                    |
+| [Relation ID Mapping](relationIdMapping.md)         | Map external IDs for related models in filters and responses                                    |
 | [Actions](actions.md)                               | First-class custom verbs with authorize, scoped load, transaction, hooks, and transition guards |
-| [Single - Member Routes](single_member_routes.md)   | Custom action routes on single resources                                                        |
-| [Single - Related Models](single_related_models.md) | Nested CRUD endpoints for related models                                                        |
+| [Single - Member Routes](singleMemberRoutes.md)     | Custom action routes on single resources                                                        |
+| [Single - Related Models](singleRelatedModels.md)   | Nested CRUD endpoints for related models                                                        |
 | [OpenAPI Generation](openapi.md)                    | Auto-generate an OpenAPI 3.1 spec for Swagger UI, codegen, GPT GPTs                             |
 
 ## Quick Start
 
-Start by creating a shared apialize instance with `create_apialize`. This is
+Start by creating a shared apialize instance with `createApialize`. This is
 where you set your application-wide defaults once. Export it from a single
 module and reuse it across your whole app:
 
 ```javascript
 // apialize.js
-const { create_apialize } = require('apialize');
+const { createApialize } = require('apialize');
 
-module.exports = create_apialize({
+module.exports = createApialize({
   default: {
-    id_mapping: 'id',
+    idMapping: 'id',
   },
   search: {
     defaultPageSize: 25,
@@ -79,7 +79,7 @@ app.listen(3000);
 Every builder on the instance (`crud`, `list`, `single`, `create`, `update`,
 `patch`, `destroy`, `search`) applies the defaults you configured. Options set
 on a model or passed at the call site still take precedence. See
-[create_apialize](create_apialize.md) for the full configuration reference.
+[createApialize](createApialize.md) for the full configuration reference.
 
 This creates the following endpoints:
 
@@ -133,8 +133,8 @@ app.use(
     Item,
     {
       // Operation-specific options
-      allow_filtering_on: ['category', 'status'],
-      allow_ordering_on: ['name', 'created_at'],
+      allowFilteringOn: ['category', 'status'],
+      allowOrderingOn: ['name', 'created_at'],
     },
     {
       // Model options (shared configuration)
@@ -161,8 +161,8 @@ const Item = sequelize.define(
   {
     apialize: {
       default: {
-        allow_filtering_on: ['category', 'status'],
-        allow_ordering_on: ['name', 'created_at'],
+        allowFilteringOn: ['category', 'status'],
+        allowOrderingOn: ['name', 'created_at'],
         aliases: { externalName: 'internalColumn' },
       },
     },
@@ -170,43 +170,65 @@ const Item = sequelize.define(
 );
 ```
 
-Options set at the endpoint level will override model-level defaults. For more details and examples, see the [Model Configuration](model_configuration.md) guide.
+Options set at the endpoint level will override model-level defaults. For more details and examples, see the [Model Configuration](modelConfiguration.md) guide.
 
 ## Default Configuration
 
 The following are the default configuration values that apialize uses for each operation. Any options you pass will override these defaults.
 
-| Option                     | list    | search      | single | create  | update | patch  | destroy |
-| -------------------------- | ------- | ----------- | ------ | ------- | ------ | ------ | ------- |
-| `aliases`                  | `null`  | `null`      | `null` | `null`  | `null` | `null` | -       |
-| `allow_bulk_create`        | -       | -           | -      | `false` | -      | -      | -       |
-| `allow_filtering`          | `true`  | -           | -      | -       | -      | -      | -       |
-| `allow_filtering_on`       | `null`  | `null`      | -      | -       | -      | -      | -       |
-| `allow_ordering`           | `true`  | -           | -      | -       | -      | -      | -       |
-| `allow_ordering_on`        | `null`  | `null`      | -      | -       | -      | -      | -       |
-| `allowed_fields`           | -       | -           | -      | `null`  | `null` | `null` | -       |
-| `authorize`                | `null`  | `null`      | `null` | `null`  | `null` | `null` | `null`  |
-| `auto_relation_id_mapping` | `true`  | `true`      | `true` | `true`  | `true` | `true` | -       |
-| `block_filtering_on`       | `null`  | `null`      | -      | -       | -      | -      | -       |
-| `block_ordering_on`        | `null`  | `null`      | -      | -       | -      | -      | -       |
-| `blocked_fields`           | -       | -           | -      | `null`  | `null` | `null` | -       |
-| `default_order_by`         | `'id'`  | `'id'`      | -      | -       | -      | -      | -       |
-| `default_order_dir`        | `'ASC'` | `'ASC'`     | -      | -       | -      | -      | -       |
-| `default_page_size`        | `100`   | `100`       | -      | -       | -      | -      | -       |
-| `disable_subquery`         | `true`  | `true`      | -      | -       | -      | -      | -       |
-| `error`                    | `pino`  | `pino`      | `pino` | `pino`  | `pino` | `pino` | `pino`  |
-| `flattening`               | `null`  | `null`      | `null` | -       | -      | -      | -       |
-| `id_mapping`               | `'id'`  | `'id'`      | `'id'` | `'id'`  | `'id'` | `'id'` | `'id'`  |
-| `member_routes`            | -       | -           | `[]`   | -       | -      | -      | -       |
-| `meta_show_filters`        | `false` | `false`     | -      | -       | -      | -      | -       |
-| `meta_show_ordering`       | `false` | `false`     | -      | -       | -      | -      | -       |
-| `middleware`               | `[]`    | `[]`        | `[]`   | `[]`    | `[]`   | `[]`   | `[]`    |
-| `param_name`               | -       | -           | `'id'` | -       | -      | -      | -       |
-| `path`                     | -       | `'/search'` | -      | -       | -      | -      | -       |
-| `post`                     | `null`  | `null`      | `null` | `null`  | `null` | `null` | `null`  |
-| `pre`                      | `null`  | `null`      | `null` | `null`  | `null` | `null` | `null`  |
-| `related`                  | -       | -           | `[]`   | -       | -      | -      | -       |
-| `relation_id_mapping`      | `null`  | `null`      | `null` | `null`  | `null` | `null` | -       |
-| `serialize`                | `null`  | `null`      | `null` | `null`  | `null` | `null` | `null`  |
-| `serialize_record`         | `null`  | `null`      | `null` | -       | -      | -      | -       |
-| `validate`                 | -       | -           | -      | `true`  | `true` | `true` | -       |
+| Option                            | list    | search      | single  | create  | update | patch  | destroy |
+| --------------------------------- | ------- | ----------- | ------- | ------- | ------ | ------ | ------- |
+| `aliases`                         | `null`  | `null`      | `null`  | `null`  | `null` | `null` | -       |
+| `allowBulkCreate`                 | -       | -           | -       | `false` | -      | -      | -       |
+| `allowForceDestroy`               | -       | -           | -       | -       | -      | -      | `false` |
+| `allowFiltering`                  | `true`  | -           | -       | -       | -      | -      | -       |
+| `allowFilteringOn`                | `null`  | `null`      | -       | -       | -      | -      | -       |
+| `allowIncludeDeleted`             | `false` | `false`     | `false` | -       | -      | -      | -       |
+| `allowOrdering`                   | `true`  | -           | -       | -       | -      | -      | -       |
+| `allowOrderingOn`                 | `null`  | `null`      | -       | -       | -      | -      | -       |
+| `allowedFields`                   | -       | -           | -       | `null`  | `null` | `null` | -       |
+| `authorize`                       | `null`  | `null`      | `null`  | `null`  | `null` | `null` | `null`  |
+| `autoRelationIdMapping`           | `true`  | `true`      | `true`  | `true`  | `true` | `true` | -       |
+| `blockFilteringOn`                | `null`  | `null`      | -       | -       | -      | -      | -       |
+| `blockOrderingOn`                 | `null`  | `null`      | -       | -       | -      | -      | -       |
+| `blockedFields`                   | -       | -           | -       | `null`  | `null` | `null` | -       |
+| `defaultOrderBy`                  | `'id'`  | `'id'`      | -       | -       | -      | -      | -       |
+| `defaultOrderDir`                 | `'ASC'` | `'ASC'`     | -       | -       | -      | -      | -       |
+| `defaultPageSize`                 | `100`   | `100`       | -       | -       | -      | -      | -       |
+| `disableSubqueryOnIncludeRequest` | `true`  | `true`      | -       | -       | -      | -      | -       |
+| `error`                           | `pino`  | `pino`      | `pino`  | `pino`  | `pino` | `pino` | `pino`  |
+| `flattening`                      | `null`  | `null`      | `null`  | -       | -      | -      | -       |
+| `idMapping`                       | `'id'`  | `'id'`      | `'id'`  | `'id'`  | `'id'` | `'id'` | `'id'`  |
+| `memberRoutes`                    | -       | -           | `[]`    | -       | -      | -      | -       |
+| `metaShowFilters`                 | `false` | `false`     | -       | -       | -      | -      | -       |
+| `metaShowOrdering`                | `false` | `false`     | -       | -       | -      | -      | -       |
+| `maxPageSize`                     | `1000`  | `1000`      | -       | -       | -      | -      | -       |
+| `middleware`                      | `[]`    | `[]`        | `[]`    | `[]`    | `[]`   | `[]`   | `[]`    |
+| `paramName`                       | -       | -           | `'id'`  | -       | -      | -      | -       |
+| `path`                            | -       | `'/search'` | -       | -       | -      | -      | -       |
+| `post`                            | `null`  | `null`      | `null`  | `null`  | `null` | `null` | `null`  |
+| `pre`                             | `null`  | `null`      | `null`  | `null`  | `null` | `null` | `null`  |
+| `related`                         | -       | -           | `[]`    | -       | -      | -      | -       |
+| `relationIdMapping`               | `null`  | `null`      | `null`  | `null`  | `null` | `null` | -       |
+| `serialize`                       | `null`  | `null`      | `null`  | `null`  | `null` | `null` | `null`  |
+| `serializeRecord`                 | `null`  | `null`      | `null`  | -       | -      | -      | -       |
+| `validate`                        | -       | -           | -       | `true`  | `true` | `true` | -       |
+
+## Option Naming
+
+Apialize is camelCase throughout. Every option, context helper and context property, the
+`createApialize` factory, and every name on the HTTP surface — `api:*` query parameters, search body
+keys, `ordering` items, filter operators and response keys — has a single canonical camelCase name,
+and that is the only spelling used in these pages.
+
+The legacy snake_case spellings of options, helpers, context properties and request names are still
+accepted: they are normalized to the canonical name before anything reads them, and the first time one is used apialize writes a deprecation warning to
+stderr (once per name, silenced by setting `APIALIZE_LOG_LEVEL` above `warn`). If an object
+supplies both spellings the camelCase value wins. The deprecated names will stop being read in a
+future major release; [CHANGELOG.md](../CHANGELOG.md) lists every old name and its replacement.
+
+Response keys have no snake_case fallback: responses are always camelCase (`meta.paging.totalPages`,
+`meta.ordering[].orderBy`, `confirmRequired`).
+
+Database column names are not apialize names and are unchanged, including those produced by
+Sequelize `underscored: true`.

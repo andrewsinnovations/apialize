@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { _single, create, list, _update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
@@ -41,17 +41,17 @@ describe('Model-based apialize configuration', () => {
         timestamps: false,
         apialize: {
           default: {
-            id_mapping: 'external_id',
+            idMapping: 'external_id',
           },
           list: {
             default: {
-              default_page_size: 50,
-              default_order_by: 'name',
+              defaultPageSize: 50,
+              defaultOrderBy: 'name',
             },
           },
           single: {
             default: {
-              param_name: 'external_id',
+              paramName: 'external_id',
             },
           },
           create: {
@@ -73,7 +73,7 @@ describe('Model-based apialize configuration', () => {
   });
 
   describe('operation-specific configuration', () => {
-    test('should use default_page_size from model config for list operation', async () => {
+    test('should use defaultPageSize from model config for list operation', async () => {
       app.use('/items', create(TestModel));
       app.use('/items', list(TestModel));
 
@@ -84,7 +84,7 @@ describe('Model-based apialize configuration', () => {
           .send({ name: `Item ${i}`, external_id: `ext-${i}` });
       }
 
-      // List should use default_page_size: 50 from model config
+      // List should use defaultPageSize: 50 from model config
       const listRes = await request(app).get('/items');
       expect(listRes.status).toBe(200);
       expect(listRes.body.success).toBe(true);
@@ -92,7 +92,7 @@ describe('Model-based apialize configuration', () => {
       expect(listRes.body.meta.paging.count).toBe(60);
     });
 
-    test('should use default_order_by from model config for list operation', async () => {
+    test('should use defaultOrderBy from model config for list operation', async () => {
       app.use('/items', create(TestModel));
       app.use('/items', list(TestModel));
 
@@ -112,10 +112,10 @@ describe('Model-based apialize configuration', () => {
   });
 
   describe('user options override model configuration', () => {
-    test('should allow user to override default_page_size from model config', async () => {
+    test('should allow user to override defaultPageSize from model config', async () => {
       app.use('/items', create(TestModel));
-      // Override model config with explicit default_page_size: 10
-      app.use('/items', list(TestModel, { default_page_size: 10 }));
+      // Override model config with explicit defaultPageSize: 10
+      app.use('/items', list(TestModel, { defaultPageSize: 10 }));
 
       // Create 20 test records
       for (let i = 1; i <= 20; i++) {
@@ -124,7 +124,7 @@ describe('Model-based apialize configuration', () => {
           .send({ name: `Item ${i}`, external_id: `ext-${i}` });
       }
 
-      // List should use user-provided default_page_size: 10
+      // List should use user-provided defaultPageSize: 10
       const listRes = await request(app).get('/items');
       expect(listRes.status).toBe(200);
       expect(listRes.body.success).toBe(true);
@@ -154,10 +154,10 @@ describe('Model-based apialize configuration', () => {
           apialize: {
             list: {
               default: {
-                default_page_size: 10,
+                defaultPageSize: 10,
               },
               large: {
-                default_page_size: 100,
+                defaultPageSize: 100,
               },
             },
           },
@@ -178,7 +178,7 @@ describe('Model-based apialize configuration', () => {
       testApp.use('/items', list(ListContextModel));
 
       // List endpoint using large context
-      testApp.use('/large-items', list(ListContextModel, { apialize_context: 'large' }));
+      testApp.use('/large-items', list(ListContextModel, { apializeContext: 'large' }));
 
       // Fetch using default context (should get 10 items)
       const defaultRes = await request(testApp).get('/items');

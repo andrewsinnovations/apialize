@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, _single, create } = require('../../src');
 
 describe('Model Options Where Clause Merging', () => {
@@ -52,8 +52,8 @@ describe('Model Options Where Clause Merging', () => {
     }
   });
 
-  describe('Bug: where clause from model_options should not be overwritten', () => {
-    test('list endpoint should preserve model_options where clause', async () => {
+  describe('Bug: where clause from modelOptions should not be overwritten', () => {
+    test('list endpoint should preserve modelOptions where clause', async () => {
       const app = express();
       app.use(bodyParser.json());
 
@@ -93,7 +93,7 @@ describe('Model Options Where Clause Merging', () => {
       expect(res.body.data.every(item => item.status === 'active')).toBe(true);
     });
 
-    test('list endpoint should merge model_options where with query filters', async () => {
+    test('list endpoint should merge modelOptions where with query filters', async () => {
       const app = express();
       app.use(bodyParser.json());
 
@@ -142,7 +142,7 @@ describe('Model Options Where Clause Merging', () => {
 
       // List endpoint with complex where clause in modelOptions
       const { Op } = require('sequelize');
-      const { createTestDb } = require('../fixtures/sqljs-test-helper');
+      const { createTestDb } = require('../fixtures/sqljsTestHelper');
       app.use(
         '/filtered-items',
         list(
@@ -177,7 +177,7 @@ describe('Model Options Where Clause Merging', () => {
       expect(res.body.data.every(item => ['active', 'pending'].includes(item.status))).toBe(true);
     });
 
-    test('should not lose model_options where when request has empty where', async () => {
+    test('should not lose modelOptions where when request has empty where', async () => {
       const app = express();
       app.use(bodyParser.json());
 

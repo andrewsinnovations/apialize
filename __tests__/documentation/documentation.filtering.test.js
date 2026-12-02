@@ -6,7 +6,7 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, search } = require('../../src');
 
 // Helper to build app with given list/search options
@@ -330,10 +330,10 @@ describe('Documentation Examples: filtering.md', () => {
   });
 
   describe('Configuration Options', () => {
-    // Documentation: allow_filtering_on whitelist
-    test('allow_filtering_on restricts filterable fields', async () => {
+    // Documentation: allowFilteringOn whitelist
+    test('allowFilteringOn restricts filterable fields', async () => {
       const ctx = await buildAppAndModel({
-        allow_filtering_on: ['category', 'status', 'price'],
+        allowFilteringOn: ['category', 'status', 'price'],
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -365,10 +365,10 @@ describe('Documentation Examples: filtering.md', () => {
       expect(blocked.status).toBe(400);
     });
 
-    // Documentation: block_filtering_on blacklist
-    test('block_filtering_on prevents filtering on specific fields', async () => {
+    // Documentation: blockFilteringOn blacklist
+    test('blockFilteringOn prevents filtering on specific fields', async () => {
       const ctx = await buildAppAndModel({
-        block_filtering_on: ['password', 'secret_key', 'internal_id'],
+        blockFilteringOn: ['password', 'secret_key', 'internal_id'],
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -388,10 +388,10 @@ describe('Documentation Examples: filtering.md', () => {
       expect(blocked.status).toBe(400);
     });
 
-    // Documentation: allow_filtering = false
-    test('allow_filtering=false disables all filtering', async () => {
+    // Documentation: allowFiltering = false
+    test('allowFiltering=false disables all filtering', async () => {
       const ctx = await buildAppAndModel({
-        allow_filtering: false,
+        allowFiltering: false,
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -409,10 +409,10 @@ describe('Documentation Examples: filtering.md', () => {
       expect(res.body.data).toHaveLength(3);
     });
 
-    // Documentation: meta_show_filters
-    test('meta_show_filters includes applied filters in response', async () => {
+    // Documentation: metaShowFilters
+    test('metaShowFilters includes applied filters in response', async () => {
       const ctx = await buildAppAndModel({
-        meta_show_filters: true,
+        metaShowFilters: true,
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -692,8 +692,8 @@ describe('Documentation Examples: filtering.md', () => {
   });
 
   describe('Additional Operators from Table', () => {
-    // Documentation: not_icontains
-    test(':not_icontains operator', async () => {
+    // Documentation: notIcontains
+    test(':notIcontains operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -704,14 +704,14 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Laptop', category: 'electronics' },
       ]);
 
-      const res = await request(app).get('/items?name:not_icontains=phone');
+      const res = await request(app).get('/items?name:notIcontains=phone');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].name).toBe('Laptop');
     });
 
-    // Documentation: starts_with
-    test(':starts_with operator', async () => {
+    // Documentation: startsWith
+    test(':startsWith operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -722,14 +722,14 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Alpha Product', category: 'A' },
       ]);
 
-      const res = await request(app).get('/items?name:starts_with=Product');
+      const res = await request(app).get('/items?name:startsWith=Product');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
       expect(names(res).sort()).toEqual(['Product Alpha', 'Product Beta']);
     });
 
-    // Documentation: ends_with
-    test(':ends_with operator', async () => {
+    // Documentation: endsWith
+    test(':endsWith operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -740,7 +740,7 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Alpha Product', category: 'A' },
       ]);
 
-      const res = await request(app).get('/items?name:ends_with=Alpha');
+      const res = await request(app).get('/items?name:endsWith=Alpha');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].name).toBe('Product Alpha');
@@ -782,8 +782,8 @@ describe('Documentation Examples: filtering.md', () => {
       expect(names(res).sort()).toEqual(['Cheap', 'Medium']);
     });
 
-    // Documentation: not_in
-    test(':not_in operator for exclusion from list', async () => {
+    // Documentation: notIn
+    test(':notIn operator for exclusion from list', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -794,14 +794,14 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Chair', category: 'furniture' },
       ]);
 
-      const res = await request(app).get('/items?category:not_in=electronics,books');
+      const res = await request(app).get('/items?category:notIn=electronics,books');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].category).toBe('furniture');
     });
 
     // Search versions of additional operators
-    test('search: $not_icontains operator', async () => {
+    test('search: $notIcontains operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -814,13 +814,13 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { not_icontains: 'phone' } } });
+        .send({ filtering: { name: { notIcontains: 'phone' } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].name).toBe('Laptop');
     });
 
-    test('search: $starts_with operator', async () => {
+    test('search: $startsWith operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -833,12 +833,12 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { starts_with: 'Product' } } });
+        .send({ filtering: { name: { startsWith: 'Product' } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
     });
 
-    test('search: $ends_with operator', async () => {
+    test('search: $endsWith operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -851,13 +851,13 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { ends_with: 'Alpha' } } });
+        .send({ filtering: { name: { endsWith: 'Alpha' } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].name).toBe('Product Alpha');
     });
 
-    test('search: $not_in operator', async () => {
+    test('search: $notIn operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -871,7 +871,7 @@ describe('Documentation Examples: filtering.md', () => {
       const res = await request(app)
         .post('/items/search')
         .send({
-          filtering: { category: { not_in: ['electronics', 'books'] } },
+          filtering: { category: { notIn: ['electronics', 'books'] } },
         });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
@@ -954,8 +954,8 @@ describe('Documentation Examples: filtering.md', () => {
       expect(res.body.data.length).toBeGreaterThanOrEqual(1);
     });
 
-    // Documentation: not_contains (case-sensitive)
-    test(':not_contains operator', async () => {
+    // Documentation: notContains (case-sensitive)
+    test(':notContains operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -966,13 +966,13 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Office Desktop', category: 'electronics' },
       ]);
 
-      const res = await request(app).get('/items?name:not_contains=Gaming');
+      const res = await request(app).get('/items?name:notContains=Gaming');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
       expect(res.body.data.every(d => !d.name.includes('Gaming'))).toBe(true);
     });
 
-    test('search: not_contains operator', async () => {
+    test('search: notContains operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -985,13 +985,13 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { not_contains: 'Gaming' } } });
+        .send({ filtering: { name: { notContains: 'Gaming' } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
     });
 
-    // Documentation: not_starts_with
-    test(':not_starts_with operator', async () => {
+    // Documentation: notStartsWith
+    test(':notStartsWith operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1002,13 +1002,13 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Alpha Product', category: 'A' },
       ]);
 
-      const res = await request(app).get('/items?name:not_starts_with=Product');
+      const res = await request(app).get('/items?name:notStartsWith=Product');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].name).toBe('Alpha Product');
     });
 
-    test('search: not_starts_with operator', async () => {
+    test('search: notStartsWith operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1021,14 +1021,14 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { not_starts_with: 'Product' } } });
+        .send({ filtering: { name: { notStartsWith: 'Product' } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].name).toBe('Alpha Product');
     });
 
-    // Documentation: not_ends_with
-    test(':not_ends_with operator', async () => {
+    // Documentation: notEndsWith
+    test(':notEndsWith operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1039,13 +1039,13 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Alpha Product', category: 'A' },
       ]);
 
-      const res = await request(app).get('/items?name:not_ends_with=Alpha');
+      const res = await request(app).get('/items?name:notEndsWith=Alpha');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
       expect(res.body.data.every(d => !d.name.endsWith('Alpha'))).toBe(true);
     });
 
-    test('search: not_ends_with operator', async () => {
+    test('search: notEndsWith operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1058,13 +1058,13 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { not_ends_with: 'Alpha' } } });
+        .send({ filtering: { name: { notEndsWith: 'Alpha' } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
     });
 
-    // Documentation: is_true
-    test(':is_true operator for boolean fields', async () => {
+    // Documentation: isTrue
+    test(':isTrue operator for boolean fields', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1075,13 +1075,13 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'Inactive', is_active: false },
       ]);
 
-      const res = await request(app).get('/items?is_active:is_true');
+      const res = await request(app).get('/items?is_active:isTrue');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
       expect(res.body.data.every(d => d.is_active === true)).toBe(true);
     });
 
-    test('search: is_true operator for boolean fields', async () => {
+    test('search: isTrue operator for boolean fields', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1094,14 +1094,14 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { is_active: { is_true: true } } });
+        .send({ filtering: { is_active: { isTrue: true } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
       expect(res.body.data.every(d => d.is_active === true)).toBe(true);
     });
 
-    // Documentation: is_false
-    test(':is_false operator for boolean fields', async () => {
+    // Documentation: isFalse
+    test(':isFalse operator for boolean fields', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1112,13 +1112,13 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'NotFeatured', is_featured: false },
       ]);
 
-      const res = await request(app).get('/items?is_featured:is_false');
+      const res = await request(app).get('/items?is_featured:isFalse');
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].is_featured).toBe(false);
     });
 
-    test('search: is_false operator for boolean fields', async () => {
+    test('search: isFalse operator for boolean fields', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1131,13 +1131,13 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { is_featured: { is_false: true } } });
+        .send({ filtering: { is_featured: { isFalse: true } } });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0].is_featured).toBe(false);
     });
 
-    test(':is_null operator matches rows where field is NULL', async () => {
+    test(':isNull operator matches rows where field is NULL', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1148,12 +1148,12 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'NullDesc', description: null },
       ]);
 
-      const res = await request(app).get('/items?description:is_null');
+      const res = await request(app).get('/items?description:isNull');
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['NullDesc']);
     });
 
-    test(':not_null operator excludes rows where field is NULL', async () => {
+    test(':notNull operator excludes rows where field is NULL', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1164,12 +1164,12 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'NullDesc', description: null },
       ]);
 
-      const res = await request(app).get('/items?description:not_null');
+      const res = await request(app).get('/items?description:notNull');
       expect(res.status).toBe(200);
       expect(names(res).sort()).toEqual(['EmptyDesc', 'WithDesc']);
     });
 
-    test(':is_empty matches both NULL and empty string', async () => {
+    test(':isEmpty matches both NULL and empty string', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1180,12 +1180,12 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'NullDesc', description: null },
       ]);
 
-      const res = await request(app).get('/items?description:is_empty');
+      const res = await request(app).get('/items?description:isEmpty');
       expect(res.status).toBe(200);
       expect(names(res).sort()).toEqual(['EmptyDesc', 'NullDesc']);
     });
 
-    test(':not_empty excludes NULL and empty string', async () => {
+    test(':notEmpty excludes NULL and empty string', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1196,24 +1196,24 @@ describe('Documentation Examples: filtering.md', () => {
         { name: 'NullDesc', description: null },
       ]);
 
-      const res = await request(app).get('/items?description:not_empty');
+      const res = await request(app).get('/items?description:notEmpty');
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['WithDesc']);
     });
 
-    test(':is_empty returns 400 when used on a non-string column', async () => {
+    test(':isEmpty returns 400 when used on a non-string column', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
 
       await seed(Item, [{ name: 'A', price: 10 }]);
 
-      const res = await request(app).get('/items?price:is_empty');
+      const res = await request(app).get('/items?price:isEmpty');
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
     });
 
-    test('search: is_null operator matches rows where field is NULL', async () => {
+    test('search: isNull operator matches rows where field is NULL', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1225,12 +1225,12 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { description: { is_null: true } } });
+        .send({ filtering: { description: { isNull: true } } });
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['NullDesc']);
     });
 
-    test('search: not_null combined with icontains on the same field', async () => {
+    test('search: notNull combined with icontains on the same field', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1245,14 +1245,14 @@ describe('Documentation Examples: filtering.md', () => {
         .post('/items/search')
         .send({
           filtering: {
-            description: { not_null: true, icontains: 'important' },
+            description: { notNull: true, icontains: 'important' },
           },
         });
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['A']);
     });
 
-    test('search: is_empty matches NULL and empty string', async () => {
+    test('search: isEmpty matches NULL and empty string', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1265,12 +1265,12 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { description: { is_empty: true } } });
+        .send({ filtering: { description: { isEmpty: true } } });
       expect(res.status).toBe(200);
       expect(names(res).sort()).toEqual(['EmptyDesc', 'NullDesc']);
     });
 
-    test('search: is_empty on non-string column returns 400', async () => {
+    test('search: isEmpty on non-string column returns 400', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1279,7 +1279,7 @@ describe('Documentation Examples: filtering.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ filtering: { price: { is_empty: true } } });
+        .send({ filtering: { price: { isEmpty: true } } });
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
     });
@@ -1335,7 +1335,7 @@ describe('Documentation Examples: filtering.md', () => {
         '/items',
         list(
           Item,
-          { allow_filtering_on: ['Category.name'] },
+          { allowFilteringOn: ['Category.name'] },
           { include: [{ model: Category, as: 'Category' }] },
         ),
       );
@@ -1405,7 +1405,7 @@ describe('Documentation Examples: filtering.md', () => {
         '/items',
         list(
           Item,
-          { allow_filtering_on: ['Owner.email'] },
+          { allowFilteringOn: ['Owner.email'] },
           { include: [{ model: Owner, as: 'Owner' }] },
         ),
       );

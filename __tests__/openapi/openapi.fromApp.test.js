@@ -1,6 +1,6 @@
 const express = require('express');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const {
   list,
   single,
@@ -149,22 +149,22 @@ describe('openapi.mount + openapi.fromApp auto-discovery', () => {
     expect(spec.paths['/widgets/query'].post).toBeDefined();
   });
 
-  test('paranoid models advertise api:include_deleted / api:force only when the opt-in flags are set', () => {
+  test('paranoid models advertise api:includeDeleted / api:force only when the opt-in flags are set', () => {
     const { Gadget } = buildModels();
     const app = express();
-    mount(app, '/gadgets', list(Gadget, { allow_include_deleted: true }));
-    mount(app, '/gadgets', destroy(Gadget, { allow_force_destroy: true }));
+    mount(app, '/gadgets', list(Gadget, { allowIncludeDeleted: true }));
+    mount(app, '/gadgets', destroy(Gadget, { allowForceDestroy: true }));
 
     const spec = openapi.fromApp(app);
 
     const listParams = spec.paths['/gadgets'].get.parameters.map(p => p.name);
-    expect(listParams).toContain('api:include_deleted');
+    expect(listParams).toContain('api:includeDeleted');
 
     const deleteParams = spec.paths['/gadgets/{id}'].delete.parameters.map(p => p.name);
     expect(deleteParams).toContain('api:force');
   });
 
-  test('paranoid models without opt-in flags do NOT advertise include_deleted / force in fromApp', () => {
+  test('paranoid models without opt-in flags do NOT advertise includeDeleted / force in fromApp', () => {
     const { Gadget } = buildModels();
     const app = express();
     mount(app, '/gadgets', list(Gadget));
@@ -173,7 +173,7 @@ describe('openapi.mount + openapi.fromApp auto-discovery', () => {
     const spec = openapi.fromApp(app);
 
     const listParams = spec.paths['/gadgets'].get.parameters.map(p => p.name);
-    expect(listParams).not.toContain('api:include_deleted');
+    expect(listParams).not.toContain('api:includeDeleted');
 
     const deleteParams = spec.paths['/gadgets/{id}'].delete.parameters.map(p => p.name);
     expect(deleteParams).not.toContain('api:force');

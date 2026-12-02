@@ -1,8 +1,8 @@
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const { list, single, create, destroy, crud, create_apialize } = require('../../src');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
+const { list, single, create, destroy, crud, createApialize } = require('../../src');
 
 function buildModel() {
   const sequelize = createTestDb();
@@ -176,9 +176,9 @@ describe('authorize option', () => {
     });
   });
 
-  describe('create_apialize + crud', () => {
+  describe('createApialize + crud', () => {
     test('default-block authorize applies to every operation', async () => {
-      const apialize = create_apialize({ default: { authorize: deny } });
+      const apialize = createApialize({ default: { authorize: deny } });
 
       const app = express();
       app.use(express.json());
@@ -190,7 +190,7 @@ describe('authorize option', () => {
     });
 
     test('per-operation authorize overrides the default block', async () => {
-      const apialize = create_apialize({
+      const apialize = createApialize({
         default: { authorize: deny },
         list: { authorize: allow },
       });
@@ -205,7 +205,7 @@ describe('authorize option', () => {
     });
 
     test('call-site authorize overrides the instance default', async () => {
-      const apialize = create_apialize({ default: { authorize: deny } });
+      const apialize = createApialize({ default: { authorize: deny } });
 
       const app = express();
       app.use(express.json());
@@ -215,7 +215,7 @@ describe('authorize option', () => {
     });
 
     test('authorize can inspect the request (e.g. a header/role)', async () => {
-      const apialize = create_apialize({
+      const apialize = createApialize({
         default: {
           authorize: req => req.headers['x-role'] === 'admin',
         },

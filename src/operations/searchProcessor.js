@@ -16,6 +16,7 @@ const {
 } = require('../listUtils');
 const { resolveAliasToInternal, checkFieldAllowed } = require('../fieldAliasUtils');
 const { runRecordProvider } = require('./recordProvider');
+const { normalizeSearchBody } = require('../requestAliases');
 
 class ValidationError extends Error {
   constructor(message) {
@@ -154,8 +155,8 @@ function resolveIncludedModelColumn(model, includes, key, relationIdMapping) {
   if (actualColumn === 'id') {
     const relationMapping = findRelationMapping(relationIdMapping, resolved.foundModel);
 
-    if (relationMapping && relationMapping.id_field) {
-      actualColumn = relationMapping.id_field;
+    if (relationMapping && relationMapping.idField) {
+      actualColumn = relationMapping.idField;
       const newAliasPath = buildAliasPath(resolved, actualColumn);
       outKey = `$${newAliasPath}$`;
       validateColumn = actualColumn;
@@ -264,10 +265,10 @@ function findForeignKeyRelationMapping(fieldName, model, relationIdMapping) {
       const targetModel = association.target;
       const mapping = findRelationMapping(relationIdMapping, targetModel);
 
-      if (mapping && mapping.id_field) {
+      if (mapping && mapping.idField) {
         return {
           targetModel: targetModel,
-          idField: mapping.id_field,
+          idField: mapping.idField,
           association: association,
         };
       }
@@ -482,19 +483,19 @@ function getOperatorMapping(Op, operators) {
     lte: Op.lte,
     '<=': Op.lte,
     in: Op.in,
-    not_in: Op.notIn,
+    notIn: Op.notIn,
     contains: Op.like,
     icontains: operators.like,
-    not_contains: Op.notLike,
-    not_icontains: operators.notLike,
-    starts_with: Op.like,
-    ends_with: Op.like,
-    not_starts_with: Op.notLike,
-    not_ends_with: Op.notLike,
-    is_true: Op.eq,
-    is_false: Op.eq,
-    is_null: Op.is,
-    not_null: Op.not,
+    notContains: Op.notLike,
+    notIcontains: operators.notLike,
+    startsWith: Op.like,
+    endsWith: Op.like,
+    notStartsWith: Op.notLike,
+    notEndsWith: Op.notLike,
+    isTrue: Op.eq,
+    isFalse: Op.eq,
+    isNull: Op.is,
+    notNull: Op.not,
   };
 }
 
@@ -517,25 +518,25 @@ function escapeLikeValue(value) {
  * @returns {*} The transformed value
  */
 function transformOperatorValue(operatorKey, value) {
-  if (operatorKey === 'contains' || operatorKey === 'not_contains') {
+  if (operatorKey === 'contains' || operatorKey === 'notContains') {
     return `%${escapeLikeValue(value)}%`;
   }
-  if (operatorKey === 'icontains' || operatorKey === 'not_icontains') {
+  if (operatorKey === 'icontains' || operatorKey === 'notIcontains') {
     return `%${escapeLikeValue(value)}%`;
   }
-  if (operatorKey === 'starts_with' || operatorKey === 'not_starts_with') {
+  if (operatorKey === 'startsWith' || operatorKey === 'notStartsWith') {
     return `${escapeLikeValue(value)}%`;
   }
-  if (operatorKey === 'ends_with' || operatorKey === 'not_ends_with') {
+  if (operatorKey === 'endsWith' || operatorKey === 'notEndsWith') {
     return `%${escapeLikeValue(value)}`;
   }
-  if (operatorKey === 'is_true') {
+  if (operatorKey === 'isTrue') {
     return true;
   }
-  if (operatorKey === 'is_false') {
+  if (operatorKey === 'isFalse') {
     return false;
   }
-  if (operatorKey === 'is_null' || operatorKey === 'not_null') {
+  if (operatorKey === 'isNull' || operatorKey === 'notNull') {
     return null;
   }
   return value;
@@ -543,7 +544,7 @@ function transformOperatorValue(operatorKey, value) {
 
 /**
  * Builds a predicate for object-style filter values with operators.
- * Validates that is_empty/not_empty only apply to string types.
+ * Validates that isEmpty/notEmpty only apply to string types.
  *
  * @param {Object} rawVal - The raw filter value object with operators
  * @param {string} key - The original field key
@@ -575,13 +576,13 @@ function buildObjectPredicate(
   for (const operatorKey of Object.keys(rawVal)) {
     const value = rawVal[operatorKey];
 
-    if (operatorKey === 'is_empty' || operatorKey === 'not_empty') {
+    if (operatorKey === 'isEmpty' || operatorKey === 'notEmpty') {
       if (!isStringType(attribute)) {
         return {
           error: `'${operatorKey}' operator only applies to string fields ('${sanitizeForError(key)}')`,
         };
       }
-      if (operatorKey === 'is_empty') {
+      if (operatorKey === 'isEmpty') {
         sequelizeOperators[Op.or] = [{ [Op.is]: null }, { [Op.eq]: '' }];
       } else {
         sequelizeOperators[Op.and] = [{ [Op.not]: null }, { [Op.ne]: '' }];
@@ -999,7 +1000,7 @@ function normalizeOrderingItems(ordering) {
  * @returns {string|undefined} The column name or undefined
  */
 function extractOrderColumn(item) {
-  return item.order_by || item.orderby || item.column || item.field;
+  return item.orderBy || item.column || item.field;
 }
 
 /**
@@ -1069,8 +1070,8 @@ function processIncludedOrderColumn(model, columnName, includes, relationIdMappi
 
   if (attribute === 'id') {
     const relationMapping = findRelationMapping(relationIdMapping, resolved.foundModel);
-    if (relationMapping && relationMapping.id_field) {
-      attribute = relationMapping.id_field;
+    if (relationMapping && relationMapping.idField) {
+      attribute = relationMapping.idField;
     }
   }
 
@@ -1275,7 +1276,7 @@ function processPaging(paging, defaultPageSize, maxPageSize) {
     page = 1;
   }
 
-  let pageSize = parseInt(paging.size ?? paging.page_size, 10);
+  let pageSize = parseInt(paging.size, 10);
   if (isNaN(pageSize) || pageSize < 1) {
     pageSize = defaultPageSize;
   }
@@ -1379,7 +1380,7 @@ function hasIncludedFieldsInOrdering(ordering) {
       continue;
     }
 
-    const column = item.order_by || item.orderby || item.column || item.field;
+    const column = extractOrderColumn(item);
     if (typeof column === 'string' && column.includes('.')) {
       return true;
     }
@@ -1429,7 +1430,9 @@ function configureSubqueryOptions(config, filters, ordering, req) {
  * @throws {ValidationError} If the request is invalid
  */
 async function processSearchRequest(context, config, req, _res) {
-  const body = (req && req.body) || {};
+  // Every deprecated snake_case request name is renamed here, so nothing below
+  // reads one.
+  const body = normalizeSearchBody((req && req.body) || {}) || {};
   const { filters, ordering, paging } = extractSearchParameters(body);
 
   const mergedReqOptions = mergeReqOptionsIntoModelOptions(req, context.modelOptions);
@@ -1453,7 +1456,7 @@ async function processSearchRequest(context, config, req, _res) {
     return await runRecordProvider(context, config, req, {
       filters: filters,
       ordering: ordering,
-      countOnly: !!body.count_only,
+      countOnly: !!body.countOnly,
       page: effectivePage,
       pageSize: effectivePageSize,
     });
@@ -1490,7 +1493,7 @@ async function processSearchRequest(context, config, req, _res) {
     filters || {},
     Op,
     includes,
-    config.relation_id_mapping,
+    config.relationIdMapping,
     config.flattening,
     config.allowFilteringOn,
     config.blockFilteringOn,
@@ -1582,7 +1585,7 @@ async function processSearchRequest(context, config, req, _res) {
     }
   }
 
-  if (body.count_only) {
+  if (body.countOnly) {
     const countOptions = {};
     if (req.apialize.options.where) {
       countOptions.where = req.apialize.options.where;
@@ -1609,9 +1612,9 @@ async function processSearchRequest(context, config, req, _res) {
       ordering,
       config.defaultOrderBy,
       config.defaultOrderDir,
-      config.id_mapping,
+      config.idMapping,
       includes,
-      config.relation_id_mapping,
+      config.relationIdMapping,
       config.flattening,
       config.allowOrderingOn,
       config.blockOrderingOn,
@@ -1632,7 +1635,7 @@ async function processSearchRequest(context, config, req, _res) {
     return await normalizeRowsWithForeignKeys(
       rows,
       idMappingParam,
-      config.relation_id_mapping,
+      config.relationIdMapping,
       context.model,
       req.apialize.options.include,
     );
@@ -1647,7 +1650,7 @@ async function processSearchRequest(context, config, req, _res) {
     config.metaShowOrdering,
     false,
     req,
-    config.id_mapping,
+    config.idMapping,
     normalizeRowsFn,
     config.flattening,
     config.aliases,

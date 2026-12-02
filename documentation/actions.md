@@ -6,9 +6,9 @@ the `authorize` gate, an optional scoped record load, a managed transaction,
 `pre`/`post` hooks, the error funnel, response serialization, and an OpenAPI
 descriptor.
 
-Unlike `member_routes` (a bare Express handler with an unscoped `findOne`
+Unlike `memberRoutes` (a bare Express handler with an unscoped `findOne`
 bolted in front), an action runs through the apialize engine end to end.
-`member_routes` is unchanged and still supported — actions are a purely
+`memberRoutes` is unchanged and still supported — actions are a purely
 additive alternative.
 
 There are two ways to use it:
@@ -96,22 +96,22 @@ app.use(
 ## Options
 
 All of `ApializeBaseOptions` (`middleware`, `error`, `serialize`,
-`serialize_record`, `pre`, `post`, `field_aliases`) plus:
+`serializeRecord`, `pre`, `post`, `aliases`) plus:
 
-| Option         | Type                                              | Default                                     | Meaning                                                                                                                      |
-| -------------- | ------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `method`       | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete'` | `'post'`                                    | HTTP method (case-insensitive).                                                                                              |
-| `path`         | `string`                                          | **required**                                | Sub-path mounted on the router, e.g. `'/import'` or `'/:external_id/pay'`.                                                   |
-| `handler`      | `(ctx) => any \| Promise<any>`                    | **required**                                | The verb's work. Return value becomes the response body.                                                                     |
-| `authorize`    | `(req, ctx) => boolean \| Promise`                | inherited / required                        | Call-level gate; runs before load, hooks, and transaction.                                                                   |
-| `public`       | `boolean`                                         | `false`                                     | Explicit opt-out of the authorize requirement.                                                                               |
-| `transaction`  | `boolean`                                         | `true` for write methods, `false` for `GET` | Wrap the handler in a managed transaction.                                                                                   |
-| `id_mapping`   | `string`                                          | `'id'`                                      | Field used to resolve the target record.                                                                                     |
-| `param_name`   | `string`                                          | the path's param, else `'id'`               | URL param holding the record id.                                                                                             |
-| `load`         | `{ where?, include?, attributes?, lock? }`        | `{}`                                        | Row-level scoping for the record load. Each may be a value or a `(ctx) => value`. `lock: true` issues `SELECT … FOR UPDATE`. |
-| `from`         | `string[]`                                        | —                                           | Transition guard: allowed values of `status_field`. Mismatch → **409**.                                                      |
-| `to`           | `string`                                          | —                                           | Transition target written to `status_field` after the handler resolves.                                                      |
-| `status_field` | `string`                                          | `'status'`                                  | Column inspected by `from` and written by `to`.                                                                              |
+| Option        | Type                                              | Default                                     | Meaning                                                                                                                      |
+| ------------- | ------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `method`      | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete'` | `'post'`                                    | HTTP method (case-insensitive).                                                                                              |
+| `path`        | `string`                                          | **required**                                | Sub-path mounted on the router, e.g. `'/import'` or `'/:external_id/pay'`.                                                   |
+| `handler`     | `(ctx) => any \| Promise<any>`                    | **required**                                | The verb's work. Return value becomes the response body.                                                                     |
+| `authorize`   | `(req, ctx) => boolean \| Promise`                | inherited / required                        | Call-level gate; runs before load, hooks, and transaction.                                                                   |
+| `public`      | `boolean`                                         | `false`                                     | Explicit opt-out of the authorize requirement.                                                                               |
+| `transaction` | `boolean`                                         | `true` for write methods, `false` for `GET` | Wrap the handler in a managed transaction.                                                                                   |
+| `idMapping`   | `string`                                          | `'id'`                                      | Field used to resolve the target record.                                                                                     |
+| `paramName`   | `string`                                          | the path's param, else `'id'`               | URL param holding the record id.                                                                                             |
+| `load`        | `{ where?, include?, attributes?, lock? }`        | `{}`                                        | Row-level scoping for the record load. Each may be a value or a `(ctx) => value`. `lock: true` issues `SELECT … FOR UPDATE`. |
+| `from`        | `string[]`                                        | —                                           | Transition guard: allowed values of `statusField`. Mismatch → **409**.                                                       |
+| `to`          | `string`                                          | —                                           | Transition target written to `statusField` after the handler resolves.                                                       |
+| `statusField` | `string`                                          | `'status'`                                  | Column inspected by `from` and written by `to`.                                                                              |
 
 ## Request lifecycle
 
@@ -122,14 +122,14 @@ by the engine, exactly as for the CRUD operations:
 middleware
  └─ authorize                         (403 if denied; before everything else)
      └─ open transaction              (if transactional)
-         └─ pre hooks                 (may apply_where / apply_include to shape the load)
+         └─ pre hooks                 (may applyWhere / applyInclude to shape the load)
              └─ [resource load]       (scoped findOne; 404 if missing)
              └─ [from guard]          (409 if status not allowed)
              └─ handler(ctx)          (the verb's work)
-             └─ [to write]            (set status_field, save on the transaction)
+             └─ [to write]            (set statusField, save on the transaction)
          └─ post hooks                (e.g. audit row on the same transaction)
-     └─ commit                        (rollback on throw / cancel_operation)
- └─ serialize_record → serialize → JSON response
+     └─ commit                        (rollback on throw / cancelOperation)
+ └─ serializeRecord → serialize → JSON response
 ```
 
 ## Resource vs collection actions
@@ -145,28 +145,28 @@ The shape of `path` decides whether a record is loaded:
 ## The handler context
 
 The handler signature is **`(ctx)`** — a single context argument, consistent
-with `pre`/`post` hooks. (This differs from `member_routes`, whose handler is
+with `pre`/`post` hooks. (This differs from `memberRoutes`, whose handler is
 `(req, res, context)`.) The context is the same object hooks receive, plus:
 
 - `ctx.record` — the loaded Sequelize instance (resource actions only).
 - `ctx.transaction` — the managed transaction (or `undefined` when
   `transaction: false`).
 - `ctx.req`, `ctx.res`, `ctx.models`, `ctx.model`, and all helpers
-  (`apply_where`, `apply_include`, `apply_options`, `set_value`,
-  `cancel_operation`, …).
+  (`applyWhere`, `applyInclude`, `applyOptions`, `setValue`,
+  `cancelOperation`, …).
 
 ## Transition guards (`from` / `to`)
 
 `from`/`to` are a thin, single-field guard — **not** a general state machine.
 
-- **`from`** — after the record loads, if `ctx.record[status_field]` is not in
+- **`from`** — after the record loads, if `ctx.record[statusField]` is not in
   `from`, the engine responds **409** and the handler is never called. Because
   the check reads the (optionally locked) loaded row inside the transaction,
   concurrent double-transitions are prevented when `load.lock` is set.
 - **`to`** — after the handler resolves, the engine sets
-  `ctx.record[status_field] = to` and saves on the transaction. This single save
+  `ctx.record[statusField] = to` and saves on the transaction. This single save
   also persists any other fields the handler set on `ctx.record`. The builder
-  **owns `status_field`** — the handler should not write it.
+  **owns `statusField`** — the handler should not write it.
 
 `from`/`to` require a resource action (a path with a param). Setting them on a
 collection action throws at construction. `to` without `from` is allowed.
@@ -193,8 +193,8 @@ action(Order, {
 
 A record that exists but falls outside `load.where` (e.g. owned by another
 tenant) returns **404**, not 403 — record existence is never leaked. A `pre`
-hook may further shape the load via `apply_where` / `apply_include`; an
-`apply_include` replaces the configured `load.include`.
+hook may further shape the load via `applyWhere` / `applyInclude`; an
+`applyInclude` replaces the configured `load.include`.
 
 ## Authorization — fail closed
 
@@ -215,7 +215,7 @@ any load, hook, or transaction.
 Defaults follow the method:
 
 - `POST` / `PUT` / `PATCH` / `DELETE` → `transaction: true` (managed
-  transaction; rolls back on a thrown error or `cancel_operation`).
+  transaction; rolls back on a thrown error or `cancelOperation`).
 - `GET` → `transaction: false` (no transaction; `ctx.transaction` is
   `undefined`).
 
@@ -227,11 +227,11 @@ construction.
 
 - The handler **returns a value** → that value is the JSON body, status **200**.
 - The handler **returns `undefined`** and `ctx.record` exists → body
-  `{ success: true, record: <serialized record> }` (with `id_mapping`
+  `{ success: true, record: <serialized record> }` (with `idMapping`
   normalization, like `single`). Otherwise `{ success: true }`.
-- `serialize_record` (record actions) and `serialize` apply exactly as for other
+- `serializeRecord` (record actions) and `serialize` apply exactly as for other
   operations.
-- `ctx.cancel_operation(statusCode, payload)` → that status and payload (e.g.
+- `ctx.cancelOperation(statusCode, payload)` → that status and payload (e.g.
   404 / 409 / 422). The transaction rolls back.
 - A thrown error → rollback, routed through the `error` handler, then a standard
   **500** (`{ success: false, error, operation: 'action' }`; **400** for a
@@ -246,23 +246,23 @@ Each entry is the same option object as the standalone builder **minus
 - `load` — inherited when omitted. When provided, it **replaces** the parent's
   (it does not merge), matching how a `pre`-hook include replaces config
   includes.
-- `id_mapping` / `param_name` — default to the parent single's.
+- `idMapping` / `paramName` — default to the parent single's.
 - `error`, `serialize*`, and instance defaults — inherited via the same
   precedence chain as everything else.
 
-The mount path is `<single base>/:<param_name>/<entry.path>`. For example, a
-single with `param_name: 'external_id'` and an entry `{ path: 'pay' }` mounts
+The mount path is `<single base>/:<paramName>/<entry.path>`. For example, a
+single with `paramName: 'external_id'` and an entry `{ path: 'pay' }` mounts
 `POST /:external_id/pay`.
 
 ## Instance defaults
 
-`create_apialize` supports an `action` block (and the global `default` block), so
+`createApialize` supports an `action` block (and the global `default` block), so
 an instance can carry shared action defaults:
 
 ```javascript
-const apialize = create_apialize({
+const apialize = createApialize({
   default: { error: myErrorLogger },
-  action: { status_field: 'state' },
+  action: { statusField: 'state' },
 });
 
 app.use('/orders', apialize.action(Order, { path: '/:id/pay' /* … */ }));
@@ -291,6 +291,6 @@ Actions fail fast with clear, `[action]`-prefixed errors when:
 - `method` is not one of the allowed verbs.
 - neither `authorize` (after inheritance) nor `public: true` is present.
 - `from`/`to` are set on a collection action (they require a resource action).
-- `status_field` is not a string when `from`/`to` are used.
+- `statusField` is not a string when `from`/`to` are used.
 - `lock: true` is combined with `transaction: false`.
-- `id_mapping` is not a real attribute on the model.
+- `idMapping` is not a real attribute on the model.

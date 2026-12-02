@@ -70,23 +70,23 @@ create(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option                     | Type                            | Default | Description                                                                          |
-| -------------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `allowed_fields`           | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be set during create                                    |
-| `blocked_fields`           | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be set during create                                 |
-| `validate`                 | `boolean`                       | `true`  | Enable/disable Sequelize model validation                                            |
-| `allow_bulk_create`        | `boolean`                       | `false` | Enable/disable bulk insert with array body                                           |
-| `id_mapping`               | `string`                        | `'id'`  | Field to use as the resource identifier in response                                  |
-| `relation_id_mapping`      | `Object`                        | `null`  | Configure ID mapping for related models                                              |
-| `auto_relation_id_mapping` | `boolean`                       | `true`  | Automatically map foreign key IDs based on related model id_mapping                  |
-| `middleware`               | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                             |
-| `pre`                      | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record creation. See [Hooks](hooks.md)                         |
-| `post`                     | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record creation                                                 |
-| `aliases`                  | `Object`                        | `null`  | Map external field names to internal column names. See [Field Aliasing](aliasing.md) |
+| Option                  | Type                            | Default | Description                                                                          |
+| ----------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `allowedFields`         | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be set during create                                    |
+| `blockedFields`         | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be set during create                                 |
+| `validate`              | `boolean`                       | `true`  | Enable/disable Sequelize model validation                                            |
+| `allowBulkCreate`       | `boolean`                       | `false` | Enable/disable bulk insert with array body                                           |
+| `idMapping`             | `string`                        | `'id'`  | Field to use as the resource identifier in response                                  |
+| `relationIdMapping`     | `Object`                        | `null`  | Configure ID mapping for related models                                              |
+| `autoRelationIdMapping` | `boolean`                       | `true`  | Automatically map foreign key IDs based on related model idMapping                   |
+| `middleware`            | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                             |
+| `pre`                   | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record creation. See [Hooks](hooks.md)                         |
+| `post`                  | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record creation                                                 |
+| `aliases`               | `Object`                        | `null`  | Map external field names to internal column names. See [Field Aliasing](aliasing.md) |
 
 #### Field Control Options
 
-##### `allowed_fields`
+##### `allowedFields`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null` (all fields allowed)
@@ -96,7 +96,7 @@ create(model, options, modelOptions);
 app.use(
   '/items',
   create(Item, {
-    allowed_fields: ['name', 'description', 'price'],
+    allowedFields: ['name', 'description', 'price'],
   }),
 );
 
@@ -104,17 +104,17 @@ app.use(
 // Blocked: POST /items with { "name": "Product", "cost": 50 } (returns 400)
 ```
 
-##### `blocked_fields`
+##### `blockedFields`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null`
-- **Description:** Blacklist of fields that cannot be set during create. Takes precedence over `allowed_fields`.
+- **Description:** Blacklist of fields that cannot be set during create. Takes precedence over `allowedFields`.
 
 ```javascript
 app.use(
   '/items',
   create(Item, {
-    blocked_fields: ['cost', 'internal_notes', 'created_by'],
+    blockedFields: ['cost', 'internal_notes', 'created_by'],
   }),
 );
 
@@ -122,16 +122,16 @@ app.use(
 // Allowed: POST /items with { "name": "Product", "price": 99.99 }
 ```
 
-##### Using Both `allowed_fields` and `blocked_fields`
+##### Using Both `allowedFields` and `blockedFields`
 
-When both are specified, `blocked_fields` takes precedence:
+When both are specified, `blockedFields` takes precedence:
 
 ```javascript
 app.use(
   '/items',
   create(Item, {
-    allowed_fields: ['name', 'description', 'price', 'cost'],
-    blocked_fields: ['cost'], // cost is blocked even though it's in allowed_fields
+    allowedFields: ['name', 'description', 'price', 'cost'],
+    blockedFields: ['cost'], // cost is blocked even though it's in allowedFields
   }),
 );
 ```
@@ -155,7 +155,7 @@ app.use(
 
 #### Bulk Create Options
 
-##### `allow_bulk_create`
+##### `allowBulkCreate`
 
 - **Type:** `boolean`
 - **Default:** `false`
@@ -165,7 +165,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    allow_bulk_create: true,
+    allowBulkCreate: true,
   }),
 );
 
@@ -175,7 +175,7 @@ app.use(
 
 #### ID Mapping
 
-##### `id_mapping`
+##### `idMapping`
 
 - **Type:** `string`
 - **Default:** `'id'`
@@ -185,7 +185,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 
@@ -194,7 +194,7 @@ app.use(
 
 #### Relation ID Mapping
 
-##### `relation_id_mapping`
+##### `relationIdMapping`
 
 - **Type:** `Object`
 - **Default:** `null`
@@ -204,7 +204,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    relation_id_mapping: {
+    relationIdMapping: {
       category: 'external_id',
     },
   }),
@@ -214,11 +214,11 @@ app.use(
 // { "name": "Product", "category_id": "cat-uuid-123" }
 ```
 
-##### `auto_relation_id_mapping`
+##### `autoRelationIdMapping`
 
 - **Type:** `boolean`
 - **Default:** `true`
-- **Description:** Automatically map foreign key IDs based on related model's `id_mapping` configuration.
+- **Description:** Automatically map foreign key IDs based on related model's `idMapping` configuration.
 
 #### Middleware
 
@@ -373,7 +373,7 @@ Content-Type: application/json
 }
 ```
 
-### Bulk Create (requires `allow_bulk_create: true`)
+### Bulk Create (requires `allowBulkCreate: true`)
 
 ```http
 POST /items
@@ -408,7 +408,7 @@ Content-Type: application/json
 
 ### With Custom ID Mapping
 
-When using `id_mapping: 'external_id'`:
+When using `idMapping: 'external_id'`:
 
 ```json
 {
@@ -437,7 +437,7 @@ Bulk create allows inserting multiple records in a single request. The operation
 app.use(
   '/items',
   create(Item, {
-    allow_bulk_create: true,
+    allowBulkCreate: true,
   }),
 );
 ```
@@ -506,8 +506,8 @@ app.use('/items', create(Item));
 app.use(
   '/items',
   create(Item, {
-    allowed_fields: ['name', 'description', 'price'],
-    blocked_fields: ['cost', 'internal_notes'],
+    allowedFields: ['name', 'description', 'price'],
+    blockedFields: ['cost', 'internal_notes'],
   }),
 );
 ```
@@ -528,7 +528,7 @@ app.use(
   '/items',
   create(Item, {
     middleware: [setOwner],
-    blocked_fields: ['user_id', 'created_at'], // Prevent client from setting these
+    blockedFields: ['user_id', 'created_at'], // Prevent client from setting these
   }),
 );
 ```
@@ -539,7 +539,7 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 
@@ -573,8 +573,8 @@ app.use(
 app.use(
   '/items',
   create(Item, {
-    allow_bulk_create: true,
-    allowed_fields: ['name', 'description', 'price'],
+    allowBulkCreate: true,
+    allowedFields: ['name', 'description', 'price'],
     validate: true,
   }),
 );
@@ -606,7 +606,7 @@ app.use(
 
 ### Field Not Allowed (400)
 
-When a field is not in `allowed_fields` or is in `blocked_fields`:
+When a field is not in `allowedFields` or is in `blockedFields`:
 
 ```json
 {
@@ -628,7 +628,7 @@ When Sequelize validation fails:
 
 ### Bulk Create Not Allowed (400)
 
-When sending an array without `allow_bulk_create: true`:
+When sending an array without `allowBulkCreate: true`:
 
 ```json
 {

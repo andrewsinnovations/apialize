@@ -92,15 +92,15 @@ Apialize accepts two types of configuration: **Apialize Options** and **Model Op
 
 Configure Apialize-specific behaviors:
 
-| Option                | Type   | Description                                      | Applies To                     |
-| --------------------- | ------ | ------------------------------------------------ | ------------------------------ |
-| `id_mapping`          | string | Use a different field as the resource identifier | single, update, patch, destroy |
-| `middleware`          | array  | Custom middleware functions for hooks            | All operations                 |
-| `default_page_size`   | number | Default number of records per page               | list, search                   |
-| `allow_filtering_on`  | array  | Fields that can be used in filters               | list, search                   |
-| `allow_ordering_on`   | array  | Fields that can be used for sorting              | list, search                   |
-| `relation_id_mapping` | object | Map relationship IDs to custom fields            | create, update, patch          |
-| `field_aliases`       | object | Map external field names to database columns     | All operations                 |
+| Option              | Type   | Description                                      | Applies To                     |
+| ------------------- | ------ | ------------------------------------------------ | ------------------------------ |
+| `idMapping`         | string | Use a different field as the resource identifier | single, update, patch, destroy |
+| `middleware`        | array  | Custom middleware functions for hooks            | All operations                 |
+| `defaultPageSize`   | number | Default number of records per page               | list, search                   |
+| `allowFilteringOn`  | array  | Fields that can be used in filters               | list, search                   |
+| `allowOrderingOn`   | array  | Fields that can be used for sorting              | list, search                   |
+| `relationIdMapping` | object | Map relationship IDs to custom fields            | create, update, patch          |
+| `aliases`           | object | Map external field names to database columns     | All operations                 |
 
 ### Model Options
 
@@ -124,9 +124,9 @@ app.use(
     // Apialize options
     {
       middleware: [authMiddleware],
-      default_page_size: 25,
-      allow_filtering_on: ['category', 'status'],
-      allow_ordering_on: ['created_at', 'name'],
+      defaultPageSize: 25,
+      allowFilteringOn: ['category', 'status'],
+      allowOrderingOn: ['created_at', 'name'],
     },
     // Model options
     {
@@ -145,7 +145,7 @@ Automatically scope queries to the current user:
 
 ```javascript
 const scopeToUser = (req, res, next) => {
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -157,7 +157,7 @@ app.use('/items', list(Item, { middleware: [scopeToUser] }));
 Use UUIDs or external IDs instead of auto-increment IDs:
 
 ```javascript
-app.use('/users', single(User, { id_mapping: 'external_id' }));
+app.use('/users', single(User, { idMapping: 'external_id' }));
 // Access: GET /users/uuid-abc-123
 ```
 
@@ -169,7 +169,7 @@ Map external API field names to database columns:
 app.use(
   '/users',
   list(User, {
-    field_aliases: {
+    aliases: {
       external_name: 'name',
       user_email: 'email',
     },
@@ -206,7 +206,7 @@ Allow setting relationships by custom ID fields:
 app.use(
   '/posts',
   create(Post, {
-    relation_id_mapping: {
+    relationIdMapping: {
       author: 'external_id',
     },
   }),
@@ -224,13 +224,13 @@ For detailed information on advanced features, see the full documentation:
 - **[Flattening](./documentation/flattening.md)**: Flatten nested relationships into parent responses
 - **[Custom Serialization of Results](./documentation/serialization.md)**: Reshape each record or replace the whole response envelope
 - **[Field Aliases](./documentation/aliasing.md)**: Map external to internal field names
-- **[Relation ID Mapping](./documentation/relation_id_mapping.md)**: Use custom fields for relationships
-- **[create_apialize](./documentation/create_apialize.md)**: Share application-wide default options across a single apialize object
-- **[Model Configuration](./documentation/model_configuration.md)**: Configure default behaviors per model
-- **[Context Helpers](./documentation/context_helpers.md)**: Utilities for middleware and hooks
+- **[Relation ID Mapping](./documentation/relationIdMapping.md)**: Use custom fields for relationships
+- **[createApialize](./documentation/createApialize.md)**: Share application-wide default options across a single apialize object
+- **[Model Configuration](./documentation/modelConfiguration.md)**: Configure default behaviors per model
+- **[Context Helpers](./documentation/contextHelpers.md)**: Utilities for middleware and hooks
 - **[Actions](./documentation/actions.md)**: First-class custom verbs (e.g. `POST /orders/:id/pay`) with authorize, scoped load, transaction, hooks, transition guards, and serialization
-- **[Single Member Routes](./documentation/single_member_routes.md)**: Custom routes for single resources
-- **[Single Related Models](./documentation/single_related_models.md)**: Access related resources directly
+- **[Single Member Routes](./documentation/singleMemberRoutes.md)**: Custom routes for single resources
+- **[Single Related Models](./documentation/singleRelatedModels.md)**: Access related resources directly
 - **[OpenAPI Generation](./documentation/openapi.md)**: Auto-generate an OpenAPI 3.1 spec for Swagger UI, codegen pipelines, and OpenAI Custom GPTs
 
 ## License
@@ -266,10 +266,10 @@ https://github.com/andrewsinnovations/apialize
 - [aliasing.md](./documentation/aliasing.md) - Field name aliasing
 - [flattening.md](./documentation/flattening.md) - Flatten nested relationships
 - [serialization.md](./documentation/serialization.md) - Custom serialization of results
-- [relation_id_mapping.md](./documentation/relation_id_mapping.md) - Custom relationship identifiers
-- [create_apialize.md](./documentation/create_apialize.md) - Application-wide default options via create_apialize
-- [model_configuration.md](./documentation/model_configuration.md) - Per-model default configuration
-- [context_helpers.md](./documentation/context_helpers.md) - Request context utilities
-- [single_member_routes.md](./documentation/single_member_routes.md) - Custom single resource routes
-- [single_related_models.md](./documentation/single_related_models.md) - Direct access to related resources
+- [relationIdMapping.md](./documentation/relationIdMapping.md) - Custom relationship identifiers
+- [createApialize.md](./documentation/createApialize.md) - Application-wide default options via createApialize
+- [modelConfiguration.md](./documentation/modelConfiguration.md) - Per-model default configuration
+- [contextHelpers.md](./documentation/contextHelpers.md) - Request context utilities
+- [singleMemberRoutes.md](./documentation/singleMemberRoutes.md) - Custom single resource routes
+- [singleRelatedModels.md](./documentation/singleRelatedModels.md) - Direct access to related resources
 - [openapi.md](./documentation/openapi.md) - OpenAPI 3.1 spec generation, Swagger UI, Custom GPTs

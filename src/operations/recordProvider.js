@@ -9,6 +9,20 @@
 const { buildResponse } = require('../listUtils');
 const { normalizeRowsWithForeignKeys } = require('../operationUtils');
 const { resolveAliasToInternal, checkFieldAllowed } = require('../fieldAliasUtils');
+const { defineDeprecatedProperty } = require('../requestAliases');
+
+/**
+ * Builds one ordering item handed to a records function. The deprecated
+ * `order_by` spelling stays readable (non-enumerable) and reports itself once.
+ * @param {String} orderBy - The column ordered by
+ * @param {String} direction - `'ASC'` or `'DESC'`
+ * @returns {Object} `{ orderBy, direction }`
+ */
+function orderingItem(orderBy, direction) {
+  const item = { orderBy: orderBy, direction: direction };
+  defineDeprecatedProperty(item, 'order_by', 'orderBy', 'ordering key');
+  return item;
+}
 
 /**
  * A rejected request. The operation handlers recognize the `ValidationError`
@@ -104,7 +118,7 @@ function normalizeFiltering(filters, config) {
 }
 
 /**
- * Normalizes the requested ordering into a `[{ order_by, direction }]` array,
+ * Normalizes the requested ordering into a `[{ orderBy, direction }]` array,
  * validating each field against the allow/block lists and falling back to the
  * configured defaults when nothing usable was requested.
  * @param {*} ordering - The ordering from the request
@@ -114,7 +128,7 @@ function normalizeFiltering(filters, config) {
  * @param {Object} [config.aliases] - Field alias mappings
  * @param {String} [config.defaultOrderBy] - Column ordered by when none is asked for
  * @param {String} [config.defaultOrderDir] - Direction applied when none is given
- * @param {String} [config.id_mapping] - The id mapping `id` resolves to
+ * @param {String} [config.idMapping] - The id mapping `id` resolves to
  * @returns {Object} `{ ordering }` or `{ error }`
  */
 function normalizeOrdering(ordering, config) {
@@ -133,7 +147,7 @@ function normalizeOrdering(ordering, config) {
       continue;
     }
 
-    const column = item.order_by || item.orderby || item.column || item.field;
+    const column = item.orderBy || item.column || item.field;
     if (!column) {
       continue;
     }
@@ -151,20 +165,24 @@ function normalizeOrdering(ordering, config) {
     const requested = item.direction || item.dir || config.defaultOrderDir;
     const direction = String(requested || 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
 
-    normalized.push({
-      order_by: resolveAliasToInternal(resolveIdColumn(column, config.id_mapping), config.aliases),
-      direction: direction,
-    });
+    normalized.push(
+      orderingItem(
+        resolveAliasToInternal(resolveIdColumn(column, config.idMapping), config.aliases),
+        direction,
+      ),
+    );
   }
 
   if (normalized.length === 0) {
-    normalized.push({
-      order_by: resolveAliasToInternal(
-        resolveIdColumn(config.defaultOrderBy, config.id_mapping),
-        config.aliases,
+    normalized.push(
+      orderingItem(
+        resolveAliasToInternal(
+          resolveIdColumn(config.defaultOrderBy, config.idMapping),
+          config.aliases,
+        ),
+        config.defaultOrderDir || 'ASC',
       ),
-      direction: config.defaultOrderDir || 'ASC',
-    });
+    );
   }
 
   return { ordering: normalized };
@@ -172,7 +190,7 @@ function normalizeOrdering(ordering, config) {
 
 /**
  * Reads back the Sequelize-style `order` a pre hook placed on the options as
- * the `[{ order_by, direction }]` form the records function is handed.
+ * the `[{ orderBy, direction }]` form the records function is handed.
  * @param {*} order - The `order` from `req.apialize.options`
  * @returns {Array|null} The ordering items, or null when none were readable
  */
@@ -187,7 +205,7 @@ function orderingFromOptions(order) {
     const entry = order[i];
 
     if (typeof entry === 'string') {
-      items.push({ order_by: entry, direction: 'ASC' });
+      items.push(orderingItem(entry, 'ASC'));
       continue;
     }
 
@@ -198,7 +216,7 @@ function orderingFromOptions(order) {
 
     const last = entry[entry.length - 1];
     const direction = String(last || 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
-    items.push({ order_by: entry[0], direction: direction });
+    items.push(orderingItem(entry[0], direction));
   }
 
   if (items.length === 0) {
@@ -247,9 +265,12 @@ function normalizeProviderResult(value) {
  * `action` handler receives — extended with the resolved request intent:
  *
  *   context.filtering — the requested filters, alias-resolved
- *   context.ordering  — `[{ order_by, direction }]`
+ *   context.ordering  — `[{ orderBy, direction }]`
  *   context.paging    — `{ page, size, limit, offset }`
- *   context.count_only — true when only a count was requested
+ *   context.countOnly — true when only a count was requested
+ *
+ * `context.count_only` and each ordering item's `order_by` remain readable as
+ * deprecated aliases.
  *
  * @param {Object} context - The operation context
  * @param {Function} context.provider - The records function to run
@@ -279,7 +300,7 @@ async function runRecordProvider(context, config, req, request) {
 
   let ordering = orderingResult.ordering;
   if (req.apialize.options.order === undefined) {
-    req.apialize.options.order = ordering.map(item => [item.order_by, item.direction]);
+    req.apialize.options.order = ordering.map(item => [item.orderBy, item.direction]);
   } else {
     ordering = orderingFromOptions(req.apialize.options.order) || ordering;
   }
@@ -292,7 +313,8 @@ async function runRecordProvider(context, config, req, request) {
     limit: req.apialize.options.limit,
     offset: req.apialize.options.offset,
   };
-  context.count_only = !!request.countOnly;
+  context.countOnly = !!request.countOnly;
+  defineDeprecatedProperty(context, 'count_only', 'countOnly', 'context property');
 
   const returned = await context.provider(context);
 
@@ -320,7 +342,7 @@ async function runRecordProvider(context, config, req, request) {
     return await normalizeRowsWithForeignKeys(
       rows,
       idMappingParam,
-      config.relation_id_mapping,
+      config.relationIdMapping,
       null,
       req.apialize.options.include,
     );
@@ -335,7 +357,7 @@ async function runRecordProvider(context, config, req, request) {
     config.metaShowOrdering,
     false,
     req,
-    config.id_mapping,
+    config.idMapping,
     normalizeRowsFn,
     config.flattening,
     config.aliases,

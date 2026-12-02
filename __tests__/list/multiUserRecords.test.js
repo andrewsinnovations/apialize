@@ -11,7 +11,7 @@ function randId() {
 }
 const { crud } = require('../../src');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 
 /**
  * Multi-user ownership test
@@ -92,7 +92,7 @@ describe('multi-user ownership with default numeric id (bearer auth)', () => {
       if (!session) return res.status(401).json({ error: 'Unauthorized' });
       const userId = session.user_id;
 
-      req.apialize.apply_where({ user_id: userId });
+      req.apialize.applyWhere({ user_id: userId });
       if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
         req.body.user_id = userId;
         req.apialize.values = {

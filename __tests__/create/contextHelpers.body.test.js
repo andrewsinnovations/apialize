@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { create } = require('../../src');
 
 describe('Context Helpers - Body Value Management', () => {
@@ -56,7 +56,7 @@ describe('Context Helpers - Body Value Management', () => {
     }
   });
 
-  describe('set_value helper', () => {
+  describe('setValue helper', () => {
     test('should set a single value in body', async () => {
       const app = express();
       app.use(bodyParser.json());
@@ -65,7 +65,7 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            ctx.set_value('status', 'active');
+            ctx.setValue('status', 'active');
           },
         }),
       );
@@ -88,7 +88,7 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            ctx.set_value('status', 'approved');
+            ctx.setValue('status', 'approved');
           },
         }),
       );
@@ -108,9 +108,9 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            ctx.set_value('status', 'active');
-            ctx.set_value('priority', 5);
-            ctx.set_value('category', 'Premium');
+            ctx.setValue('status', 'active');
+            ctx.setValue('priority', 5);
+            ctx.setValue('category', 'Premium');
           },
         }),
       );
@@ -133,7 +133,7 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            capturedBody = ctx.set_value('status', 'active');
+            capturedBody = ctx.setValue('status', 'active');
           },
         }),
       );
@@ -154,10 +154,10 @@ describe('Context Helpers - Body Value Management', () => {
         create(TestModel, {
           pre: async ctx => {
             try {
-              ctx.set_value(123, 'value');
-              ctx.cancel_operation(500, { error: 'Should have thrown' });
+              ctx.setValue(123, 'value');
+              ctx.cancelOperation(500, { error: 'Should have thrown' });
             } catch (error) {
-              ctx.cancel_operation(400, { error: error.message });
+              ctx.cancelOperation(400, { error: error.message });
             }
           },
         }),
@@ -170,7 +170,7 @@ describe('Context Helpers - Body Value Management', () => {
     });
   });
 
-  describe('remove_value helper', () => {
+  describe('removeValue helper', () => {
     test('should remove a single value from body', async () => {
       const app = express();
       app.use(bodyParser.json());
@@ -179,7 +179,7 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            ctx.remove_value('category');
+            ctx.removeValue('category');
           },
         }),
       );
@@ -202,7 +202,7 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            ctx.remove_value(['category', 'priority']);
+            ctx.removeValue(['category', 'priority']);
           },
         }),
       );
@@ -229,7 +229,7 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            ctx.remove_value('nonexistent');
+            ctx.removeValue('nonexistent');
           },
         }),
       );
@@ -250,7 +250,7 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            capturedBody = ctx.remove_value('category');
+            capturedBody = ctx.removeValue('category');
           },
         }),
       );
@@ -263,7 +263,7 @@ describe('Context Helpers - Body Value Management', () => {
     });
   });
 
-  describe('replace_body helper', () => {
+  describe('replaceBody helper', () => {
     test('should completely replace the body', async () => {
       const app = express();
       app.use(bodyParser.json());
@@ -272,7 +272,7 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            ctx.replace_body({
+            ctx.replaceBody({
               name: 'Replaced Item',
               status: 'approved',
               priority: 10,
@@ -299,9 +299,9 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            ctx.replace_body();
+            ctx.replaceBody();
             // Add required fields after replacement
-            ctx.set_value('name', 'Required Name');
+            ctx.setValue('name', 'Required Name');
           },
         }),
       );
@@ -326,7 +326,7 @@ describe('Context Helpers - Body Value Management', () => {
         '/items',
         create(TestModel, {
           pre: async ctx => {
-            capturedBody = ctx.replace_body({
+            capturedBody = ctx.replaceBody({
               name: 'New Item',
               status: 'active',
             });
@@ -353,14 +353,14 @@ describe('Context Helpers - Body Value Management', () => {
         create(TestModel, {
           pre: async ctx => {
             // First set some values
-            ctx.set_value('priority', 5);
-            ctx.set_value('category', 'Premium');
+            ctx.setValue('priority', 5);
+            ctx.setValue('category', 'Premium');
 
             // Then remove one
-            ctx.remove_value('category');
+            ctx.removeValue('category');
 
             // Add it back with different value
-            ctx.set_value('category', 'VIP');
+            ctx.setValue('category', 'VIP');
           },
         }),
       );
@@ -384,13 +384,13 @@ describe('Context Helpers - Body Value Management', () => {
         create(TestModel, {
           pre: async ctx => {
             // Start fresh
-            ctx.replace_body({});
+            ctx.replaceBody({});
 
             // Build it up
-            ctx.set_value('name', 'Constructed Item');
-            ctx.set_value('category', 'Auto');
-            ctx.set_value('status', 'active');
-            ctx.set_value('priority', 3);
+            ctx.setValue('name', 'Constructed Item');
+            ctx.setValue('category', 'Auto');
+            ctx.setValue('status', 'active');
+            ctx.setValue('priority', 3);
           },
         }),
       );
@@ -416,7 +416,7 @@ describe('Context Helpers - Body Value Management', () => {
         create(TestModel, {
           pre: async ctx => {
             // Remove any sensitive fields that might have been sent
-            ctx.remove_value(['password', 'api_key', 'secret']);
+            ctx.removeValue(['password', 'api_key', 'secret']);
           },
         }),
       );

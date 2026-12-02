@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { create, single, update } = require('../../src');
 
 // Build a fresh app + model per test to isolate middleware/params
@@ -40,8 +40,7 @@ async function build({
   const app = express();
   app.use(bodyParser.json());
   if (mountCreate) app.use('/items', create(Item));
-  if (mountSingle)
-    app.use('/items', single(Item, { id_mapping: updateOptions.id_mapping || 'id' }));
+  if (mountSingle) app.use('/items', single(Item, { idMapping: updateOptions.idMapping || 'id' }));
   app.use('/items', update(Item, updateOptions, modelOptions));
 
   return { sequelize, Item, app };
@@ -118,8 +117,8 @@ describe('update operation: comprehensive options coverage', () => {
     expect(rec.name).toBe('B');
   });
 
-  test('id_mapping: external_id with full-replace semantics and mapping immutability', async () => {
-    const ctx = await build({ updateOptions: { id_mapping: 'external_id' } });
+  test('idMapping: external_id with full-replace semantics and mapping immutability', async () => {
+    const ctx = await build({ updateOptions: { idMapping: 'external_id' } });
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
 
@@ -173,7 +172,7 @@ describe('update operation: comprehensive options coverage', () => {
 
   test('middleware can enforce parent scoping via req.apialize.options.where (preserve scoped fields)', async () => {
     const parentMiddleware = (req, _res, next) => {
-      req.apialize.apply_where({ parent_id: 123 });
+      req.apialize.applyWhere({ parent_id: 123 });
       next();
     };
 
@@ -242,8 +241,8 @@ describe('update operation: comprehensive options coverage', () => {
     expect(put.status).toBe(404);
   });
 
-  test('id_mapping external_id: 404 when record not found', async () => {
-    const ctx = await build({ updateOptions: { id_mapping: 'external_id' } });
+  test('idMapping external_id: 404 when record not found', async () => {
+    const ctx = await build({ updateOptions: { idMapping: 'external_id' } });
     sequelize = ctx.sequelize;
     const { app } = ctx;
 

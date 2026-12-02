@@ -9,7 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { search } = require('../../src');
 
 // Helper to build app with given search options and modelOptions
@@ -123,7 +123,7 @@ describe('Documentation Examples: search.md', () => {
       expect(res.body.meta.paging).toHaveProperty('count', 3);
       expect(res.body.meta.paging).toHaveProperty('page', 1);
       expect(res.body.meta.paging).toHaveProperty('size', 100); // Default page size
-      expect(res.body.meta.paging).toHaveProperty('total_pages', 1);
+      expect(res.body.meta.paging).toHaveProperty('totalPages', 1);
     });
 
     // Documentation: Default page size is 100, order by id ascending
@@ -160,7 +160,7 @@ describe('Documentation Examples: search.md', () => {
         .post('/items/search')
         .send({
           filtering: { category: 'electronics' },
-          ordering: { order_by: 'price', direction: 'desc' },
+          ordering: { orderBy: 'price', direction: 'desc' },
           paging: { size: 10 },
         });
 
@@ -176,10 +176,10 @@ describe('Documentation Examples: search.md', () => {
   });
 
   describe('Configuration Options: Filtering', () => {
-    // Documentation: allow_filtering_on whitelist
-    test('allow_filtering_on restricts filterable fields', async () => {
+    // Documentation: allowFilteringOn whitelist
+    test('allowFilteringOn restricts filterable fields', async () => {
       const ctx = await buildAppAndModel({
-        searchOptions: { allow_filtering_on: ['category', 'status'] },
+        searchOptions: { allowFilteringOn: ['category', 'status'] },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -203,10 +203,10 @@ describe('Documentation Examples: search.md', () => {
       expect(blocked.status).toBe(400);
     });
 
-    // Documentation: block_filtering_on blacklist
-    test('block_filtering_on blocks specific fields', async () => {
+    // Documentation: blockFilteringOn blacklist
+    test('blockFilteringOn blocks specific fields', async () => {
       const ctx = await buildAppAndModel({
-        searchOptions: { block_filtering_on: ['password', 'secret_key'] },
+        searchOptions: { blockFilteringOn: ['password', 'secret_key'] },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -240,10 +240,10 @@ describe('Documentation Examples: search.md', () => {
   });
 
   describe('Configuration Options: Ordering', () => {
-    // Documentation: allow_ordering_on whitelist
-    test('allow_ordering_on restricts orderable fields', async () => {
+    // Documentation: allowOrderingOn whitelist
+    test('allowOrderingOn restricts orderable fields', async () => {
       const ctx = await buildAppAndModel({
-        searchOptions: { allow_ordering_on: ['name', 'created_at', 'price'] },
+        searchOptions: { allowOrderingOn: ['name', 'created_at', 'price'] },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -256,21 +256,21 @@ describe('Documentation Examples: search.md', () => {
       // Allowed
       const allowed = await request(app)
         .post('/items/search')
-        .send({ ordering: { order_by: 'name', direction: 'asc' } });
+        .send({ ordering: { orderBy: 'name', direction: 'asc' } });
       expect(allowed.status).toBe(200);
       expect(names(allowed)).toEqual(['Alpha', 'Zeta']);
 
       // Blocked: score not in whitelist
       const blocked = await request(app)
         .post('/items/search')
-        .send({ ordering: { order_by: 'score', direction: 'asc' } });
+        .send({ ordering: { orderBy: 'score', direction: 'asc' } });
       expect(blocked.status).toBe(400);
     });
 
-    // Documentation: block_ordering_on blacklist
-    test('block_ordering_on prevents ordering on specific fields', async () => {
+    // Documentation: blockOrderingOn blacklist
+    test('blockOrderingOn prevents ordering on specific fields', async () => {
       const ctx = await buildAppAndModel({
-        searchOptions: { block_ordering_on: ['password', 'internal_score'] },
+        searchOptions: { blockOrderingOn: ['password', 'internal_score'] },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -283,18 +283,18 @@ describe('Documentation Examples: search.md', () => {
       // Allowed: name is not blocked
       const allowed = await request(app)
         .post('/items/search')
-        .send({ ordering: { order_by: 'name', direction: 'asc' } });
+        .send({ ordering: { orderBy: 'name', direction: 'asc' } });
       expect(allowed.status).toBe(200);
       expect(names(allowed)).toEqual(['First', 'Second']);
     });
 
-    // Documentation: default_order_by and default_order_dir
-    test('default_order_by and default_order_dir set defaults', async () => {
+    // Documentation: defaultOrderBy and defaultOrderDir
+    test('defaultOrderBy and defaultOrderDir set defaults', async () => {
       const ctx = await buildAppAndModel({
         searchOptions: {
-          default_order_by: 'created_at',
-          default_order_dir: 'DESC',
-          meta_show_ordering: true,
+          defaultOrderBy: 'created_at',
+          defaultOrderDir: 'DESC',
+          metaShowOrdering: true,
         },
       });
       sequelize = ctx.sequelize;
@@ -322,15 +322,15 @@ describe('Documentation Examples: search.md', () => {
       const res = await request(app).post('/items/search').send({});
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['Newest', 'Middle', 'Oldest']);
-      expect(res.body.meta.ordering).toEqual([{ order_by: 'created_at', direction: 'DESC' }]);
+      expect(res.body.meta.ordering).toEqual([{ orderBy: 'created_at', direction: 'DESC' }]);
     });
   });
 
   describe('Configuration Options: Pagination', () => {
-    // Documentation: default_page_size
-    test('default_page_size controls records per page', async () => {
+    // Documentation: defaultPageSize
+    test('defaultPageSize controls records per page', async () => {
       const ctx = await buildAppAndModel({
-        searchOptions: { default_page_size: 2 },
+        searchOptions: { defaultPageSize: 2 },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -348,15 +348,15 @@ describe('Documentation Examples: search.md', () => {
       expect(res.body.data).toHaveLength(2);
       expect(res.body.meta.paging.size).toBe(2);
       expect(res.body.meta.paging.count).toBe(5);
-      expect(res.body.meta.paging.total_pages).toBe(3);
+      expect(res.body.meta.paging.totalPages).toBe(3);
     });
   });
 
   describe('Configuration Options: Metadata', () => {
-    // Documentation: meta_show_ordering includes ordering in meta
-    test('meta_show_ordering includes ordering info in response', async () => {
+    // Documentation: metaShowOrdering includes ordering in meta
+    test('metaShowOrdering includes ordering info in response', async () => {
       const ctx = await buildAppAndModel({
-        searchOptions: { meta_show_ordering: true },
+        searchOptions: { metaShowOrdering: true },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -368,10 +368,10 @@ describe('Documentation Examples: search.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ ordering: { order_by: 'name', direction: 'asc' } });
+        .send({ ordering: { orderBy: 'name', direction: 'asc' } });
       expect(res.status).toBe(200);
       expect(res.body.meta).toHaveProperty('ordering');
-      expect(res.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'ASC' }]);
+      expect(res.body.meta.ordering).toEqual([{ orderBy: 'name', direction: 'ASC' }]);
     });
   });
 
@@ -516,7 +516,7 @@ describe('Documentation Examples: search.md', () => {
       const res = await request(app)
         .post('/items')
         .send({
-          ordering: [{ order_by: 'name', direction: 'ASC' }],
+          ordering: [{ orderBy: 'name', direction: 'ASC' }],
         });
 
       expect(res.status).toBe(200);
@@ -687,7 +687,7 @@ describe('Documentation Examples: search.md', () => {
     // Documentation: Single field ordering
     test('single field ordering', async () => {
       const ctx = await buildAppAndModel({
-        searchOptions: { meta_show_ordering: true },
+        searchOptions: { metaShowOrdering: true },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -700,16 +700,16 @@ describe('Documentation Examples: search.md', () => {
 
       const res = await request(app)
         .post('/items/search')
-        .send({ ordering: { order_by: 'name', direction: 'asc' } });
+        .send({ ordering: { orderBy: 'name', direction: 'asc' } });
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['Alpha', 'Mid', 'Zeta']);
-      expect(res.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'ASC' }]);
+      expect(res.body.meta.ordering).toEqual([{ orderBy: 'name', direction: 'ASC' }]);
     });
 
     // Documentation: Multiple fields ordering (array)
     test('multiple fields ordering with array', async () => {
       const ctx = await buildAppAndModel({
-        searchOptions: { meta_show_ordering: true },
+        searchOptions: { metaShowOrdering: true },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -725,8 +725,8 @@ describe('Documentation Examples: search.md', () => {
         .post('/items/search')
         .send({
           ordering: [
-            { order_by: 'category', direction: 'asc' },
-            { order_by: 'price', direction: 'desc' },
+            { orderBy: 'category', direction: 'asc' },
+            { orderBy: 'price', direction: 'desc' },
           ],
         });
       expect(res.status).toBe(200);
@@ -760,7 +760,7 @@ describe('Documentation Examples: search.md', () => {
         page: 1,
         size: 2,
         count: 5,
-        total_pages: 3,
+        totalPages: 3,
       });
 
       const page2 = await request(app)
@@ -852,8 +852,8 @@ describe('Documentation Examples: search.md', () => {
       expect(res.body.data.map(d => d.category).sort()).toEqual(['books', 'electronics']);
     });
 
-    // Documentation: not_in - Not in list
-    test('not_in operator for exclusion', async () => {
+    // Documentation: notIn - Not in list
+    test('notIn operator for exclusion', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -867,7 +867,7 @@ describe('Documentation Examples: search.md', () => {
       const res = await request(app)
         .post('/items/search')
         .send({
-          filtering: { status: { not_in: ['deleted', 'archived'] } },
+          filtering: { status: { notIn: ['deleted', 'archived'] } },
         });
       expect(res.status).toBe(200);
       expect(names(res)).toEqual(['Active1']);
@@ -918,8 +918,8 @@ describe('Documentation Examples: search.md', () => {
       expect(icRes.body.data).toHaveLength(2);
     });
 
-    // Documentation: starts_with, ends_with
-    test('starts_with and ends_with operators', async () => {
+    // Documentation: startsWith, endsWith
+    test('startsWith and endsWith operators', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -932,17 +932,17 @@ describe('Documentation Examples: search.md', () => {
 
       const startsRes = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { starts_with: 'Product' } } });
+        .send({ filtering: { name: { startsWith: 'Product' } } });
       expect(startsRes.body.data).toHaveLength(2);
 
       const endsRes = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { ends_with: 'Alpha' } } });
+        .send({ filtering: { name: { endsWith: 'Alpha' } } });
       expect(names(endsRes)).toEqual(['Product Alpha']);
     });
 
-    // Documentation: not_contains, not_icontains
-    test('not_contains and not_icontains operators', async () => {
+    // Documentation: notContains, notIcontains
+    test('notContains and notIcontains operators', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -955,12 +955,12 @@ describe('Documentation Examples: search.md', () => {
 
       const notContainsRes = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { not_icontains: 'test' } } });
+        .send({ filtering: { name: { notIcontains: 'test' } } });
       expect(names(notContainsRes)).toEqual(['Real Product']);
     });
 
-    // Documentation: not_starts_with, not_ends_with
-    test('not_starts_with and not_ends_with operators', async () => {
+    // Documentation: notStartsWith, notEndsWith
+    test('notStartsWith and notEndsWith operators', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -973,19 +973,19 @@ describe('Documentation Examples: search.md', () => {
 
       const notStartsRes = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { not_starts_with: 'Draft' } } });
+        .send({ filtering: { name: { notStartsWith: 'Draft' } } });
       expect(notStartsRes.body.data.map(d => d.name).sort()).toEqual(['Final Draft', 'Real Item']);
 
       const notEndsRes = await request(app)
         .post('/items/search')
-        .send({ filtering: { name: { not_ends_with: 'Draft' } } });
+        .send({ filtering: { name: { notEndsWith: 'Draft' } } });
       expect(notEndsRes.body.data.map(d => d.name).sort()).toEqual(['Draft Item', 'Real Item']);
     });
   });
 
   describe('Filter Operators: Boolean', () => {
-    // Documentation: is_true, is_false, raw boolean
-    test('boolean filtering with is_true, is_false, and raw boolean', async () => {
+    // Documentation: isTrue, isFalse, raw boolean
+    test('boolean filtering with isTrue, isFalse, and raw boolean', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -996,10 +996,10 @@ describe('Documentation Examples: search.md', () => {
         { name: 'Inactive', category: 'A', active: false },
       ]);
 
-      // is_true
+      // isTrue
       const trueRes = await request(app)
         .post('/items/search')
-        .send({ filtering: { active: { is_true: true } } });
+        .send({ filtering: { active: { isTrue: true } } });
       expect(trueRes.body.data).toHaveLength(2);
 
       // Raw boolean true
@@ -1015,8 +1015,8 @@ describe('Documentation Examples: search.md', () => {
       expect(names(rawFalseRes)).toEqual(['Inactive']);
     });
 
-    // Documentation: is_false operator explicitly
-    test('is_false operator for explicit false filtering', async () => {
+    // Documentation: isFalse operator explicitly
+    test('isFalse operator for explicit false filtering', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -1027,10 +1027,10 @@ describe('Documentation Examples: search.md', () => {
         { name: 'Inactive', category: 'A', active: false },
       ]);
 
-      // is_false - explicit form
+      // isFalse - explicit form
       const falseRes = await request(app)
         .post('/items/search')
-        .send({ filtering: { active: { is_false: true } } });
+        .send({ filtering: { active: { isFalse: true } } });
       expect(falseRes.body.data).toHaveLength(1);
       expect(falseRes.body.data[0].name).toBe('Inactive');
     });
@@ -1209,11 +1209,11 @@ describe('Documentation Examples: search.md', () => {
   });
 
   describe('Middleware', () => {
-    // Documentation: middleware with apply_where
-    test('middleware can apply additional filters via apply_where', async () => {
+    // Documentation: middleware with applyWhere
+    test('middleware can apply additional filters via applyWhere', async () => {
       const scopeMiddleware = (req, res, next) => {
         // Simulate scoping to a specific category (like user scoping)
-        req.apialize.apply_where({ category: 'A' });
+        req.apialize.applyWhere({ category: 'A' });
         next();
       };
 
@@ -1256,12 +1256,12 @@ describe('Documentation Examples: search.md', () => {
 
   describe('Documentation Examples Section', () => {
     // Documentation: Restricted Fields example
-    test('restricted fields example combines allow_filtering_on, allow_ordering_on, and default_page_size', async () => {
+    test('restricted fields example combines allowFilteringOn, allowOrderingOn, and defaultPageSize', async () => {
       const ctx = await buildAppAndModel({
         searchOptions: {
-          allow_filtering_on: ['category', 'status', 'price'],
-          allow_ordering_on: ['name', 'created_at', 'price'],
-          default_page_size: 20,
+          allowFilteringOn: ['category', 'status', 'price'],
+          allowOrderingOn: ['name', 'created_at', 'price'],
+          defaultPageSize: 20,
         },
       });
       sequelize = ctx.sequelize;
@@ -1277,7 +1277,7 @@ describe('Documentation Examples: search.md', () => {
         .post('/items/search')
         .send({
           filtering: { category: 'A', price: { gte: 50 } },
-          ordering: { order_by: 'name', direction: 'asc' },
+          ordering: { orderBy: 'name', direction: 'asc' },
         });
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1);
@@ -1292,7 +1292,7 @@ describe('Documentation Examples: search.md', () => {
       // Blocked ordering field
       const blockedOrder = await request(app)
         .post('/items/search')
-        .send({ ordering: { order_by: 'score', direction: 'asc' } });
+        .send({ ordering: { orderBy: 'score', direction: 'asc' } });
       expect(blockedOrder.status).toBe(400);
     });
 
@@ -1301,16 +1301,16 @@ describe('Documentation Examples: search.md', () => {
       // Simulate authentication middleware that scopes to user
       const scopeToUser = (req, res, next) => {
         // Simulating req.user.id = 'user123' by filtering to category 'A'
-        req.apialize.apply_where({ category: 'A' });
+        req.apialize.applyWhere({ category: 'A' });
         next();
       };
 
       const ctx = await buildAppAndModel({
         searchOptions: {
           middleware: [scopeToUser],
-          default_order_by: 'created_at',
-          default_order_dir: 'DESC',
-          meta_show_ordering: true,
+          defaultOrderBy: 'created_at',
+          defaultOrderDir: 'DESC',
+          metaShowOrdering: true,
         },
       });
       sequelize = ctx.sequelize;
@@ -1338,7 +1338,7 @@ describe('Documentation Examples: search.md', () => {
       expect(res.body.data.every(d => d.category === 'A')).toBe(true);
       // Ordered by created_at DESC (default)
       expect(names(res)).toEqual(['New A', 'Old A']);
-      expect(res.body.meta.ordering).toEqual([{ order_by: 'created_at', direction: 'DESC' }]);
+      expect(res.body.meta.ordering).toEqual([{ orderBy: 'created_at', direction: 'DESC' }]);
     });
 
     // Documentation: Multi-field Ordering with Pagination example
@@ -1363,8 +1363,8 @@ describe('Documentation Examples: search.md', () => {
         .post('/items/search')
         .send({
           ordering: [
-            { order_by: 'category', direction: 'asc' },
-            { order_by: 'price', direction: 'desc' },
+            { orderBy: 'category', direction: 'asc' },
+            { orderBy: 'price', direction: 'desc' },
           ],
           paging: {
             page: 2,
@@ -1377,7 +1377,7 @@ describe('Documentation Examples: search.md', () => {
       expect(res.body.meta.paging.page).toBe(2);
       expect(res.body.meta.paging.size).toBe(25);
       expect(res.body.meta.paging.count).toBe(60);
-      expect(res.body.meta.paging.total_pages).toBe(3);
+      expect(res.body.meta.paging.totalPages).toBe(3);
     });
 
     // Documentation: Complex AND/OR Filtering example from Examples section

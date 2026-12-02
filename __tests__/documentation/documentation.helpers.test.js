@@ -1,7 +1,7 @@
 /**
- * Documentation Examples Test: context_helpers.md
+ * Documentation Examples Test: contextHelpers.md
  *
- * This test file validates that the code examples in documentation/context_helpers.md
+ * This test file validates that the code examples in documentation/contextHelpers.md
  * work as expected and produce the documented outputs.
  */
 
@@ -9,10 +9,10 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, search, single, create, update, patch, destroy } = require('../../src');
 
-describe('Documentation Examples: context_helpers.md', () => {
+describe('Documentation Examples: contextHelpers.md', () => {
   let sequelize;
 
   afterEach(async () => {
@@ -236,7 +236,7 @@ describe('Documentation Examples: context_helpers.md', () => {
   }
 
   describe('Query Helpers', () => {
-    describe('apply_where', () => {
+    describe('applyWhere', () => {
       test('simple equality filter', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
@@ -245,7 +245,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ status: 'active' });
+              context.applyWhere({ status: 'active' });
             },
           }),
         );
@@ -264,7 +264,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ tenant_id: 1, category: 'electronics' });
+              context.applyWhere({ tenant_id: 1, category: 'electronics' });
             },
           }),
         );
@@ -285,7 +285,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ price: { [Op.gte]: 100 } });
+              context.applyWhere({ price: { [Op.gte]: 100 } });
             },
           }),
         );
@@ -303,8 +303,8 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ tenant_id: 1 });
-              context.apply_where({ status: 'active' });
+              context.applyWhere({ tenant_id: 1 });
+              context.applyWhere({ status: 'active' });
               // Result: WHERE tenant_id = 1 AND status = 'active'
             },
           }),
@@ -326,9 +326,9 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ tenant_id: 1 });
-              context.apply_where({ status: 'active' });
-              context.apply_where({ status: 'inactive' }); // Overwrites active
+              context.applyWhere({ tenant_id: 1 });
+              context.applyWhere({ status: 'active' });
+              context.applyWhere({ status: 'inactive' }); // Overwrites active
             },
           }),
         );
@@ -341,7 +341,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('apply_multiple_where', () => {
+    describe('applyMultipleWhere', () => {
       test('applies multiple conditions from array', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
@@ -350,7 +350,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_multiple_where([
+              context.applyMultipleWhere([
                 { tenant_id: 1 },
                 { status: 'active' },
                 { price: { [Op.gte]: 50 } },
@@ -371,7 +371,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('apply_where_if_not_exists', () => {
+    describe('applyWhereIfNotExists', () => {
       test('adds condition only if key does not exist', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
@@ -380,11 +380,11 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ tenant_id: 1 });
+              context.applyWhere({ tenant_id: 1 });
               // This will NOT be applied (tenant_id already exists)
-              context.apply_where_if_not_exists({ tenant_id: 2 });
+              context.applyWhereIfNotExists({ tenant_id: 2 });
               // This WILL be applied (status doesn't exist)
-              context.apply_where_if_not_exists({ status: 'active' });
+              context.applyWhereIfNotExists({ status: 'active' });
             },
           }),
         );
@@ -404,7 +404,7 @@ describe('Documentation Examples: context_helpers.md', () => {
 
         // Middleware sets a default
         const defaultStatusMiddleware = (req, res, next) => {
-          req.apialize.apply_where_if_not_exists({ status: 'active' });
+          req.apialize.applyWhereIfNotExists({ status: 'active' });
           next();
         };
 
@@ -414,7 +414,7 @@ describe('Documentation Examples: context_helpers.md', () => {
             middleware: [defaultStatusMiddleware],
             pre: async context => {
               // Override the default
-              context.apply_where({ status: 'inactive' });
+              context.applyWhere({ status: 'inactive' });
             },
           }),
         );
@@ -426,7 +426,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('remove_where', () => {
+    describe('removeWhere', () => {
       test('removes single key from where clause', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
@@ -435,12 +435,12 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({
+              context.applyWhere({
                 tenant_id: 1,
                 status: 'active',
                 category: 'electronics',
               });
-              context.remove_where('category');
+              context.removeWhere('category');
             },
           }),
         );
@@ -459,12 +459,12 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({
+              context.applyWhere({
                 tenant_id: 1,
                 status: 'active',
                 category: 'electronics',
               });
-              context.remove_where(['tenant_id', 'status']);
+              context.removeWhere(['tenant_id', 'status']);
             },
           }),
         );
@@ -476,7 +476,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('replace_where', () => {
+    describe('replaceWhere', () => {
       test('completely replaces where clause', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
@@ -485,8 +485,8 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ tenant_id: 1, status: 'active' });
-              context.replace_where({ category: 'books' });
+              context.applyWhere({ tenant_id: 1, status: 'active' });
+              context.replaceWhere({ category: 'books' });
             },
           }),
         );
@@ -506,8 +506,8 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ tenant_id: 1, status: 'active' });
-              context.replace_where({});
+              context.applyWhere({ tenant_id: 1, status: 'active' });
+              context.replaceWhere({});
             },
           }),
         );
@@ -519,7 +519,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('apply_include', () => {
+    describe('applyInclude', () => {
       test('appends a single include', async () => {
         const { Song, Artist, app } = await buildMusicApp();
         const artist = await Artist.create({ name: 'Beethoven' });
@@ -529,7 +529,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/songs',
           list(Song, {
             pre: async context => {
-              context.apply_include({ model: Artist, as: 'artist' });
+              context.applyInclude({ model: Artist, as: 'artist' });
             },
           }),
         );
@@ -555,8 +555,8 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/songs',
           list(Song, {
             pre: async context => {
-              context.apply_include({ model: Artist, as: 'artist' });
-              context.apply_include({ model: Album, as: 'album' });
+              context.applyInclude({ model: Artist, as: 'artist' });
+              context.applyInclude({ model: Album, as: 'album' });
             },
           }),
         );
@@ -581,7 +581,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/songs',
           list(Song, {
             pre: async context => {
-              context.apply_include([
+              context.applyInclude([
                 { model: Artist, as: 'artist' },
                 { model: Album, as: 'album' },
               ]);
@@ -596,7 +596,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('apply_options', () => {
+    describe('applyOptions', () => {
       test('merges where/include and overwrites attributes in one call', async () => {
         const { Item, Category, app } = await buildItemWithCategoryApp();
         const electronics = await Category.create({ name: 'electronics' });
@@ -610,7 +610,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_options({
+              context.applyOptions({
                 where: { tenant_id: 1 }, // merged with existing where
                 include: [{ model: Category, as: 'category' }], // merged with existing includes
                 attributes: ['id', 'name', 'tenant_id', 'category_id'], // overwrites
@@ -640,9 +640,9 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ tenant_id: 1 });
-              // apply_options merges rather than clobbering the existing where
-              context.apply_options({ where: { name: 'Phone' } });
+              context.applyWhere({ tenant_id: 1 });
+              // applyOptions merges rather than clobbering the existing where
+              context.applyOptions({ where: { name: 'Phone' } });
             },
           }),
         );
@@ -663,14 +663,14 @@ describe('Documentation Examples: context_helpers.md', () => {
           list(Item, {
             pre: async context => {
               // Pre hook is the most specific layer: this wins over the
-              // user's ?api:order_by=name&api:order_dir=asc.
-              context.apply_options({ order: [['name', 'DESC']] });
+              // user's ?api:orderBy=name&api:orderDir=asc.
+              context.applyOptions({ order: [['name', 'DESC']] });
             },
           }),
         );
 
         // User explicitly asks for ascending order...
-        const res = await request(app).get('/items?api:order_by=name&api:order_dir=asc');
+        const res = await request(app).get('/items?api:orderBy=name&api:orderDir=asc');
         expect(res.status).toBe(200);
         // ...but the pre hook's DESC override takes precedence.
         expect(res.body.data.map(i => i.name)).toEqual(['Cherry', 'Banana', 'Apple']);
@@ -691,13 +691,13 @@ describe('Documentation Examples: context_helpers.md', () => {
           list(Item, {
             pre: async context => {
               // Pre hook caps the page size regardless of what the client requests.
-              context.apply_options({ limit: 2, offset: 0 });
+              context.applyOptions({ limit: 2, offset: 0 });
             },
           }),
         );
 
         // User asks for 4 per page...
-        const res = await request(app).get('/items?api:page_size=4');
+        const res = await request(app).get('/items?api:pageSize=4');
         expect(res.status).toBe(200);
         // ...but the pre hook's limit of 2 wins.
         expect(res.body.data).toHaveLength(2);
@@ -706,7 +706,7 @@ describe('Documentation Examples: context_helpers.md', () => {
   });
 
   describe('Scope Helpers', () => {
-    describe('apply_scope', () => {
+    describe('applyScope', () => {
       test('applies simple scope without arguments', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
@@ -715,7 +715,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_scope('activeOnly');
+              context.applyScope('activeOnly');
             },
           }),
         );
@@ -739,7 +739,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_scope('byTenant', context.req.user.tenantId);
+              context.applyScope('byTenant', context.req.user.tenantId);
             },
           }),
         );
@@ -762,8 +762,8 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_scope('activeOnly');
-              context.apply_scope('byTenant', context.req.user.tenantId);
+              context.applyScope('activeOnly');
+              context.applyScope('byTenant', context.req.user.tenantId);
             },
           }),
         );
@@ -776,7 +776,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('apply_scopes', () => {
+    describe('applyScopes', () => {
       test('applies multiple scopes with mixed syntax', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
@@ -790,7 +790,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_scopes([
+              context.applyScopes([
                 // String scope
                 'activeOnly',
 
@@ -820,7 +820,7 @@ describe('Documentation Examples: context_helpers.md', () => {
   });
 
   describe('Body Helpers', () => {
-    describe('set_value', () => {
+    describe('setValue', () => {
       test('auto-populate fields', async () => {
         const { Item, app } = await buildItemApp();
 
@@ -833,9 +833,9 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.set_value('created_by', context.req.user.id);
-              context.set_value('status', 'pending');
-              context.set_value('tenant_id', context.req.user.tenantId);
+              context.setValue('created_by', context.req.user.id);
+              context.setValue('status', 'pending');
+              context.setValue('tenant_id', context.req.user.tenantId);
             },
           }),
         );
@@ -856,8 +856,8 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.set_value('status', 'pending');
-              context.set_value('approved', false);
+              context.setValue('status', 'pending');
+              context.setValue('approved', false);
             },
           }),
         );
@@ -875,7 +875,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('set_multiple_values', () => {
+    describe('setMultipleValues', () => {
       test('with object syntax', async () => {
         const { Item, app } = await buildItemApp();
 
@@ -888,7 +888,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.set_multiple_values({
+              context.setMultipleValues({
                 tenant_id: context.req.user.tenantId,
                 created_by: context.req.user.id,
                 status: 'active',
@@ -925,7 +925,7 @@ describe('Documentation Examples: context_helpers.md', () => {
                 ['created_by', context.req.user.id],
                 ['status', 'active'],
               ];
-              context.set_multiple_values(defaults);
+              context.setMultipleValues(defaults);
             },
           }),
         );
@@ -940,7 +940,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('remove_value', () => {
+    describe('removeValue', () => {
       test('remove single sensitive field', async () => {
         const { Item, app } = await buildItemApp();
 
@@ -948,7 +948,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.remove_value('tenant_id');
+              context.removeValue('tenant_id');
             },
           }),
         );
@@ -970,7 +970,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.remove_value(['tenant_id', 'created_by', 'approved']);
+              context.removeValue(['tenant_id', 'created_by', 'approved']);
             },
           }),
         );
@@ -996,7 +996,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/users',
           create(User, {
             pre: async context => {
-              context.remove_value(['role', 'permissions', 'is_admin']);
+              context.removeValue(['role', 'permissions', 'is_admin']);
             },
           }),
         );
@@ -1016,7 +1016,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       });
     });
 
-    describe('replace_body', () => {
+    describe('replaceBody', () => {
       test('construct body from scratch', async () => {
         const { Item, app } = await buildItemApp();
 
@@ -1029,7 +1029,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.replace_body({
+              context.replaceBody({
                 name: context.req.body.name, // Only keep name from user
                 tenant_id: context.req.user.tenantId,
                 created_by: context.req.user.id,
@@ -1067,13 +1067,13 @@ describe('Documentation Examples: context_helpers.md', () => {
             pre: async context => {
               const userInput = context.req.body;
               // Only allow specific fields
-              context.replace_body({
+              context.replaceBody({
                 name: userInput.name,
                 category: userInput.category,
                 price: userInput.price,
               });
               // Then add system fields
-              context.set_value('tenant_id', context.req.user.tenantId);
+              context.setValue('tenant_id', context.req.user.tenantId);
             },
           }),
         );
@@ -1099,7 +1099,7 @@ describe('Documentation Examples: context_helpers.md', () => {
   });
 
   describe('Operation Control', () => {
-    describe('cancel_operation', () => {
+    describe('cancelOperation', () => {
       test('validates input and returns error', async () => {
         const { Item, app } = await buildItemApp();
 
@@ -1108,7 +1108,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           create(Item, {
             pre: async context => {
               if (context.req.body.price < 0) {
-                context.cancel_operation(400, {
+                context.cancelOperation(400, {
                   success: false,
                   error: 'Price cannot be negative',
                 });
@@ -1146,7 +1146,7 @@ describe('Documentation Examples: context_helpers.md', () => {
                 where: { category: context.req.body.category },
               });
               if (count >= 3) {
-                context.cancel_operation(422, {
+                context.cancelOperation(422, {
                   success: false,
                   error: 'Category limit reached',
                 });
@@ -1172,7 +1172,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           create(Item, {
             post: async context => {
               // Simulate payment failure after item creation
-              context.cancel_operation(402, {
+              context.cancelOperation(402, {
                 success: false,
                 error: 'Payment failed',
               });
@@ -1198,7 +1198,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.cancel_operation(undefined, {
+              context.cancelOperation(undefined, {
                 success: false,
                 error: 'Validation error',
               });
@@ -1275,7 +1275,7 @@ describe('Documentation Examples: context_helpers.md', () => {
         '/items',
         update(Item, {
           pre: async context => {
-            context.set_value('updated_by', context.req.user.id);
+            context.setValue('updated_by', context.req.user.id);
           },
         }),
       );
@@ -1300,7 +1300,7 @@ describe('Documentation Examples: context_helpers.md', () => {
         '/items',
         patch(Item, {
           pre: async context => {
-            context.set_value('updated_by', context.req.user.id);
+            context.setValue('updated_by', context.req.user.id);
           },
         }),
       );
@@ -1326,7 +1326,7 @@ describe('Documentation Examples: context_helpers.md', () => {
         '/items',
         single(Item, {
           pre: async context => {
-            context.apply_where({ tenant_id: context.req.user.tenantId });
+            context.applyWhere({ tenant_id: context.req.user.tenantId });
           },
         }),
       );
@@ -1355,7 +1355,7 @@ describe('Documentation Examples: context_helpers.md', () => {
         '/items',
         destroy(Item, {
           pre: async context => {
-            context.apply_where({ tenant_id: context.req.user.tenantId });
+            context.applyWhere({ tenant_id: context.req.user.tenantId });
           },
         }),
       );
@@ -1369,7 +1369,7 @@ describe('Documentation Examples: context_helpers.md', () => {
       expect(res2.status).toBe(200);
     });
 
-    test('cancel_operation works in search operation', async () => {
+    test('cancelOperation works in search operation', async () => {
       const { Item, app } = await buildItemApp();
       await seedItems(Item);
 
@@ -1377,7 +1377,7 @@ describe('Documentation Examples: context_helpers.md', () => {
         '/items',
         search(Item, {
           pre: async context => {
-            context.cancel_operation(403, {
+            context.cancelOperation(403, {
               success: false,
               error: 'Search disabled',
             });
@@ -1408,7 +1408,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where({ tenant_id: context.req.user.tenantId });
+              context.applyWhere({ tenant_id: context.req.user.tenantId });
             },
           }),
         );
@@ -1432,7 +1432,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.set_multiple_values({
+              context.setMultipleValues({
                 created_by: context.req.user.id,
               });
             },
@@ -1459,7 +1459,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           patch(Item, {
             pre: async context => {
-              context.set_multiple_values({
+              context.setMultipleValues({
                 updated_by: context.req.user.id,
               });
             },
@@ -1484,7 +1484,7 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.apply_where_if_not_exists({ deleted_at: null });
+              context.applyWhereIfNotExists({ deleted_at: null });
             },
           }),
         );
@@ -1504,8 +1504,8 @@ describe('Documentation Examples: context_helpers.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.remove_value(['tenant_id', 'created_by']);
-              context.set_value('status', 'pending');
+              context.removeValue(['tenant_id', 'created_by']);
+              context.setValue('status', 'pending');
             },
           }),
         );
@@ -1544,7 +1544,7 @@ describe('Documentation Examples: context_helpers.md', () => {
               if (context.req.user.role === 'admin') {
                 return; // Admins see everything
               }
-              context.apply_where({ owner_id: context.req.user.id });
+              context.applyWhere({ owner_id: context.req.user.id });
             },
           }),
         );
@@ -1572,7 +1572,7 @@ describe('Documentation Examples: context_helpers.md', () => {
               if (context.req.user.role === 'admin') {
                 return;
               }
-              context.apply_where({ owner_id: context.req.user.id });
+              context.applyWhere({ owner_id: context.req.user.id });
             },
           }),
         );

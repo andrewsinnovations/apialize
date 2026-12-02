@@ -285,14 +285,14 @@ async function buildResponse(
       paging: {
         page: page,
         size: pageSize,
-        total_pages: totalPages,
+        totalPages: totalPages,
         count: count,
       },
     };
 
     if (metaShowOrdering && orderOut) {
       meta.ordering = orderOut.map(entry => ({
-        order_by: entry[0],
+        orderBy: entry[0],
         direction: entry[1],
       }));
     }

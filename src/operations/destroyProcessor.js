@@ -83,7 +83,7 @@ async function processDestroyRequest(context, config, req, _res) {
   const ownershipWhere = getOwnershipWhere(req);
 
   context.id = id;
-  const where = buildWhereClause(ownershipWhere, config.id_mapping, id);
+  const where = buildWhereClause(ownershipWhere, config.idMapping, id);
   context.where = where;
 
   const force =
@@ -92,7 +92,7 @@ async function processDestroyRequest(context, config, req, _res) {
   return await executeDestroy(
     context.model,
     id,
-    config.id_mapping,
+    config.idMapping,
     ownershipWhere,
     context.modelOptions,
     context,

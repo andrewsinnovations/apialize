@@ -1,5 +1,7 @@
 const utils = require('./utils');
 const { createHelpers } = require('./contextHelpers');
+const { OPTION_ALIASES, normalizeOptions } = require('./optionAliases');
+const { defineDeprecatedProperty } = require('./requestAliases');
 const defaultNotFound = utils.defaultNotFound;
 
 function isValidModelOptions(modelOptions) {
@@ -97,9 +99,10 @@ function createBaseContext(params) {
   ctx.model = params.model;
   ctx.options = params.options;
   ctx.modelOptions = params.modelOptions;
-  ctx.model_options = params.modelOptions;
   ctx.idMapping = params.idMapping;
-  ctx.id_mapping = params.idMapping;
+  // Deprecated snake_case spellings: still readable, reported once when read.
+  defineDeprecatedProperty(ctx, 'model_options', 'modelOptions', 'context property');
+  defineDeprecatedProperty(ctx, 'id_mapping', 'idMapping', 'context property');
 
   ctx.transaction = undefined;
   ctx.preResult = undefined;
@@ -270,7 +273,7 @@ function isValidBelongsToAssociation(association) {
 function findMappingForTargetModel(relationIdMapping, targetModel) {
   for (let i = 0; i < relationIdMapping.length; i++) {
     const mapping = relationIdMapping[i];
-    if (!mapping.model || !mapping.id_field) {
+    if (!mapping.model || !mapping.idField) {
       continue;
     }
 
@@ -308,8 +311,8 @@ function processSequelizeAssociations(model, relationIdMapping, fkMappings) {
     if (mapping) {
       fkMappings[fkField] = {
         model: mapping.model,
-        id_field: mapping.id_field,
-        pk_field: mapping.pk_field || 'id',
+        idField: mapping.idField,
+        pkField: mapping.pkField || 'id',
         association: associationName,
       };
     }
@@ -343,7 +346,7 @@ function identifyForeignKeyFields(model, relationIdMapping) {
 
     for (let i = 0; i < relationIdMapping.length; i++) {
       const mapping = relationIdMapping[i];
-      const isValidMapping = mapping.model && mapping.id_field;
+      const isValidMapping = mapping.model && mapping.idField;
       if (!isValidMapping) {
         continue;
       }
@@ -359,8 +362,8 @@ function identifyForeignKeyFields(model, relationIdMapping) {
         if (attributeExists && notAlreadyMapped) {
           fkMappings[fkName] = {
             model: mapping.model,
-            id_field: mapping.id_field,
-            pk_field: mapping.pk_field || 'id',
+            idField: mapping.idField,
+            pkField: mapping.pkField || 'id',
             association: null,
           };
         }
@@ -421,8 +424,8 @@ function getModelKey(mapping) {
 function initializeLookupEntry(mapping) {
   return {
     model: mapping.model,
-    id_field: mapping.id_field,
-    pk_field: mapping.pk_field,
+    idField: mapping.idField,
+    pkField: mapping.pkField,
     values: new Set(),
   };
 }
@@ -504,13 +507,13 @@ async function performSingleModelLookup(lookup, modelKey) {
     const Op = getSequelizeOperator(lookup.model);
     const records = await lookup.model.findAll({
       where: {
-        [lookup.pk_field]: { [Op.in]: values },
+        [lookup.pkField]: { [Op.in]: values },
       },
-      attributes: [lookup.pk_field, lookup.id_field],
+      attributes: [lookup.pkField, lookup.idField],
       raw: true,
     });
 
-    return createIdMapping(records, lookup.pk_field, lookup.id_field);
+    return createIdMapping(records, lookup.pkField, lookup.idField);
   } catch (lookupError) {
     throw new Error(
       `[Apialize] Failed to lookup external IDs for ${modelKey}: ${lookupError.message}`,
@@ -598,8 +601,8 @@ function normalizeNestedIncludedModels(
     let nestedIdMapping = null;
     if (nestedModel && nestedModel.options && nestedModel.options.apialize) {
       const apializeConfig = nestedModel.options.apialize;
-      if (apializeConfig.default && apializeConfig.default.id_mapping) {
-        nestedIdMapping = apializeConfig.default.id_mapping;
+      if (apializeConfig.default) {
+        nestedIdMapping = normalizeOptions(apializeConfig.default).idMapping;
       }
     }
 
@@ -612,14 +615,14 @@ function normalizeNestedIncludedModels(
     } else {
       for (let j = 0; j < relationIdMapping.length; j++) {
         const mapping = relationIdMapping[j];
-        if (!mapping.model || !mapping.id_field) {
+        if (!mapping.model || !mapping.idField) {
           continue;
         }
 
-        const hasIdField = Object.hasOwn(value, mapping.id_field);
+        const hasIdField = Object.hasOwn(value, mapping.idField);
         if (hasIdField && value.id !== undefined) {
-          value.id = value[mapping.id_field];
-          delete value[mapping.id_field];
+          value.id = value[mapping.idField];
+          delete value[mapping.idField];
         }
       }
     }
@@ -757,7 +760,7 @@ function buildForbiddenPayload() {
 /**
  * Applies a per-record serializer to the records in the default envelope:
  * each row of `data` (list/search) and the `record` (single). Each record is
- * replaced by `serialize_record(record, context)`. The envelope itself is
+ * replaced by `serializeRecord(record, context)`. The envelope itself is
  * left intact — use `serialize` to reshape the envelope.
  * @param {Object} params - Resolved config params (includes `serializeRecord`)
  * @param {Object} context - The operation context
@@ -1056,7 +1059,7 @@ async function withHooksOnly(config, run) {
 }
 
 /**
- * Finds the relation_id_mapping configuration for a given model
+ * Finds the relationIdMapping configuration for a given model
  */
 function findRelationMapping(relationIdMapping, targetModel) {
   if (!Array.isArray(relationIdMapping)) {
@@ -1082,7 +1085,7 @@ function findRelationMapping(relationIdMapping, targetModel) {
 }
 
 /**
- * Checks if a field is a foreign key and has relation_id_mapping configured
+ * Checks if a field is a foreign key and has relationIdMapping configured
  * Returns mapping info if found, null otherwise
  */
 function findForeignKeyMapping(fieldName, model, relationIdMapping) {
@@ -1098,10 +1101,10 @@ function findForeignKeyMapping(fieldName, model, relationIdMapping) {
       const targetModel = association.target;
       const mapping = findRelationMapping(relationIdMapping, targetModel);
 
-      if (mapping && mapping.id_field) {
+      if (mapping && mapping.idField) {
         return {
           targetModel: targetModel,
-          idField: mapping.id_field,
+          idField: mapping.idField,
           association: association,
         };
       }
@@ -1303,15 +1306,18 @@ function extractModelApializeConfig(model, operationType, context = 'default') {
   const apializeConfig = model.options.apialize;
   const config = {};
 
+  // Each block is normalized before it is merged, never the merged result, so a
+  // snake_case name in a higher-precedence block still beats a camelCase name in
+  // a lower one.
   if (apializeConfig.default && typeof apializeConfig.default === 'object') {
-    Object.assign(config, apializeConfig.default);
+    Object.assign(config, normalizeOptions(apializeConfig.default, OPTION_ALIASES));
   }
 
   if (apializeConfig[operationType]) {
     const operationConfig = apializeConfig[operationType];
 
     if (operationConfig.default && typeof operationConfig.default === 'object') {
-      Object.assign(config, operationConfig.default);
+      Object.assign(config, normalizeOptions(operationConfig.default, OPTION_ALIASES));
     }
 
     if (
@@ -1319,20 +1325,22 @@ function extractModelApializeConfig(model, operationType, context = 'default') {
       operationConfig[context] &&
       typeof operationConfig[context] === 'object'
     ) {
-      Object.assign(config, operationConfig[context]);
+      Object.assign(config, normalizeOptions(operationConfig[context], OPTION_ALIASES));
     }
   }
+
+  delete config.modelOptions;
 
   return config;
 }
 
 /**
 /**
- * Extracts model_options from apialize configuration
+ * Extracts `modelOptions` from apialize configuration
  * @param {Object} model - Sequelize model
  * @param {String} operationType - The operation type (e.g., 'list', 'single', 'create')
  * @param {String} context - Optional context name within the operation (e.g., 'default', 'other_context')
- * @returns {Object} - model_options object or empty object if not found
+ * @returns {Object} - modelOptions object or empty object if not found
  */
 function extractModelApializeModelOptions(model, operationType, context = 'default') {
   if (!model || !model.options || !model.options.apialize) {
@@ -1340,49 +1348,51 @@ function extractModelApializeModelOptions(model, operationType, context = 'defau
   }
 
   const apializeConfig = model.options.apialize;
-  const model_options = {};
+  const modelOptions = {};
 
-  if (
-    apializeConfig.default &&
-    apializeConfig.default.model_options &&
-    typeof apializeConfig.default.model_options === 'object'
-  ) {
-    Object.assign(model_options, apializeConfig.default.model_options);
+  // Model configuration is read here rather than through the option merge, so it
+  // is normalized by hand — which is also what reports a deprecated name.
+  const blockModelOptions = function (block) {
+    if (!block || typeof block !== 'object') {
+      return null;
+    }
+    const modelOptions = normalizeOptions(block).modelOptions;
+    return modelOptions && typeof modelOptions === 'object' ? modelOptions : null;
+  };
+
+  const fromDefault = blockModelOptions(apializeConfig.default);
+  if (fromDefault) {
+    Object.assign(modelOptions, fromDefault);
   }
 
   if (apializeConfig[operationType]) {
     const operationConfig = apializeConfig[operationType];
 
-    if (
-      operationConfig.default &&
-      operationConfig.default.model_options &&
-      typeof operationConfig.default.model_options === 'object'
-    ) {
-      Object.assign(model_options, operationConfig.default.model_options);
+    const fromOperationDefault = blockModelOptions(operationConfig.default);
+    if (fromOperationDefault) {
+      Object.assign(modelOptions, fromOperationDefault);
     }
 
-    if (
-      context !== 'default' &&
-      operationConfig[context] &&
-      operationConfig[context].model_options &&
-      typeof operationConfig[context].model_options === 'object'
-    ) {
-      Object.assign(model_options, operationConfig[context].model_options);
+    if (context !== 'default') {
+      const fromContext = blockModelOptions(operationConfig[context]);
+      if (fromContext) {
+        Object.assign(modelOptions, fromContext);
+      }
     }
   }
 
-  return model_options;
+  return modelOptions;
 }
 
 /**
  * Resolves the flat option object for an operation from an instance-level
- * configuration created via `create_apialize`. The instance config mirrors the
+ * configuration created via `createApialize`. The instance config mirrors the
  * model-level apialize shape but is flat: a global `default` block applied to
  * every operation plus an optional per-operation block.
  *
- *   { default: { id_mapping: 'uuid' }, search: { defaultPageSize: 25 } }
+ *   { default: { idMapping: 'uuid' }, search: { defaultPageSize: 25 } }
  *
- * `model_options` is resolved separately (see resolveInstanceModelOptions) and
+ * `modelOptions` is resolved separately (see resolveInstanceModelOptions) and
  * is therefore stripped from the returned object.
  * @param {Object} instanceConfig - Instance-level defaults
  * @param {String} operationType - The operation type
@@ -1395,15 +1405,15 @@ function resolveInstanceConfig(instanceConfig, operationType) {
   }
 
   if (instanceConfig.default && typeof instanceConfig.default === 'object') {
-    Object.assign(out, instanceConfig.default);
+    Object.assign(out, normalizeOptions(instanceConfig.default, OPTION_ALIASES));
   }
 
   const operationBlock = operationType && instanceConfig[operationType];
   if (operationBlock && typeof operationBlock === 'object') {
-    Object.assign(out, operationBlock);
+    Object.assign(out, normalizeOptions(operationBlock, OPTION_ALIASES));
   }
 
-  delete out.model_options;
+  delete out.modelOptions;
 
   return out;
 }
@@ -1419,12 +1429,13 @@ function resolveInstanceConfig(instanceConfig, operationType) {
  * @returns {String} - The context name, or 'default'
  */
 function resolveApializeContext(options, instanceOptions) {
-  const fromCallSite = options && options.apialize_context;
+  // Resolved before the option merge, so these objects are normalized here.
+  const fromCallSite = options && normalizeOptions(options).apializeContext;
   if (fromCallSite) {
     return fromCallSite;
   }
 
-  const fromInstance = instanceOptions && instanceOptions.apialize_context;
+  const fromInstance = instanceOptions && normalizeOptions(instanceOptions).apializeContext;
   if (fromInstance) {
     return fromInstance;
   }
@@ -1433,12 +1444,12 @@ function resolveApializeContext(options, instanceOptions) {
 }
 
 /**
- * Resolves the `model_options` for an operation from an instance-level
- * configuration. Global `default.model_options` is applied first, then the
- * per-operation `model_options`.
+ * Resolves the `modelOptions` for an operation from an instance-level
+ * configuration. Global `default.modelOptions` is applied first, then the
+ * per-operation `modelOptions`.
  * @param {Object} instanceConfig - Instance-level defaults
  * @param {String} operationType - The operation type
- * @returns {Object} - Merged model_options
+ * @returns {Object} - Merged modelOptions
  */
 function resolveInstanceModelOptions(instanceConfig, operationType) {
   const out = {};
@@ -1446,14 +1457,22 @@ function resolveInstanceModelOptions(instanceConfig, operationType) {
     return out;
   }
 
-  const defaultModelOptions = instanceConfig.default && instanceConfig.default.model_options;
-  if (defaultModelOptions && typeof defaultModelOptions === 'object') {
+  const blockModelOptions = function (block) {
+    if (!block || typeof block !== 'object') {
+      return null;
+    }
+    const modelOptions = normalizeOptions(block).modelOptions;
+    return modelOptions && typeof modelOptions === 'object' ? modelOptions : null;
+  };
+
+  const defaultModelOptions = blockModelOptions(instanceConfig.default);
+  if (defaultModelOptions) {
     Object.assign(out, defaultModelOptions);
   }
 
   const operationBlock = operationType && instanceConfig[operationType];
-  const operationModelOptions = operationBlock && operationBlock.model_options;
-  if (operationModelOptions && typeof operationModelOptions === 'object') {
+  const operationModelOptions = blockModelOptions(operationBlock);
+  if (operationModelOptions) {
     Object.assign(out, operationModelOptions);
   }
 
@@ -1488,19 +1507,19 @@ function mergeModelAndUserOptions(
 
   Object.assign(merged, modelConfig);
 
-  Object.assign(merged, userOptions);
+  Object.assign(merged, normalizeOptions(userOptions, OPTION_ALIASES));
 
   return merged;
 }
 
 /**
- * Merges model-based model_options with user-provided model_options
+ * Merges model-based `modelOptions` with user-provided `modelOptions`
  * Model configuration is applied first, then user options override
  * @param {Object} model - Sequelize model
- * @param {Object} userModelOptions - User-provided model_options
+ * @param {Object} userModelOptions - User-provided modelOptions
  * @param {String} operationType - The operation type
  * @param {String} context - Optional context name
- * @returns {Object} - Merged model_options
+ * @returns {Object} - Merged modelOptions
  */
 function mergeModelAndUserModelOptions(
   model,
@@ -1509,12 +1528,12 @@ function mergeModelAndUserModelOptions(
   context = 'default',
   instanceModelOptions = {},
 ) {
-  const model_model_options = extractModelApializeModelOptions(model, operationType, context);
+  const modelLevelOptions = extractModelApializeModelOptions(model, operationType, context);
   const merged = {};
 
   Object.assign(merged, instanceModelOptions);
 
-  Object.assign(merged, model_model_options);
+  Object.assign(merged, modelLevelOptions);
 
   Object.assign(merged, userModelOptions);
 

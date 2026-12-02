@@ -84,7 +84,7 @@ function applyAliasMapping(req, aliases) {
  *
  * @param {Object} req - Express request object
  * @param {Object} context - Operation context with model, transaction, res
- * @param {Object} config - Operation config with aliases, relation_id_mapping,
+ * @param {Object} config - Operation config with aliases, relationIdMapping,
  *                          allowedFields, blockedFields
  * @param {Object|Array} data - Request body to validate (before alias mapping)
  * @returns {Promise<boolean>} true if pre-processing succeeded, false if an
@@ -102,7 +102,7 @@ async function prepareWriteRequest(req, context, config, data) {
       await reverseMapForeignKeysInBulk(
         req.body,
         context.model,
-        config.relation_id_mapping,
+        config.relationIdMapping,
         context.transaction,
       );
     } else {
@@ -110,7 +110,7 @@ async function prepareWriteRequest(req, context, config, data) {
       await reverseMapForeignKeys(
         provided,
         context.model,
-        config.relation_id_mapping,
+        config.relationIdMapping,
         context.transaction,
       );
     }

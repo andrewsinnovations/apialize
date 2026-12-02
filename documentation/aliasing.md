@@ -199,8 +199,8 @@ app.use(
   '/persons',
   list(Person, {
     aliases,
-    id_mapping: 'id',
-    default_order_by: 'personId', // Use the aliased name
+    idMapping: 'id',
+    defaultOrderBy: 'personId', // Use the aliased name
   }),
 );
 ```
@@ -209,7 +209,7 @@ app.use(
 
 ### With Filtering Options
 
-When using `allow_filtering_on`, `block_filtering_on`, or similar field restriction options, use the **external alias names**:
+When using `allowFilteringOn`, `blockFilteringOn`, or similar field restriction options, use the **external alias names**:
 
 ```javascript
 const aliases = {
@@ -222,30 +222,30 @@ app.use(
   '/persons',
   list(Person, {
     aliases,
-    allow_filtering_on: ['name', 'age'], // Use external names
-    block_filtering_on: ['email'], // Use external names
+    allowFilteringOn: ['name', 'age'], // Use external names
+    blockFilteringOn: ['email'], // Use external names
   }),
 );
 ```
 
 ### With Ordering Options
 
-Similarly, `allow_ordering_on`, `block_ordering_on`, and `default_order_by` use external names:
+Similarly, `allowOrderingOn`, `blockOrderingOn`, and `defaultOrderBy` use external names:
 
 ```javascript
 app.use(
   '/persons',
   list(Person, {
     aliases,
-    allow_ordering_on: ['name', 'age'], // Use external names
-    default_order_by: 'name', // Use external name
+    allowOrderingOn: ['name', 'age'], // Use external names
+    defaultOrderBy: 'name', // Use external name
   }),
 );
 ```
 
 ### With Field Control Options
 
-`allowed_fields` and `blocked_fields` in create, update, and patch operations use external names:
+`allowedFields` and `blockedFields` in create, update, and patch operations use external names:
 
 ```javascript
 app.use(
@@ -256,8 +256,8 @@ app.use(
       age: 'person_age',
       email: 'person_email',
     },
-    allowed_fields: ['name', 'age'], // Use external names
-    blocked_fields: ['email'], // Use external names
+    allowedFields: ['name', 'age'], // Use external names
+    blockedFields: ['email'], // Use external names
   }),
 );
 ```
@@ -316,7 +316,7 @@ app.use(
   }),
 );
 
-// GET /persons?name=John&age:gte=25&api:order_by=age
+// GET /persons?name=John&age:gte=25&api:orderBy=age
 ```
 
 Response:
@@ -328,7 +328,7 @@ Response:
     { "id": 1, "name": "John Doe", "age": 30 },
     { "id": 2, "name": "John Smith", "age": 35 }
   ],
-  "meta": { "paging": { "count": 2, "page": 1, "size": 100, "total_pages": 1 } }
+  "meta": { "paging": { "count": 2, "page": 1, "size": 100, "totalPages": 1 } }
 }
 ```
 
@@ -355,7 +355,7 @@ Content-Type: application/json
 
 {
   "filtering": { "name": "Jane", "age": { "gte": 25 } },
-  "ordering": [{ "order_by": "age", "direction": "DESC" }],
+  "ordering": [{ "orderBy": "age", "direction": "DESC" }],
   "paging": { "page": 1, "size": 10 }
 }
 ```
@@ -456,7 +456,7 @@ app.use(
       name: 'person_name',
       age: 'person_age',
     },
-    allow_bulk_create: true,
+    allowBulkCreate: true,
   }),
 );
 ```
@@ -500,10 +500,10 @@ When using aliases, document the external field names in your API documentation,
 
 Always use external (aliased) names when configuring:
 
-- `allow_filtering_on` / `block_filtering_on`
-- `allow_ordering_on` / `block_ordering_on`
-- `allowed_fields` / `blocked_fields`
-- `default_order_by`
+- `allowFilteringOn` / `blockFilteringOn`
+- `allowOrderingOn` / `blockOrderingOn`
+- `allowedFields` / `blockedFields`
+- `defaultOrderBy`
 
 ### 4. Handle Unaliased Fields
 

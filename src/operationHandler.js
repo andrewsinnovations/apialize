@@ -1,5 +1,6 @@
 const { express, ensureFn, isRecordProvider, buildHandlers } = require('./utils');
 const { resolveErrorLogger } = require('./logger');
+const { normalizeOptions, normalizeRelationIdMapping } = require('./optionAliases');
 const {
   withTransactionAndHooks,
   withHooksOnly,
@@ -32,12 +33,12 @@ const OPERATION_TYPES = {
 const OPERATION_DEFAULTS = {
   [OPERATION_TYPES.CREATE]: {
     validate: true,
-    allow_bulk_create: false,
-    allowed_fields: null,
-    blocked_fields: null,
-    id_mapping: 'id',
-    relation_id_mapping: null,
-    auto_relation_id_mapping: true,
+    allowBulkCreate: false,
+    allowedFields: null,
+    blockedFields: null,
+    idMapping: 'id',
+    relationIdMapping: null,
+    autoRelationIdMapping: true,
     middleware: [],
     pre: null,
     post: null,
@@ -45,11 +46,11 @@ const OPERATION_DEFAULTS = {
   },
   [OPERATION_TYPES.UPDATE]: {
     validate: true,
-    allowed_fields: null,
-    blocked_fields: null,
-    id_mapping: 'id',
-    relation_id_mapping: null,
-    auto_relation_id_mapping: true,
+    allowedFields: null,
+    blockedFields: null,
+    idMapping: 'id',
+    relationIdMapping: null,
+    autoRelationIdMapping: true,
     middleware: [],
     pre: null,
     post: null,
@@ -57,18 +58,18 @@ const OPERATION_DEFAULTS = {
   },
   [OPERATION_TYPES.PATCH]: {
     validate: true,
-    allowed_fields: null,
-    blocked_fields: null,
-    id_mapping: 'id',
-    relation_id_mapping: null,
-    auto_relation_id_mapping: true,
+    allowedFields: null,
+    blockedFields: null,
+    idMapping: 'id',
+    relationIdMapping: null,
+    autoRelationIdMapping: true,
     middleware: [],
     pre: null,
     post: null,
     aliases: null,
   },
   [OPERATION_TYPES.DESTROY]: {
-    id_mapping: 'id',
+    idMapping: 'id',
     middleware: [],
     pre: null,
     post: null,
@@ -90,8 +91,8 @@ const OPERATION_DEFAULTS = {
     defaultOrderDir: 'ASC',
     pre: null,
     post: null,
-    relation_id_mapping: null,
-    auto_relation_id_mapping: true,
+    relationIdMapping: null,
+    autoRelationIdMapping: true,
     disableSubqueryOnIncludeRequest: true,
     flattening: null,
     aliases: null,
@@ -108,9 +109,9 @@ const OPERATION_DEFAULTS = {
     metaShowFilters: false,
     pre: null,
     post: null,
-    id_mapping: 'id',
-    relation_id_mapping: null,
-    auto_relation_id_mapping: true,
+    idMapping: 'id',
+    relationIdMapping: null,
+    autoRelationIdMapping: true,
     disableSubqueryOnIncludeRequest: true,
     flattening: null,
     defaultPageSize: 100,
@@ -122,15 +123,15 @@ const OPERATION_DEFAULTS = {
   },
   [OPERATION_TYPES.SINGLE]: {
     middleware: [],
-    id_mapping: 'id',
-    param_name: 'id',
+    idMapping: 'id',
+    paramName: 'id',
     pre: null,
     post: null,
     related: [],
-    member_routes: [],
+    memberRoutes: [],
     flattening: null,
-    relation_id_mapping: null,
-    auto_relation_id_mapping: true,
+    relationIdMapping: null,
+    autoRelationIdMapping: true,
     aliases: null,
     allowIncludeDeleted: false,
   },
@@ -190,8 +191,8 @@ function validateProviderForOperation(operationType) {
 }
 
 /**
- * Automatically generates relation_id_mapping from belongsTo associations
- * where the related model has apialize_id configured
+ * Automatically generates relationIdMapping from belongsTo associations where
+ * the related model has `apializeId` configured.
  */
 function generateAutoRelationIdMapping(model) {
   if (!model || !model.associations) {
@@ -214,16 +215,14 @@ function generateAutoRelationIdMapping(model) {
       continue;
     }
 
-    const hasApializeConfig =
-      targetModel.options &&
-      targetModel.options.apialize &&
-      targetModel.options.apialize.apialize_id;
+    const modelApialize = targetModel.options && targetModel.options.apialize;
+    // Read straight off the model, so this block is normalized by hand.
+    const apializeId = modelApialize && normalizeOptions(modelApialize).apializeId;
 
-    if (hasApializeConfig) {
-      const idField = targetModel.options.apialize.apialize_id;
+    if (apializeId) {
       autoMapping.push({
         model: targetModel,
-        id_field: idField,
+        idField: apializeId,
       });
     }
   }
@@ -247,99 +246,19 @@ function buildOperationConfig(model, options = {}, operationType, instanceConfig
     instanceOptions,
   );
 
+  // Every deprecated snake_case name has already been folded into its camelCase
+  // equivalent by the merge, so the config object below is camelCase throughout.
   const config = { ...defaults, ...mergedOptions };
 
-  const isListOrSearch =
-    operationType === OPERATION_TYPES.LIST || operationType === OPERATION_TYPES.SEARCH;
-
-  if (mergedOptions.allow_include_deleted !== undefined) {
-    config.allowIncludeDeleted = mergedOptions.allow_include_deleted;
-  }
-  if (mergedOptions.allow_force_destroy !== undefined) {
-    config.allowForceDestroy = mergedOptions.allow_force_destroy;
-  }
-
-  if (isListOrSearch) {
-    if (mergedOptions.default_page_size !== undefined) {
-      config.defaultPageSize = mergedOptions.default_page_size;
-    }
-    if (mergedOptions.default_order_by !== undefined) {
-      config.defaultOrderBy = mergedOptions.default_order_by;
-    }
-    if (mergedOptions.default_order_dir !== undefined) {
-      config.defaultOrderDir = mergedOptions.default_order_dir;
-    }
-    if (mergedOptions.meta_show_ordering !== undefined) {
-      config.metaShowOrdering = mergedOptions.meta_show_ordering;
-    }
-    if (mergedOptions.meta_show_filters !== undefined) {
-      config.metaShowFilters = mergedOptions.meta_show_filters;
-    }
-    if (mergedOptions.disable_subquery !== undefined) {
-      config.disableSubqueryOnIncludeRequest = mergedOptions.disable_subquery;
-    }
-    if (mergedOptions.max_page_size !== undefined) {
-      config.maxPageSize = mergedOptions.max_page_size;
-    }
-  }
-
-  if (operationType === OPERATION_TYPES.LIST) {
-    if (mergedOptions.allow_filtering !== undefined) {
-      config.allowFiltering = mergedOptions.allow_filtering;
-    }
-    if (mergedOptions.allow_ordering !== undefined) {
-      config.allowOrdering = mergedOptions.allow_ordering;
-    }
-    if (mergedOptions.allow_filtering_on !== undefined) {
-      config.allowFilteringOn = mergedOptions.allow_filtering_on;
-    }
-    if (mergedOptions.block_filtering_on !== undefined) {
-      config.blockFilteringOn = mergedOptions.block_filtering_on;
-    }
-    if (mergedOptions.allow_ordering_on !== undefined) {
-      config.allowOrderingOn = mergedOptions.allow_ordering_on;
-    }
-    if (mergedOptions.block_ordering_on !== undefined) {
-      config.blockOrderingOn = mergedOptions.block_ordering_on;
-    }
-  }
-
-  if (operationType === OPERATION_TYPES.SEARCH) {
-    if (mergedOptions.allow_filtering_on !== undefined) {
-      config.allowFilteringOn = mergedOptions.allow_filtering_on;
-    }
-    if (mergedOptions.block_filtering_on !== undefined) {
-      config.blockFilteringOn = mergedOptions.block_filtering_on;
-    }
-    if (mergedOptions.allow_ordering_on !== undefined) {
-      config.allowOrderingOn = mergedOptions.allow_ordering_on;
-    }
-    if (mergedOptions.block_ordering_on !== undefined) {
-      config.blockOrderingOn = mergedOptions.block_ordering_on;
-    }
-  }
-
-  const isCreateUpdatePatch =
-    operationType === OPERATION_TYPES.CREATE ||
-    operationType === OPERATION_TYPES.UPDATE ||
-    operationType === OPERATION_TYPES.PATCH;
-
-  if (isCreateUpdatePatch) {
-    if (mergedOptions.allowed_fields !== undefined) {
-      config.allowedFields = mergedOptions.allowed_fields;
-    }
-    if (mergedOptions.blocked_fields !== undefined) {
-      config.blockedFields = mergedOptions.blocked_fields;
-    }
-  }
+  config.relationIdMapping = normalizeRelationIdMapping(config.relationIdMapping);
 
   const shouldAutoGenerateMapping =
-    config.auto_relation_id_mapping === true && !config.relation_id_mapping;
+    config.autoRelationIdMapping === true && !config.relationIdMapping;
 
   if (shouldAutoGenerateMapping) {
     const autoMapping = generateAutoRelationIdMapping(model);
     if (autoMapping.length > 0) {
-      config.relation_id_mapping = autoMapping;
+      config.relationIdMapping = autoMapping;
     }
   }
 
@@ -359,24 +278,24 @@ function validateOperationConfig(config, operationType, model) {
     throw new Error(`[${operationType}] serialize must be a function`);
   }
 
-  if (config.serialize_record && typeof config.serialize_record !== 'function') {
-    throw new Error(`[${operationType}] serialize_record must be a function`);
+  if (config.serializeRecord && typeof config.serializeRecord !== 'function') {
+    throw new Error(`[${operationType}] serializeRecord must be a function`);
   }
 
   if (config.authorize && typeof config.authorize !== 'function') {
     throw new Error(`[${operationType}] authorize must be a function`);
   }
 
-  if (config.id_mapping && typeof config.id_mapping !== 'string') {
-    throw new Error(`[${operationType}] id_mapping must be a string`);
+  if (config.idMapping && typeof config.idMapping !== 'string') {
+    throw new Error(`[${operationType}] idMapping must be a string`);
   }
 
-  if (config.id_mapping && config.id_mapping !== 'id' && model) {
+  if (config.idMapping && config.idMapping !== 'id' && model) {
     const hasRawAttributes = model.rawAttributes && typeof model.rawAttributes === 'object';
-    if (hasRawAttributes && !(config.id_mapping in model.rawAttributes)) {
+    if (hasRawAttributes && !(config.idMapping in model.rawAttributes)) {
       const availableFields = Object.keys(model.rawAttributes).join(', ');
       throw new Error(
-        `[${operationType}] id_mapping field '${config.id_mapping}' does not exist on model. Available fields: ${availableFields}`,
+        `[${operationType}] idMapping field '${config.idMapping}' does not exist on model. Available fields: ${availableFields}`,
       );
     }
   }
@@ -393,8 +312,8 @@ function validateOperationConfig(config, operationType, model) {
     if (typeof config.validate !== 'boolean') {
       throw new Error(`[${operationType}] validate must be a boolean`);
     }
-    if (typeof config.allow_bulk_create !== 'boolean') {
-      throw new Error(`[${operationType}] allow_bulk_create must be a boolean`);
+    if (typeof config.allowBulkCreate !== 'boolean') {
+      throw new Error(`[${operationType}] allowBulkCreate must be a boolean`);
     }
   }
 
@@ -491,7 +410,7 @@ function createOperationHandler(
         const { extractIdFromRequest, getOwnershipWhere, buildWhereClause } = require('./utils');
         const id = extractIdFromRequest(req);
         const ownershipWhere = getOwnershipWhere(req);
-        const where = buildWhereClause(ownershipWhere, config.id_mapping, id);
+        const where = buildWhereClause(ownershipWhere, config.idMapping, id);
         contextExtras = { operationType, id, where };
       }
 
@@ -502,10 +421,10 @@ function createOperationHandler(
           req,
           res,
           modelOptions: effectiveModelOptions,
-          idMapping: config.id_mapping,
+          idMapping: config.idMapping,
           contextExtras,
           serialize: config.serialize,
-          serializeRecord: config.serialize_record,
+          serializeRecord: config.serializeRecord,
           authorize: config.authorize,
         },
         async context => {
@@ -692,13 +611,13 @@ function single(model, options, modelOptions, instanceConfig) {
           req,
           res,
           modelOptions: headModelOptions,
-          idMapping: config.id_mapping,
+          idMapping: config.idMapping,
           authorize: config.authorize,
         },
         async context => {
-          const paramValue = req.params[config.param_name];
+          const paramValue = req.params[config.paramName];
           const ownershipWhere = getOwnershipWhere(req);
-          const where = buildWhereClause(ownershipWhere, config.id_mapping, paramValue);
+          const where = buildWhereClause(ownershipWhere, config.idMapping, paramValue);
 
           const modelWhere = (headModelOptions && headModelOptions.where) || {};
           const reqOptionsWhere =
@@ -748,8 +667,8 @@ function single(model, options, modelOptions, instanceConfig) {
     }
   });
 
-  router.head(`/:${config.param_name}`, ...headHandlers);
-  router.get(`/:${config.param_name}`, ...handlers);
+  router.head(`/:${config.paramName}`, ...headHandlers);
+  router.get(`/:${config.paramName}`, ...handlers);
 
   return router;
 }

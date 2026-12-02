@@ -90,7 +90,7 @@ function mountRoute(
     routeOptions.serialize = serializeOption;
   }
   if (typeof serializeRecordOption === 'function') {
-    routeOptions.serialize_record = serializeRecordOption;
+    routeOptions.serializeRecord = serializeRecordOption;
   }
   if (typeof authorizeOption === 'function') {
     routeOptions.authorize = authorizeOption;
@@ -126,7 +126,7 @@ function crud(model, options, modelOptions, instanceConfig) {
   const c = instanceConfig;
   const e = options.error;
   const s = options.serialize;
-  const sr = options.serialize_record;
+  const sr = options.serializeRecord;
   const a = options.authorize;
   mountRoute(router, list, model, middleware, routes.list, m, c, e, s, sr, a);
   mountRoute(router, search, model, middleware, routes.search, m, c, e, s, sr, a);

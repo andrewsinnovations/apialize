@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { _single, create, _list, _update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
@@ -41,17 +41,17 @@ describe('Model-based apialize configuration', () => {
         timestamps: false,
         apialize: {
           default: {
-            id_mapping: 'external_id',
+            idMapping: 'external_id',
           },
           list: {
             default: {
-              default_page_size: 50,
-              default_order_by: 'name',
+              defaultPageSize: 50,
+              defaultOrderBy: 'name',
             },
           },
           single: {
             default: {
-              param_name: 'external_id',
+              paramName: 'external_id',
             },
           },
           create: {
@@ -271,7 +271,7 @@ describe('Model-based apialize configuration', () => {
       testApp.use('/items', create(CreateContextModel));
 
       // Create endpoint using admin context
-      testApp.use('/admin-items', create(CreateContextModel, { apialize_context: 'admin' }));
+      testApp.use('/admin-items', create(CreateContextModel, { apializeContext: 'admin' }));
 
       // Create using default context
       hooksRan.length = 0;

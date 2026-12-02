@@ -67,24 +67,24 @@ single(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option                     | Type                            | Default     | Description                                                                                   |
-| -------------------------- | ------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `id_mapping`               | `string`                        | `'id'`      | Field to use as the resource identifier                                                       |
-| `param_name`               | `string`                        | `'id'`      | URL parameter name for the ID                                                                 |
-| `middleware`               | `Array<Function>`               | `[]`        | Express middleware functions to run before the operation                                      |
-| `pre`                      | `Function` \| `Array<Function>` | `null`      | Hook(s) called before query execution. See [Hooks](hooks.md)                                  |
-| `post`                     | `Function` \| `Array<Function>` | `null`      | Hook(s) called after query execution                                                          |
-| `related`                  | `Array<Object>`                 | `[]`        | Configuration for related model endpoints. See [Related Models](single_related_models.md)     |
-| `member_routes`            | `Array<Object>`                 | `[]`        | Custom routes on the single resource. See [Member Routes](single_member_routes.md)            |
-| `flattening`               | `Object`                        | `null`      | Configuration for flattening nested relationships. See [Flattening](flattening.md)            |
-| `relation_id_mapping`      | `Object` \| `Array`             | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relation_id_mapping.md)    |
-| `auto_relation_id_mapping` | `boolean`                       | `true`      | Auto-detect ID mappings for related models. See [Relation ID Mapping](relation_id_mapping.md) |
-| `aliases`                  | `Object`                        | `null`      | Map external field names to internal column names. See [Field Aliasing](aliasing.md)          |
-| `apialize_context`         | `string`                        | `'default'` | Context name for model-level configuration                                                    |
+| Option                  | Type                            | Default     | Description                                                                                 |
+| ----------------------- | ------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| `idMapping`             | `string`                        | `'id'`      | Field to use as the resource identifier                                                     |
+| `paramName`             | `string`                        | `'id'`      | URL parameter name for the ID                                                               |
+| `middleware`            | `Array<Function>`               | `[]`        | Express middleware functions to run before the operation                                    |
+| `pre`                   | `Function` \| `Array<Function>` | `null`      | Hook(s) called before query execution. See [Hooks](hooks.md)                                |
+| `post`                  | `Function` \| `Array<Function>` | `null`      | Hook(s) called after query execution                                                        |
+| `related`               | `Array<Object>`                 | `[]`        | Configuration for related model endpoints. See [Related Models](singleRelatedModels.md)     |
+| `memberRoutes`          | `Array<Object>`                 | `[]`        | Custom routes on the single resource. See [Member Routes](singleMemberRoutes.md)            |
+| `flattening`            | `Object`                        | `null`      | Configuration for flattening nested relationships. See [Flattening](flattening.md)          |
+| `relationIdMapping`     | `Object` \| `Array`             | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)    |
+| `autoRelationIdMapping` | `boolean`                       | `true`      | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md) |
+| `aliases`               | `Object`                        | `null`      | Map external field names to internal column names. See [Field Aliasing](aliasing.md)        |
+| `apializeContext`       | `string`                        | `'default'` | Context name for model-level configuration                                                  |
 
 #### ID Mapping
 
-##### `id_mapping`
+##### `idMapping`
 
 - **Type:** `string`
 - **Default:** `'id'`
@@ -94,7 +94,7 @@ single(model, options, modelOptions);
 app.use(
   '/users',
   single(User, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 
@@ -103,7 +103,7 @@ app.use(
 // Note: external_id field is replaced with id in the response
 ```
 
-##### `param_name`
+##### `paramName`
 
 - **Type:** `string`
 - **Default:** `'id'`
@@ -113,7 +113,7 @@ app.use(
 app.use(
   '/users',
   single(User, {
-    param_name: 'userId',
+    paramName: 'userId',
   }),
 );
 
@@ -130,7 +130,7 @@ app.use(
 
 ```javascript
 const scopeToOrganization = (req, res, next) => {
-  req.apialize.apply_where({ organization_id: req.user.org_id });
+  req.apialize.applyWhere({ organization_id: req.user.org_id });
   next();
 };
 
@@ -144,7 +144,7 @@ app.use(
 
 Middleware has access to the apialize context helpers:
 
-- `req.apialize.apply_where(whereClause)` - Add WHERE conditions
+- `req.apialize.applyWhere(whereClause)` - Add WHERE conditions
 - `req.apialize.options` - Query options object
 
 #### Hooks
@@ -245,11 +245,11 @@ app.use(
 
 #### Relation ID Mapping
 
-##### `relation_id_mapping`
+##### `relationIdMapping`
 
 - **Type:** `Object` or `Array`
 - **Default:** `null`
-- **Description:** Configure ID mapping for related/included models. When using associations with custom ID fields, this ensures nested objects and foreign keys use the correct ID mapping. See [Relation ID Mapping](relation_id_mapping.md) for comprehensive documentation.
+- **Description:** Configure ID mapping for related/included models. When using associations with custom ID fields, this ensures nested objects and foreign keys use the correct ID mapping. See [Relation ID Mapping](relationIdMapping.md) for comprehensive documentation.
 
 ```javascript
 app.use(
@@ -257,7 +257,7 @@ app.use(
   single(
     User,
     {
-      relation_id_mapping: {
+      relationIdMapping: {
         category: 'external_id',
       },
     },
@@ -274,30 +274,30 @@ With array format for multiple mappings:
 app.use(
   '/users',
   single(User, {
-    relation_id_mapping: [
-      { model: Category, id_field: 'external_id' },
-      { model: Department, id_field: 'uuid' },
+    relationIdMapping: [
+      { model: Category, idField: 'external_id' },
+      { model: Department, idField: 'uuid' },
     ],
   }),
 );
 ```
 
-##### `auto_relation_id_mapping`
+##### `autoRelationIdMapping`
 
 - **Type:** `boolean`
 - **Default:** `true`
-- **Description:** When `true`, automatically detects and applies ID mappings for related models that have `apialize_id` configured in their model options. See [Relation ID Mapping](relation_id_mapping.md).
+- **Description:** When `true`, automatically detects and applies ID mappings for related models that have `apializeId` configured in their model options. See [Relation ID Mapping](relationIdMapping.md).
 
 ```javascript
-// If Category model has: Category.options.apialize = { apialize_id: 'external_id' }
-// Then auto_relation_id_mapping will automatically normalize Category.id to external_id
+// If Category model has: Category.options.apialize = { apializeId: 'external_id' }
+// Then autoRelationIdMapping will automatically normalize Category.id to external_id
 
 app.use(
   '/users',
   single(
     User,
     {
-      auto_relation_id_mapping: true, // default
+      autoRelationIdMapping: true, // default
     },
     {
       include: [{ model: Category }],
@@ -453,7 +453,7 @@ HEAD /users/1
 - **200** (no body) if the record exists
 - **404** (no body) if it does not
 
-The `HEAD` route respects the same scoping as `GET`: `id_mapping`, `param_name`, `modelOptions.where`, middleware, and `pre`/`post` hooks all apply. Pre hooks can add filters via `apply_where()` or cancel the operation via `cancel_operation()`. Post hooks receive `context.payload` with `{ exists: true }` or `{ exists: false }`.
+The `HEAD` route respects the same scoping as `GET`: `idMapping`, `paramName`, `modelOptions.where`, middleware, and `pre`/`post` hooks all apply. Pre hooks can add filters via `applyWhere()` or cancel the operation via `cancelOperation()`. Post hooks receive `context.payload` with `{ exists: true }` or `{ exists: false }`.
 
 ## Examples
 
@@ -474,7 +474,7 @@ app.use('/users', single(User));
 app.use(
   '/users',
   single(User, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 
@@ -490,7 +490,7 @@ const authMiddleware = (req, res, next) => {
   if (!req.user) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
-  req.apialize.apply_where({ organization_id: req.user.org_id });
+  req.apialize.applyWhere({ organization_id: req.user.org_id });
   next();
 };
 
@@ -579,8 +579,8 @@ This is useful for ownership validation:
 
 For more advanced single operation features, see:
 
-- [Member Routes](single_member_routes.md) - Add custom action routes to single resources
-- [Related Models](single_related_models.md) - Nest CRUD operations under single resources
+- [Member Routes](singleMemberRoutes.md) - Add custom action routes to single resources
+- [Related Models](singleRelatedModels.md) - Nest CRUD operations under single resources
 
 ## See Also
 

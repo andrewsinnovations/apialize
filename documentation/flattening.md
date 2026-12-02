@@ -473,9 +473,9 @@ See [Filtering](filtering.md) for the full list of filter operators.
 Flattened fields can be used for sorting:
 
 ```http
-GET /persons?api:order_by=last_name
-GET /persons?api:order_by=-surname
-GET /persons?api:order_by=age,first_name
+GET /persons?api:orderBy=last_name
+GET /persons?api:orderBy=-surname
+GET /persons?api:orderBy=age,first_name
 ```
 
 ## Search Operation
@@ -541,13 +541,13 @@ app.use(
 
 ## Working with ID Mapping
 
-Flattening works seamlessly with `id_mapping`:
+Flattening works seamlessly with `idMapping`:
 
 ```javascript
 app.use(
   '/persons',
   list(Person, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
     flattening: {
       model: PersonNames,
       as: 'Names',

@@ -9,7 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, Op } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, search, single } = require('../../src');
 
 describe('Documentation Examples: flattening.md', () => {
@@ -729,7 +729,7 @@ describe('Documentation Examples: flattening.md', () => {
         }),
       );
 
-      const res = await request(app).get('/persons?api:order_by=last_name');
+      const res = await request(app).get('/persons?api:orderBy=last_name');
       expect(res.status).toBe(200);
       expect(res.body.data[0].last_name).toBe('Doe');
       expect(res.body.data[1].last_name).toBe('Johnson');
@@ -751,7 +751,7 @@ describe('Documentation Examples: flattening.md', () => {
         }),
       );
 
-      const res = await request(app).get('/persons?api:order_by=-surname');
+      const res = await request(app).get('/persons?api:orderBy=-surname');
       expect(res.status).toBe(200);
       expect(res.body.data[0].surname).toBe('Smith');
       expect(res.body.data[1].surname).toBe('Johnson');
@@ -773,7 +773,7 @@ describe('Documentation Examples: flattening.md', () => {
         }),
       );
 
-      const res = await request(app).get('/persons?api:order_by=age,first_name');
+      const res = await request(app).get('/persons?api:orderBy=age,first_name');
       expect(res.status).toBe(200);
       expect(res.body.data[0].age).toBe(25); // Jane
       expect(res.body.data[1].age).toBe(30); // John
@@ -837,14 +837,14 @@ describe('Documentation Examples: flattening.md', () => {
   });
 
   describe('Working with ID Mapping', () => {
-    test('flattening works with id_mapping', async () => {
+    test('flattening works with idMapping', async () => {
       const { Person, PersonNames, app } = await buildPersonApp();
       await seedPersonData(Person, PersonNames);
 
       app.use(
         '/persons',
         list(Person, {
-          id_mapping: 'external_id',
+          idMapping: 'external_id',
           flattening: {
             model: PersonNames,
             as: 'Names',
@@ -997,7 +997,7 @@ describe('Documentation Examples: flattening.md', () => {
   });
 
   describe('Advanced Filter Operators on Flattened Fields', () => {
-    test('starts_with and ends_with', async () => {
+    test('startsWith and endsWith', async () => {
       const { Person, PersonNames, app } = await buildPersonApp();
       await seedPersonData(Person, PersonNames);
 
@@ -1012,18 +1012,18 @@ describe('Documentation Examples: flattening.md', () => {
         }),
       );
 
-      const startsRes = await request(app).get('/persons?first_name:starts_with=Jo');
+      const startsRes = await request(app).get('/persons?first_name:startsWith=Jo');
       expect(startsRes.status).toBe(200);
       expect(startsRes.body.data).toHaveLength(1);
       expect(startsRes.body.data[0].first_name).toBe('John');
 
-      const endsRes = await request(app).get('/persons?last_name:ends_with=son');
+      const endsRes = await request(app).get('/persons?last_name:endsWith=son');
       expect(endsRes.status).toBe(200);
       expect(endsRes.body.data).toHaveLength(1);
       expect(endsRes.body.data[0].last_name).toBe('Johnson');
     });
 
-    test('boolean operators (is_true, is_false)', async () => {
+    test('boolean operators (isTrue, isFalse)', async () => {
       const { Person, PersonNames, app } = await buildPersonApp();
       await seedPersonData(Person, PersonNames);
 
@@ -1038,14 +1038,14 @@ describe('Documentation Examples: flattening.md', () => {
         }),
       );
 
-      const isTrueRes = await request(app).get('/persons?is_preferred:is_true');
+      const isTrueRes = await request(app).get('/persons?is_preferred:isTrue');
       expect(isTrueRes.status).toBe(200);
       expect(isTrueRes.body.data).toHaveLength(2); // John and Bob
       const preferredNames = isTrueRes.body.data.map(p => p.first_name);
       expect(preferredNames).toContain('John');
       expect(preferredNames).toContain('Bob');
 
-      const isFalseRes = await request(app).get('/persons?is_preferred:is_false');
+      const isFalseRes = await request(app).get('/persons?is_preferred:isFalse');
       expect(isFalseRes.status).toBe(200);
       expect(isFalseRes.body.data).toHaveLength(1);
       expect(isFalseRes.body.data[0].first_name).toBe('Jane');
@@ -1098,7 +1098,7 @@ describe('Documentation Examples: flattening.md', () => {
       );
 
       const res = await request(app).get(
-        '/persons?age:gte=25&is_preferred:is_true&first_name:starts_with=J',
+        '/persons?age:gte=25&is_preferred:isTrue&first_name:startsWith=J',
       );
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(1); // Only John matches all criteria

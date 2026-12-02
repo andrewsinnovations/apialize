@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { _list, single, create } = require('../../src');
 
 describe('Model Options Where Clause Merging', () => {
@@ -52,8 +52,8 @@ describe('Model Options Where Clause Merging', () => {
     }
   });
 
-  describe('Bug: where clause from model_options should not be overwritten', () => {
-    test('single endpoint should preserve model_options where clause', async () => {
+  describe('Bug: where clause from modelOptions should not be overwritten', () => {
+    test('single endpoint should preserve modelOptions where clause', async () => {
       const app = express();
       app.use(bodyParser.json());
 

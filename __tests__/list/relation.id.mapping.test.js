@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { _search, list } = require('../../src');
 
 async function buildAppAndModels() {
@@ -128,7 +128,7 @@ function getSongTitles(res) {
   return res.body.data.map(r => r.title);
 }
 
-describe('relation_id_mapping feature', () => {
+describe('relationIdMapping feature', () => {
   let sequelize;
 
   afterEach(async () => {
@@ -138,22 +138,22 @@ describe('relation_id_mapping feature', () => {
     }
   });
 
-  describe('list endpoint with relation_id_mapping', () => {
+  describe('list endpoint with relationIdMapping', () => {
     test('filters by artist.id using external_id mapping', async () => {
       const ctx = await buildAppAndModels();
       sequelize = ctx.sequelize;
       const { Artist, Album, Song, app } = ctx;
       await seed(Artist, Album, Song);
 
-      // Configure list with relation_id_mapping
+      // Configure list with relationIdMapping
       app.use(
         '/songs',
         list(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -187,9 +187,9 @@ describe('relation_id_mapping feature', () => {
         list(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -222,9 +222,9 @@ describe('relation_id_mapping feature', () => {
         list(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -258,9 +258,9 @@ describe('relation_id_mapping feature', () => {
         list(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -274,7 +274,7 @@ describe('relation_id_mapping feature', () => {
 
       // Order by artist.id should use artist.external_id
       const res = await request(app).get('/songs').query({
-        'api:order_by': '-artist.id', // DESC order by external_id
+        'api:orderBy': '-artist.id', // DESC order by external_id
       });
 
       expect(res.status).toBe(200);
@@ -299,9 +299,9 @@ describe('relation_id_mapping feature', () => {
         list(
           Song,
           {
-            relation_id_mapping: [
-              { model: Artist, id_field: 'external_id' },
-              { model: Album, id_field: 'external_id' },
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
             ],
           },
           {
@@ -313,7 +313,7 @@ describe('relation_id_mapping feature', () => {
         ),
       );
 
-      // artist.name should not be affected by relation_id_mapping
+      // artist.name should not be affected by relationIdMapping
       const res = await request(app)
         .get('/songs')
         .query({ 'artist.name': 'Wolfgang Amadeus Mozart' });

@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list } = require('../../src');
 
 describe('Response Flattening', () => {
@@ -189,7 +189,7 @@ describe('Response Flattening', () => {
       expect(firstPerson.Names).toBeUndefined(); // Include should be removed
     });
 
-    test('works with id_mapping', async () => {
+    test('works with idMapping', async () => {
       const ctx = await buildAppAndModels();
       const { Person, PersonNames, app } = ctx;
       await seedData(Person, PersonNames);
@@ -199,7 +199,7 @@ describe('Response Flattening', () => {
         list(
           Person,
           {
-            id_mapping: 'external_id',
+            idMapping: 'external_id',
             flattening: {
               model: PersonNames,
               as: 'Names',
@@ -387,7 +387,7 @@ describe('Response Flattening', () => {
       expect(gtRes.body.data[0].first_name).toBe('Bob');
     });
 
-    test('supports set operations (in, not_in) on flattened fields', async () => {
+    test('supports set operations (in, notIn) on flattened fields', async () => {
       const ctx = await buildAppAndModels();
       const { Person, PersonNames, app } = ctx;
       await seedData(Person, PersonNames);
@@ -417,8 +417,8 @@ describe('Response Flattening', () => {
       expect(ages).toContain(25);
       expect(ages).toContain(30);
 
-      // Test not_in operation
-      const notInRes = await request(app).get('/persons?age:not_in=25,30');
+      // Test notIn operation
+      const notInRes = await request(app).get('/persons?age:notIn=25,30');
       expect(notInRes.status).toBe(200);
       expect(notInRes.body.data).toHaveLength(1); // Only Bob (35)
       expect(notInRes.body.data[0].age).toBe(35);
@@ -454,14 +454,14 @@ describe('Response Flattening', () => {
         ),
       );
 
-      // Test starts_with
-      const startsRes = await request(app).get('/persons?first_name:starts_with=Jo');
+      // Test startsWith
+      const startsRes = await request(app).get('/persons?first_name:startsWith=Jo');
       expect(startsRes.status).toBe(200);
       expect(startsRes.body.data).toHaveLength(1); // Only John
       expect(startsRes.body.data[0].first_name).toBe('John');
 
-      // Test ends_with
-      const endsRes = await request(app).get('/persons?last_name:ends_with=son');
+      // Test endsWith
+      const endsRes = await request(app).get('/persons?last_name:endsWith=son');
       expect(endsRes.status).toBe(200);
       expect(endsRes.body.data).toHaveLength(1); // Only Johnson
       expect(endsRes.body.data[0].last_name).toBe('Johnson');
@@ -495,8 +495,8 @@ describe('Response Flattening', () => {
         ),
       );
 
-      // Test not_contains (case-sensitive)
-      const notContainsRes = await request(app).get('/persons?first_name:not_contains=oh');
+      // Test notContains (case-sensitive)
+      const notContainsRes = await request(app).get('/persons?first_name:notContains=oh');
       expect(notContainsRes.status).toBe(200);
       expect(notContainsRes.body.data).toHaveLength(2); // Jane and Bob (not John)
       const names = notContainsRes.body.data.map(p => p.first_name);
@@ -504,8 +504,8 @@ describe('Response Flattening', () => {
       expect(names).toContain('Bob');
       expect(names).not.toContain('John');
 
-      // Test not_icontains (case-insensitive)
-      const notIContainsRes = await request(app).get('/persons?first_name:not_icontains=AN');
+      // Test notIcontains (case-insensitive)
+      const notIContainsRes = await request(app).get('/persons?first_name:notIcontains=AN');
       expect(notIContainsRes.status).toBe(200);
       expect(notIContainsRes.body.data).toHaveLength(2); // John and Bob (not Jane)
       const notIContainsNames = notIContainsRes.body.data.map(p => p.first_name);
@@ -513,14 +513,14 @@ describe('Response Flattening', () => {
       expect(notIContainsNames).toContain('Bob');
       expect(notIContainsNames).not.toContain('Jane');
 
-      // Test not_starts_with
-      const notStartsRes = await request(app).get('/persons?first_name:not_starts_with=J');
+      // Test notStartsWith
+      const notStartsRes = await request(app).get('/persons?first_name:notStartsWith=J');
       expect(notStartsRes.status).toBe(200);
       expect(notStartsRes.body.data).toHaveLength(1); // Only Bob
       expect(notStartsRes.body.data[0].first_name).toBe('Bob');
 
-      // Test not_ends_with
-      const notEndsRes = await request(app).get('/persons?last_name:not_ends_with=e');
+      // Test notEndsWith
+      const notEndsRes = await request(app).get('/persons?last_name:notEndsWith=e');
       expect(notEndsRes.status).toBe(200);
       expect(notEndsRes.body.data).toHaveLength(2); // Smith and Johnson (Doe ends with 'e')
       const notEndsNames = notEndsRes.body.data.map(p => p.last_name);
@@ -589,8 +589,8 @@ describe('Response Flattening', () => {
         ),
       );
 
-      // Test is_true
-      const isTrueRes = await request(app).get('/persons?is_preferred:is_true');
+      // Test isTrue
+      const isTrueRes = await request(app).get('/persons?is_preferred:isTrue');
       expect(isTrueRes.status).toBe(200);
       expect(isTrueRes.body.data).toHaveLength(2); // John and Bob
       const preferredNames = isTrueRes.body.data.map(p => p.first_name);
@@ -598,8 +598,8 @@ describe('Response Flattening', () => {
       expect(preferredNames).toContain('Bob');
       expect(preferredNames).not.toContain('Jane');
 
-      // Test is_false
-      const isFalseRes = await request(app).get('/persons?is_preferred:is_false');
+      // Test isFalse
+      const isFalseRes = await request(app).get('/persons?is_preferred:isFalse');
       expect(isFalseRes.status).toBe(200);
       expect(isFalseRes.body.data).toHaveLength(1); // Only Jane
       expect(isFalseRes.body.data[0].first_name).toBe('Jane');
@@ -630,7 +630,7 @@ describe('Response Flattening', () => {
 
       // Test combining multiple flattened field filters
       const complexRes = await request(app).get(
-        '/persons?age:gte=25&is_preferred:is_true&first_name:starts_with=J',
+        '/persons?age:gte=25&is_preferred:isTrue&first_name:startsWith=J',
       );
       expect(complexRes.status).toBe(200);
       expect(complexRes.body.data).toHaveLength(1); // Only John matches all criteria
@@ -672,7 +672,7 @@ describe('Response Flattening', () => {
         ),
       );
 
-      const res = await request(app).get('/persons?api:order_by=last_name');
+      const res = await request(app).get('/persons?api:orderBy=last_name');
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
@@ -703,7 +703,7 @@ describe('Response Flattening', () => {
         ),
       );
 
-      const res = await request(app).get('/persons?api:order_by=-surname');
+      const res = await request(app).get('/persons?api:orderBy=-surname');
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
@@ -734,7 +734,7 @@ describe('Response Flattening', () => {
         ),
       );
 
-      const res = await request(app).get('/persons?api:order_by=age,first_name');
+      const res = await request(app).get('/persons?api:orderBy=age,first_name');
 
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(3);
@@ -888,7 +888,7 @@ describe('Response Flattening', () => {
         ),
       );
 
-      const res = await request(app).get('/persons?api:page=1&api:page_size=2');
+      const res = await request(app).get('/persons?api:page=1&api:pageSize=2');
 
       expect(res.status).toBe(200);
       expect(res.body.meta.paging.count).toBe(3);

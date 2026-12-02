@@ -67,6 +67,59 @@ function defaultErrorLogger(error, info = {}) {
   console.error('[Apialize] Error:', message);
 }
 
+/** Names already passed to `warnOnce`, so a name is only ever reported once. @type {Set} */
+const warnedKeys = new Set();
+
+/**
+ * Test hook: when set, warnings are handed to this function instead of being
+ * written, so a test can assert on them without polluting stderr.
+ * @type {Function|null}
+ */
+let warningObserver = null;
+
+/**
+ * Redirects `warnOnce` output to `observer`, or back to the logger when called
+ * with a non-function. Intended for tests.
+ * @param {Function|null} observer - Receives `(key, message)`
+ */
+function setWarningObserver(observer) {
+  warningObserver = typeof observer === 'function' ? observer : null;
+}
+
+/**
+ * Clears the set of already-reported keys. Intended for tests.
+ */
+function resetWarnings() {
+  warnedKeys.clear();
+}
+
+/**
+ * Emits a one-off warning, such as a deprecated option name. The first call for
+ * a given `key` wins, so a deprecated option supplied in a model default that is
+ * read on every request still produces exactly one line.
+ * @param {String} key - Identity of the warning, used for de-duplication
+ * @param {String} message - The warning to report
+ */
+function warnOnce(key, message) {
+  if (warnedKeys.has(key)) {
+    return;
+  }
+  warnedKeys.add(key);
+
+  if (warningObserver) {
+    warningObserver(key, message);
+    return;
+  }
+
+  const logger = getDefaultPinoLogger();
+  if (logger) {
+    logger.warn(message);
+    return;
+  }
+
+  console.warn(message);
+}
+
 /**
  * Resolves the effective error handler. Returns the supplied function when it
  * is callable, otherwise the default pino-backed logger.
@@ -85,4 +138,7 @@ module.exports = {
   resolveErrorLogger,
   getDefaultPinoLogger,
   debugLog,
+  warnOnce,
+  setWarningObserver,
+  resetWarnings,
 };

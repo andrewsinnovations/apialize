@@ -10,8 +10,8 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const { single, action, create_apialize, openapi } = require('../../src');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
+const { single, action, createApialize, openapi } = require('../../src');
 
 async function buildOrderModels() {
   const sequelize = createTestDb();
@@ -239,9 +239,9 @@ describe('Documentation Examples: actions.md', () => {
   });
 
   describe('Instance defaults', () => {
-    // Mirrors the `create_apialize({ action: { status_field: 'state' } })`
-    // example: the instance-level default supplies status_field for the action.
-    test('the action block default supplies status_field for instance actions', async () => {
+    // Mirrors the `createApialize({ action: { statusField: 'state' } })`
+    // example: the instance-level default supplies statusField for the action.
+    test('the action block default supplies statusField for instance actions', async () => {
       const { sequelize: s } = await buildOrderModels();
       sequelize = s;
 
@@ -261,9 +261,9 @@ describe('Documentation Examples: actions.md', () => {
       await Ticket.sync({ force: true });
 
       const myErrorLogger = () => {};
-      const apialize = create_apialize({
+      const apialize = createApialize({
         default: { error: myErrorLogger },
-        action: { status_field: 'state' },
+        action: { statusField: 'state' },
       });
 
       const app = express();
@@ -285,7 +285,7 @@ describe('Documentation Examples: actions.md', () => {
 
       const res = await request(app).post(`/tickets/${ticket.id}/close`).send({});
       expect(res.status).toBe(200);
-      // `to` wrote the instance-default status_field (`state`).
+      // `to` wrote the instance-default statusField (`state`).
       expect((await Ticket.findByPk(ticket.id)).get('state')).toBe('closed');
 
       // The guard reads the same field: a closed ticket can't be closed again.

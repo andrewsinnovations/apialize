@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create, _list, update, _patch, _destroy, _search } = require('../../src');
 
 describe('Model-based apialize configuration', () => {
@@ -41,17 +41,17 @@ describe('Model-based apialize configuration', () => {
         timestamps: false,
         apialize: {
           default: {
-            id_mapping: 'external_id',
+            idMapping: 'external_id',
           },
           list: {
             default: {
-              default_page_size: 50,
-              default_order_by: 'name',
+              defaultPageSize: 50,
+              defaultOrderBy: 'name',
             },
           },
           single: {
             default: {
-              param_name: 'external_id',
+              paramName: 'external_id',
             },
           },
           create: {
@@ -73,7 +73,7 @@ describe('Model-based apialize configuration', () => {
   });
 
   describe('default configuration (applied to all operations)', () => {
-    test('should use id_mapping from model default for update operation', async () => {
+    test('should use idMapping from model default for update operation', async () => {
       app.use('/items', create(TestModel));
       app.use('/items', single(TestModel));
       app.use('/items', update(TestModel));

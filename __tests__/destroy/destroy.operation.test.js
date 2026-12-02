@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { create, single, destroy } = require('../../src');
 
 async function build({ destroyOptions = {}, modelOptions = {} } = {}) {
@@ -57,9 +57,9 @@ describe('destroy operation: comprehensive options coverage', () => {
     expect(get404.status).toBe(404);
   });
 
-  test('id_mapping: external_id deletes by external id', async () => {
+  test('idMapping: external_id deletes by external id', async () => {
     const { sequelize: s, app } = await build({
-      destroyOptions: { id_mapping: 'external_id' },
+      destroyOptions: { idMapping: 'external_id' },
     });
     sequelize = s;
 
@@ -90,7 +90,7 @@ describe('destroy operation: comprehensive options coverage', () => {
 
   test('middleware can enforce parent scoping via req.apialize.options.where', async () => {
     const scope = (req, _res, next) => {
-      req.apialize.apply_where({ parent_id: 50 });
+      req.apialize.applyWhere({ parent_id: 50 });
       next();
     };
 
@@ -119,7 +119,7 @@ describe('destroy operation: comprehensive options coverage', () => {
     expect(missDefault.status).toBe(404);
 
     const { sequelize: s2, app: app2 } = await build({
-      destroyOptions: { id_mapping: 'external_id' },
+      destroyOptions: { idMapping: 'external_id' },
     });
     await request(app2).post('/items').send({ external_id: 'exists', name: 'X' });
     const del = await request(app2).delete(`/items/exists`);

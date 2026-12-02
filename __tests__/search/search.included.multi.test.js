@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { search } = require('../../src');
 
 async function buildAppAndModels() {
@@ -108,7 +108,7 @@ describe('search: multi-level include filtering', () => {
       .post('/albums/search')
       .send({
         filtering: { 'artist.label.name': 'warner' },
-        ordering: { order_by: 'id', direction: 'ASC' },
+        ordering: { orderBy: 'id', direction: 'ASC' },
       });
 
     expect(res.status).toBe(200);

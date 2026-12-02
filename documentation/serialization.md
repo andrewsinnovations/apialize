@@ -3,15 +3,15 @@
 Apialize returns each operation in a standard envelope. You can customize the
 output at two levels:
 
-- **`serialize_record`** — reshape each individual record, keeping the standard
+- **`serializeRecord`** — reshape each individual record, keeping the standard
   envelope. Applied per-row for `list`/`search` and once for `single`.
 - **`serialize`** — replace the entire response envelope. Called once per
   request.
 
 Both are plain functions, both run after `post` hooks, both support `async`,
-and both follow the standard precedence (built-in default < `create_apialize`
+and both follow the standard precedence (built-in default < `createApialize`
 defaults < model `apialize` config < call-site options). They compose:
-`serialize_record` runs first, then `serialize`.
+`serializeRecord` runs first, then `serialize`.
 
 ## Default envelopes
 
@@ -35,15 +35,15 @@ app.use('/products', list(Product));
 // GET /products -> { success: true, meta: { ... }, data: [ { id, name, price }, ... ] }
 ```
 
-## Per-record serialization (`serialize_record`)
+## Per-record serialization (`serializeRecord`)
 
-Use `serialize_record: (record, context) => object` to shape each record. The
+Use `serializeRecord: (record, context) => object` to shape each record. The
 record passed in is the fully normalized object (after flattening, aliases, and
 relation-id mapping), so you build the wire shape from the final record. The
 envelope is left intact.
 
 ```javascript
-const { create_apialize } = require('apialize');
+const { createApialize } = require('apialize');
 
 // One record-shaping function, reused across endpoints.
 const serializeProduct = product => ({
@@ -51,8 +51,8 @@ const serializeProduct = product => ({
   title: product.name,
 });
 
-const apialize = create_apialize({
-  default: { serialize_record: serializeProduct },
+const apialize = createApialize({
+  default: { serializeRecord: serializeProduct },
 });
 
 app.use('/products', apialize.crud(Product));
@@ -71,7 +71,7 @@ Because the serializers may be `async`, you can run a query inside one (e.g.
 app.use(
   '/products',
   list(Product, {
-    serialize_record: (record, context) => ({
+    serializeRecord: (record, context) => ({
       id: record.id,
       via: context.operationType,
     }),
@@ -100,7 +100,7 @@ app.use(
 // GET /products -> { ok: true, products: [ { id, name, price }, ... ] }
 ```
 
-A `serialize` set on `crud` (or a `create_apialize` `default` block) applies to
+A `serialize` set on `crud` (or a `createApialize` `default` block) applies to
 every operation. Branch on `context.operationType` to shape each one:
 
 ```javascript
@@ -122,14 +122,14 @@ app.use(
 
 ## Composing both
 
-`serialize_record` runs first and reshapes the records in place; `serialize`
+`serializeRecord` runs first and reshapes the records in place; `serialize`
 then receives the envelope with the already-transformed records:
 
 ```javascript
 app.use(
   '/products',
   list(Product, {
-    serialize_record: product => ({ id: product.id, title: product.name }),
+    serializeRecord: product => ({ id: product.id, title: product.name }),
     serialize: (req, context) => ({
       items: context.payload.data,
       total: context.payload.data.length,
@@ -144,14 +144,14 @@ app.use(
 
 Both options can be set in four places, from lowest to highest precedence:
 
-1. A `create_apialize` `default` block (applies to every operation).
-2. A `create_apialize` per-operation block, or `crud(Model, { ... })`.
+1. A `createApialize` `default` block (applies to every operation).
+2. A `createApialize` per-operation block, or `crud(Model, { ... })`.
 3. Model-level `apialize` configuration.
-4. The call site, e.g. `list(Model, { serialize_record })`.
+4. The call site, e.g. `list(Model, { serializeRecord })`.
 
 ```javascript
-const apialize = create_apialize({
-  default: { serialize_record: p => ({ id: p.id, title: p.name }) },
+const apialize = createApialize({
+  default: { serializeRecord: p => ({ id: p.id, title: p.name }) },
 });
 
 // Uses the instance default.
@@ -161,7 +161,7 @@ app.use('/products', apialize.list(Product));
 app.use(
   '/catalog',
   apialize.list(Product, {
-    serialize_record: p => ({ id: p.id, name: p.name, price: p.price }),
+    serializeRecord: p => ({ id: p.id, name: p.name, price: p.price }),
   }),
 );
 ```
@@ -169,13 +169,13 @@ app.use(
 ## Async serializers
 
 Both serializers may return a promise; apialize awaits them. For
-`serialize_record` the rows are resolved together:
+`serializeRecord` the rows are resolved together:
 
 ```javascript
 app.use(
   '/products',
   list(Product, {
-    serialize_record: async product => {
+    serializeRecord: async product => {
       const stock = await getStock(product.id);
       return { id: product.id, title: product.name, stock };
     },
@@ -183,5 +183,5 @@ app.use(
 );
 ```
 
-See [create_apialize](create_apialize.md) for sharing these defaults across an
+See [createApialize](createApialize.md) for sharing these defaults across an
 application, and the individual operation pages for the full option list.

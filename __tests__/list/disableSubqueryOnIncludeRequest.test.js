@@ -2,10 +2,10 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { search, list } = require('../../src');
 
-describe('disable_subquery configuration', () => {
+describe('disableSubqueryOnIncludeRequest configuration', () => {
   let sequelize;
 
   afterEach(async () => {
@@ -112,7 +112,7 @@ describe('disable_subquery configuration', () => {
         return originalFindAndCountAll.call(this, options);
       };
 
-      const response = await request(app).get('/books?api:order_by=author.name&api:order_dir=asc');
+      const response = await request(app).get('/books?api:orderBy=author.name&api:orderDir=asc');
 
       expect(response.status).toBe(200);
       expect(capturedOptions).toBeDefined();

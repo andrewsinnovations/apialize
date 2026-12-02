@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list } = require('../../src');
 
 // Helper to build app with given list options and modelOptions
@@ -80,7 +80,7 @@ describe('list operation: comprehensive options coverage', () => {
 
   test('filtering by simple columns (category)', async () => {
     const ctx = await buildAppAndModel({
-      listOptions: { meta_show_filters: true },
+      listOptions: { metaShowFilters: true },
     });
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
@@ -95,13 +95,13 @@ describe('list operation: comprehensive options coverage', () => {
     expect(res.status).toBe(200);
     expect(res.body.meta.paging.count).toBe(2);
     expect(names(res)).toEqual(['A1', 'A2']);
-    // meta.filtering included when meta_show_filters is true
+    // meta.filtering included when metaShowFilters is true
     expect(res.body.meta.filtering).toEqual({ category: 'A' });
   });
 
   test('ordering by one and multiple fields with global direction', async () => {
     const ctx = await buildAppAndModel({
-      listOptions: { meta_show_ordering: true },
+      listOptions: { metaShowOrdering: true },
     });
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
@@ -113,18 +113,18 @@ describe('list operation: comprehensive options coverage', () => {
     ]);
 
     // Single field DESC using sign
-    const res1 = await request(app).get('/items?api:order_by=-name');
+    const res1 = await request(app).get('/items?api:orderBy=-name');
     expect(res1.status).toBe(200);
     expect(names(res1)).toEqual(['Zeta', 'Alpha', 'Alpha']);
-    expect(res1.body.meta.ordering).toEqual([{ order_by: 'name', direction: 'DESC' }]);
+    expect(res1.body.meta.ordering).toEqual([{ orderBy: 'name', direction: 'DESC' }]);
 
     // Multiple fields with global ASC direction: category asc, then name asc
-    const res2 = await request(app).get('/items?api:order_by=category,name&api:order_dir=ASC');
+    const res2 = await request(app).get('/items?api:orderBy=category,name&api:orderDir=ASC');
     expect(res2.status).toBe(200);
     expect(names(res2)).toEqual(['Alpha', 'Zeta', 'Alpha']); // A: Alpha, Zeta; then B: Alpha
     expect(res2.body.meta.ordering).toEqual([
-      { order_by: 'category', direction: 'ASC' },
-      { order_by: 'name', direction: 'ASC' },
+      { orderBy: 'category', direction: 'ASC' },
+      { orderBy: 'name', direction: 'ASC' },
     ]);
   });
 
@@ -134,7 +134,7 @@ describe('list operation: comprehensive options coverage', () => {
     const { Item, app } = ctx;
     await seed(Item, [{ external_id: 'u1', name: 'A', category: 'A', score: 1 }]);
 
-    const res = await request(app).get('/items?api:order_by=invalidField');
+    const res = await request(app).get('/items?api:orderBy=invalidField');
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({ success: false, error: 'Bad request' });
   });
@@ -166,7 +166,7 @@ describe('list operation: comprehensive options coverage', () => {
 
   test('colon operators: icontains, gte, and in', async () => {
     const ctx = await buildAppAndModel({
-      listOptions: { meta_show_filters: true },
+      listOptions: { metaShowFilters: true },
     });
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
@@ -193,7 +193,7 @@ describe('list operation: comprehensive options coverage', () => {
     expect(res3.body.meta.paging.count).toBe(3);
   });
 
-  test('colon operators: not_icontains, starts_with, ends_with, neq, not_in', async () => {
+  test('colon operators: notIcontains, startsWith, endsWith, neq, notIn', async () => {
     const ctx = await buildAppAndModel();
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
@@ -227,34 +227,34 @@ describe('list operation: comprehensive options coverage', () => {
       },
     ]);
 
-    // not_icontains excludes anything containing 'auto' (case-insensitive)
-    const r1 = await request(app).get('/items?name:not_icontains=auto&api:order_by=id');
+    // notIcontains excludes anything containing 'auto' (case-insensitive)
+    const r1 = await request(app).get('/items?name:notIcontains=auto&api:orderBy=id');
     expect(r1.status).toBe(200);
     expect(names(r1)).toEqual(['Manual Bike', 'Router', 'display stand', '4k Display']);
 
-    // starts_with only
-    const r2 = await request(app).get('/items?name:starts_with=dis');
+    // startsWith only
+    const r2 = await request(app).get('/items?name:startsWith=dis');
     expect(r2.status).toBe(200);
     expect(names(r2)).toEqual(['display stand']);
 
-    // ends_with only
-    const r3 = await request(app).get('/items?name:ends_with=lay');
+    // endsWith only
+    const r3 = await request(app).get('/items?name:endsWith=lay');
     expect(r3.status).toBe(200);
     expect(names(r3)).toEqual(['4k Display']);
 
     // neq on category
-    const r4 = await request(app).get('/items?category:neq=electronics&api:order_by=id');
+    const r4 = await request(app).get('/items?category:neq=electronics&api:orderBy=id');
     expect(r4.status).toBe(200);
     expect(names(r4)).toEqual(['Auto Wrench', 'Automatic Transmission', 'Manual Bike', 'Router']);
 
-    // not_in on category
-    const r5 = await request(app).get('/items?category:not_in=tools,vehicles&api:order_by=id');
+    // notIn on category
+    const r5 = await request(app).get('/items?category:notIn=tools,vehicles&api:orderBy=id');
     expect(r5.status).toBe(200);
     expect(names(r5)).toEqual(['Manual Bike', 'Router', 'display stand', '4k Display']);
   });
 
-  test('pagination via page and pagesize, defaults, and model apialize page_size', async () => {
-    const ctx = await buildAppAndModel({ modelApialize: { page_size: 2 } });
+  test('pagination via page and pagesize, defaults, and model apialize pageSize', async () => {
+    const ctx = await buildAppAndModel({ modelApialize: { pageSize: 2 } });
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
 
@@ -266,12 +266,12 @@ describe('list operation: comprehensive options coverage', () => {
       { external_id: 'u5', name: 'N5', category: 'A', score: 5 },
     ]);
 
-    // No api:page_size specified -> uses model apialize page_size (2)
+    // No api:pageSize specified -> uses model apialize pageSize (2)
     const page1 = await request(app).get('/items?api:page=1');
     expect(page1.status).toBe(200);
     expect(page1.body.meta.paging.page).toBe(1);
     expect(page1.body.meta.paging.size).toBe(2);
-    expect(page1.body.meta.paging.total_pages).toBe(3);
+    expect(page1.body.meta.paging.totalPages).toBe(3);
     expect(page1.body.meta.paging.count).toBe(5);
     expect(names(page1)).toEqual(['N1', 'N2']);
 
@@ -281,18 +281,18 @@ describe('list operation: comprehensive options coverage', () => {
     expect(names(page2)).toEqual(['N3', 'N4']);
 
     // Explicit pagesize overrides model config
-    const page2size3 = await request(app).get('/items?api:page=2&api:page_size=3');
+    const page2size3 = await request(app).get('/items?api:page=2&api:pageSize=3');
     expect(page2size3.status).toBe(200);
     expect(page2size3.body.meta.paging.page).toBe(2);
     expect(page2size3.body.meta.paging.size).toBe(3);
-    expect(page2size3.body.meta.paging.total_pages).toBe(2); // ceil(5/3) = 2
+    expect(page2size3.body.meta.paging.totalPages).toBe(2); // ceil(5/3) = 2
     expect(names(page2size3)).toEqual(['N4', 'N5']);
 
     // Out-of-range page returns empty data but preserves meta
-    const page3size3 = await request(app).get('/items?api:page=3&api:page_size=3');
+    const page3size3 = await request(app).get('/items?api:page=3&api:pageSize=3');
     expect(page3size3.status).toBe(200);
     expect(page3size3.body.meta.paging.page).toBe(3);
-    expect(page3size3.body.meta.paging.total_pages).toBe(2);
+    expect(page3size3.body.meta.paging.totalPages).toBe(2);
     expect(names(page3size3)).toEqual([]);
   });
 
@@ -314,10 +314,10 @@ describe('list operation: comprehensive options coverage', () => {
 
     await sequelize.close();
 
-    // allow_ordering: false should ignore query orderby and use model config or default order
+    // allowOrdering: false should ignore query orderBy and use model config or default order
     const ctx2 = await buildAppAndModel({
-      modelApialize: { orderby: 'name', orderdir: 'DESC' },
-      listOptions: { allow_ordering: false },
+      modelApialize: { orderBy: 'name', orderDir: 'DESC' },
+      listOptions: { allowOrdering: false },
     });
     sequelize = ctx2.sequelize;
     const { Item: Item2, app: app2 } = ctx2;
@@ -327,17 +327,17 @@ describe('list operation: comprehensive options coverage', () => {
       { external_id: 'u3', name: 'Charlie', category: 'C', score: 3 },
     ]);
 
-    const resOrd = await request(app2).get('/items?api:order_by=id'); // should be ignored
+    const resOrd = await request(app2).get('/items?api:orderBy=id'); // should be ignored
     expect(resOrd.status).toBe(200);
-    // Uses model.apialize orderby DESC by name -> Charlie, Bravo, Alpha
+    // Uses model.apialize orderBy DESC by name -> Charlie, Bravo, Alpha
     expect(names(resOrd)).toEqual(['Charlie', 'Bravo', 'Alpha']);
   });
 
   test('listing by external id uses external_id as id and supports filtering', async () => {
     const ctx = await buildAppAndModel({
       listOptions: {
-        default_order_by: 'external_id',
-        meta_show_ordering: true,
+        defaultOrderBy: 'external_id',
+        metaShowOrdering: true,
       },
       // Alias external_id to id so clients consume uuid as the id field
       modelOptions: {
@@ -352,11 +352,11 @@ describe('list operation: comprehensive options coverage', () => {
       { external_id: 'c-uuid', name: 'Cee', category: 'B', score: 3 },
     ]);
 
-    // With no api:order_by, list should use default_order_by external_id ASC
+    // With no api:orderBy, list should use defaultOrderBy external_id ASC
     const res = await request(app).get('/items');
     expect(res.status).toBe(200);
     expect(names(res)).toEqual(['Aye', 'Bee', 'Cee']);
-    expect(res.body.meta.ordering).toEqual([{ order_by: 'external_id', direction: 'ASC' }]);
+    expect(res.body.meta.ordering).toEqual([{ orderBy: 'external_id', direction: 'ASC' }]);
     // Confirm id is the external_id for all records, and external_id is not separately present
     const rows = res.body.data;
     const expectedIds = ['a-uuid', 'b-uuid', 'c-uuid'];
@@ -372,9 +372,9 @@ describe('list operation: comprehensive options coverage', () => {
     expect('external_id' in resFilter.body.data[0]).toBe(false);
   });
 
-  test('list id_mapping: default order by id uses mapped field and rows expose mapped id', async () => {
+  test('list idMapping: default order by id uses mapped field and rows expose mapped id', async () => {
     const ctx = await buildAppAndModel({
-      listOptions: { id_mapping: 'external_id' },
+      listOptions: { idMapping: 'external_id' },
     });
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
@@ -384,7 +384,7 @@ describe('list operation: comprehensive options coverage', () => {
       { external_id: 'c', name: 'Cee', category: 'B', score: 3 },
     ]);
 
-    // With no api:order_by, list should order by external_id ASC because id_mapping is external_id
+    // With no api:orderBy, list should order by external_id ASC because idMapping is external_id
     const res = await request(app).get('/items');
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);

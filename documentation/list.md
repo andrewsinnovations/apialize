@@ -70,7 +70,7 @@ GET /items
       "count": 3,
       "page": 1,
       "size": 100,
-      "total_pages": 1
+      "totalPages": 1
     }
   }
 }
@@ -90,7 +90,7 @@ GET /items
 Lets order by price descending, with a page size of 10.
 
 ```http
-GET /items?category=electronics&api:order_by=-price&api:page_size=10
+GET /items?category=electronics&api:orderBy=-price&api:pageSize=10
 ```
 
 ```json
@@ -119,7 +119,7 @@ GET /items?category=electronics&api:order_by=-price&api:page_size=10
       "count": 2,
       "page": 1,
       "size": 10,
-      "total_pages": 1
+      "totalPages": 1
     }
   }
 }
@@ -145,7 +145,7 @@ app.use(
 ```
 
 All the options below are supplied the same way. See the
-[Records Function](records_function.md) guide for what the function receives,
+[Records Function](recordsFunction.md) guide for what the function receives,
 what it may return, and which options still apply.
 
 ## Configuration Options
@@ -158,35 +158,35 @@ list(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option                     | Type                            | Default | Description                                                                                   |
-| -------------------------- | ------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `allow_filtering_on`       | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be filtered                                                      |
-| `block_filtering_on`       | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be filtered                                                   |
-| `allow_filtering`          | `boolean`                       | `true`  | Enable/disable all query string filtering                                                     |
-| `allow_ordering_on`        | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be used for ordering                                             |
-| `block_ordering_on`        | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be used for ordering                                          |
-| `allow_ordering`           | `boolean`                       | `true`  | Enable/disable query string ordering                                                          |
-| `default_order_by`         | `string`                        | `'id'`  | Default field to order by                                                                     |
-| `default_order_dir`        | `'ASC'` \| `'DESC'`             | `'ASC'` | Default sort direction                                                                        |
-| `default_page_size`        | `number`                        | `100`   | Default number of records per page                                                            |
-| `max_page_size`            | `number`                        | `1000`  | Maximum allowed page size                                                                     |
-| `id_mapping`               | `string`                        | `'id'`  | Field to use as the resource identifier                                                       |
-| `meta_show_filters`        | `boolean`                       | `false` | Include applied filters in response metadata                                                  |
-| `meta_show_ordering`       | `boolean`                       | `false` | Include ordering info in response metadata                                                    |
-| `middleware`               | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                                      |
-| `pre`                      | `Function` \| `Array<Function>` | `null`  | Hook(s) called before query execution. See [Hooks](hooks.md)                                  |
-| `post`                     | `Function` \| `Array<Function>` | `null`  | Hook(s) called after query execution                                                          |
-| `aliases`                  | `Object`                        | `null`  | Map external field names to internal column names. See [Field Aliasing](aliasing.md)          |
-| `relation_id_mapping`      | `Object` \| `Array`             | `null`  | Configure ID mapping for related models. See [Relation ID Mapping](relation_id_mapping.md)    |
-| `auto_relation_id_mapping` | `boolean`                       | `true`  | Auto-detect ID mappings for related models. See [Relation ID Mapping](relation_id_mapping.md) |
-| `flattening`               | `Object`                        | `null`  | Configuration for flattening nested relationships. See [Flattening](flattening.md)            |
-| `disable_subquery`         | `boolean`                       | `true`  | Disable subQuery for Sequelize include operations                                             |
+| Option                            | Type                            | Default | Description                                                                                 |
+| --------------------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `allowFilteringOn`                | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be filtered                                                    |
+| `blockFilteringOn`                | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be filtered                                                 |
+| `allowFiltering`                  | `boolean`                       | `true`  | Enable/disable all query string filtering                                                   |
+| `allowOrderingOn`                 | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be used for ordering                                           |
+| `blockOrderingOn`                 | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be used for ordering                                        |
+| `allowOrdering`                   | `boolean`                       | `true`  | Enable/disable query string ordering                                                        |
+| `defaultOrderBy`                  | `string`                        | `'id'`  | Default field to order by                                                                   |
+| `defaultOrderDir`                 | `'ASC'` \| `'DESC'`             | `'ASC'` | Default sort direction                                                                      |
+| `defaultPageSize`                 | `number`                        | `100`   | Default number of records per page                                                          |
+| `maxPageSize`                     | `number`                        | `1000`  | Maximum allowed page size                                                                   |
+| `idMapping`                       | `string`                        | `'id'`  | Field to use as the resource identifier                                                     |
+| `metaShowFilters`                 | `boolean`                       | `false` | Include applied filters in response metadata                                                |
+| `metaShowOrdering`                | `boolean`                       | `false` | Include ordering info in response metadata                                                  |
+| `middleware`                      | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                                    |
+| `pre`                             | `Function` \| `Array<Function>` | `null`  | Hook(s) called before query execution. See [Hooks](hooks.md)                                |
+| `post`                            | `Function` \| `Array<Function>` | `null`  | Hook(s) called after query execution                                                        |
+| `aliases`                         | `Object`                        | `null`  | Map external field names to internal column names. See [Field Aliasing](aliasing.md)        |
+| `relationIdMapping`               | `Object` \| `Array`             | `null`  | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)    |
+| `autoRelationIdMapping`           | `boolean`                       | `true`  | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md) |
+| `flattening`                      | `Object`                        | `null`  | Configuration for flattening nested relationships. See [Flattening](flattening.md)          |
+| `disableSubqueryOnIncludeRequest` | `boolean`                       | `true`  | Disable subQuery for Sequelize include operations                                           |
 
 #### Filtering Options
 
 See [Filtering](filtering.md) for detailed information on filter operators and syntax.
 
-##### `allow_filtering_on`
+##### `allowFilteringOn`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null` (all fields allowed)
@@ -196,7 +196,7 @@ See [Filtering](filtering.md) for detailed information on filter operators and s
 app.use(
   '/items',
   list(Item, {
-    allow_filtering_on: ['category', 'status'],
+    allowFilteringOn: ['category', 'status'],
   }),
 );
 
@@ -204,22 +204,22 @@ app.use(
 // Blocked: GET /items?name=Product (returns 400)
 ```
 
-##### `block_filtering_on`
+##### `blockFilteringOn`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null`
-- **Description:** Blacklist of fields that cannot be filtered. Takes precedence over `allow_filtering_on`. See [Filtering](filtering.md).
+- **Description:** Blacklist of fields that cannot be filtered. Takes precedence over `allowFilteringOn`. See [Filtering](filtering.md).
 
 ```javascript
 app.use(
   '/items',
   list(Item, {
-    block_filtering_on: ['password', 'secret_key'],
+    blockFilteringOn: ['password', 'secret_key'],
   }),
 );
 ```
 
-##### `allow_filtering`
+##### `allowFiltering`
 
 - **Type:** `boolean`
 - **Default:** `true`
@@ -229,14 +229,14 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    allow_filtering: false,
+    allowFiltering: false,
   }),
 );
 ```
 
 #### Ordering Options
 
-##### `allow_ordering_on`
+##### `allowOrderingOn`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null` (all fields allowed)
@@ -246,15 +246,15 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    allow_ordering_on: ['name', 'created_at', 'score'],
+    allowOrderingOn: ['name', 'created_at', 'score'],
   }),
 );
 
-// Allowed: GET /items?api:order_by=name
-// Blocked: GET /items?api:order_by=price (returns 400)
+// Allowed: GET /items?api:orderBy=name
+// Blocked: GET /items?api:orderBy=price (returns 400)
 ```
 
-##### `block_ordering_on`
+##### `blockOrderingOn`
 
 - **Type:** `Array<string>` or `null`
 - **Default:** `null`
@@ -264,12 +264,12 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    block_ordering_on: ['password_hash', 'internal_score'],
+    blockOrderingOn: ['password_hash', 'internal_score'],
   }),
 );
 ```
 
-##### `allow_ordering`
+##### `allowOrdering`
 
 - **Type:** `boolean`
 - **Default:** `true`
@@ -279,27 +279,27 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    allow_ordering: false,
+    allowOrdering: false,
   }),
 );
 ```
 
-##### `default_order_by`
+##### `defaultOrderBy`
 
 - **Type:** `string`
-- **Default:** `'id'` (or the `id_mapping` field)
-- **Description:** Default field to order by when no `api:order_by` is specified.
+- **Default:** `'id'` (or the `idMapping` field)
+- **Description:** Default field to order by when no `api:orderBy` is specified.
 
 ```javascript
 app.use(
   '/items',
   list(Item, {
-    default_order_by: 'created_at',
+    defaultOrderBy: 'created_at',
   }),
 );
 ```
 
-##### `default_order_dir`
+##### `defaultOrderDir`
 
 - **Type:** `'ASC'` or `'DESC'`
 - **Default:** `'ASC'`
@@ -309,49 +309,49 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    default_order_by: 'created_at',
-    default_order_dir: 'DESC',
+    defaultOrderBy: 'created_at',
+    defaultOrderDir: 'DESC',
   }),
 );
 ```
 
 #### Pagination Options
 
-##### `default_page_size`
+##### `defaultPageSize`
 
 - **Type:** `number`
 - **Default:** `100`
-- **Description:** Default number of records per page when `api:page_size` is not specified.
+- **Description:** Default number of records per page when `api:pageSize` is not specified.
 
 ```javascript
 app.use(
   '/items',
   list(Item, {
-    default_page_size: 25,
+    defaultPageSize: 25,
   }),
 );
 ```
 
-##### `max_page_size`
+##### `maxPageSize`
 
 - **Type:** `number`
 - **Default:** `1000`
-- **Description:** Maximum allowed page size. Client-requested `api:page_size` values are capped to this limit.
+- **Description:** Maximum allowed page size. Client-requested `api:pageSize` values are capped to this limit.
 
 ```javascript
 app.use(
   '/items',
   list(Item, {
-    max_page_size: 200,
+    maxPageSize: 200,
   }),
 );
 
-// GET /items?api:page_size=500 → page size capped to 200
+// GET /items?api:pageSize=500 → page size capped to 200
 ```
 
 #### ID Mapping
 
-##### `id_mapping`
+##### `idMapping`
 
 - **Type:** `string`
 - **Default:** `'id'`
@@ -361,7 +361,7 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    id_mapping: 'external_id',
+    idMapping: 'external_id',
   }),
 );
 
@@ -371,7 +371,7 @@ app.use(
 
 #### Metadata Options
 
-##### `meta_show_filters`
+##### `metaShowFilters`
 
 - **Type:** `boolean`
 - **Default:** `false`
@@ -381,7 +381,7 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    meta_show_filters: true,
+    metaShowFilters: true,
   }),
 );
 
@@ -394,7 +394,7 @@ app.use(
 // }
 ```
 
-##### `meta_show_ordering`
+##### `metaShowOrdering`
 
 - **Type:** `boolean`
 - **Default:** `false`
@@ -404,7 +404,7 @@ app.use(
 app.use(
   '/items',
   list(Item, {
-    meta_show_ordering: true,
+    metaShowOrdering: true,
   }),
 );
 
@@ -413,7 +413,7 @@ app.use(
 //   data: [...],
 //   meta: {
 //     ordering: [
-//       { order_by: "name", direction: "ASC" }
+//       { orderBy: "name", direction: "ASC" }
 //     ]
 //   }
 // }
@@ -429,7 +429,7 @@ app.use(
 
 ```javascript
 const authMiddleware = (req, res, next) => {
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -506,28 +506,28 @@ app.use(
 
 #### Relation ID Mapping
 
-##### `relation_id_mapping`
+##### `relationIdMapping`
 
 - **Type:** `Object` or `Array`
 - **Default:** `null`
-- **Description:** Configure ID mapping for related models when filtering, ordering, or in responses. See [Relation ID Mapping](relation_id_mapping.md) for comprehensive documentation.
+- **Description:** Configure ID mapping for related models when filtering, ordering, or in responses. See [Relation ID Mapping](relationIdMapping.md) for comprehensive documentation.
 
 ```javascript
 app.use(
   '/items',
   list(Item, {
-    relation_id_mapping: {
+    relationIdMapping: {
       category: 'external_id',
     },
   }),
 );
 ```
 
-##### `auto_relation_id_mapping`
+##### `autoRelationIdMapping`
 
 - **Type:** `boolean`
 - **Default:** `true`
-- **Description:** Automatically detect and apply ID mappings for related models that have `apialize_id` configured. See [Relation ID Mapping](relation_id_mapping.md).
+- **Description:** Automatically detect and apply ID mappings for related models that have `apializeId` configured. See [Relation ID Mapping](relationIdMapping.md).
 
 #### Advanced Options
 
@@ -537,7 +537,7 @@ app.use(
 - **Default:** `null`
 - **Description:** Configuration for flattening nested relationships into the main response. See [Response Flattening](flattening.md) for comprehensive documentation.
 
-##### `disable_subquery`
+##### `disableSubqueryOnIncludeRequest`
 
 - **Type:** `boolean`
 - **Default:** `true`
@@ -585,15 +585,15 @@ GET /items?category=electronics
 Filter operators:
 
 - `:icontains` - Case-insensitive contains
-- `:not_icontains` - Case-insensitive does not contain
-- `:starts_with` - Starts with
-- `:ends_with` - Ends with
+- `:notIcontains` - Case-insensitive does not contain
+- `:startsWith` - Starts with
+- `:endsWith` - Ends with
 - `:gte` - Greater than or equal
 - `:gt` - Greater than
 - `:lte` - Less than or equal
 - `:lt` - Less than
 - `:in` - In list (comma-separated)
-- `:not_in` - Not in list
+- `:notIn` - Not in list
 - `:neq` - Not equal
 
 ```
@@ -613,20 +613,20 @@ GET /items?Parent.parent_name=Acme
 Single field:
 
 ```
-GET /items?api:order_by=name
-GET /items?api:order_by=-name  (DESC with minus prefix)
+GET /items?api:orderBy=name
+GET /items?api:orderBy=-name  (DESC with minus prefix)
 ```
 
 Multiple fields with global direction:
 
 ```
-GET /items?api:order_by=category,name&api:order_dir=ASC
+GET /items?api:orderBy=category,name&api:orderDir=ASC
 ```
 
 ### Pagination
 
 ```
-GET /items?api:page=1&api:page_size=25
+GET /items?api:page=1&api:pageSize=25
 ```
 
 ### Count Only
@@ -634,8 +634,8 @@ GET /items?api:page=1&api:page_size=25
 Return only the total count of matching records without fetching any data. This is useful for displaying counts in UI elements (badges, tabs) without the overhead of loading and serializing full records.
 
 ```
-GET /items?api:count_only=true
-GET /items?category=electronics&api:count_only=true
+GET /items?api:countOnly=true
+GET /items?category=electronics&api:countOnly=true
 ```
 
 Accepts `true` or `1`. The response contains only the count in the `meta.paging` block, with no `data` array:
@@ -670,13 +670,13 @@ All filters (query string filters, `modelOptions.where`, middleware-applied cond
       "count": 100, // Total number of records
       "page": 1, // Current page
       "size": 25, // Page size
-      "total_pages": 4 // Total pages
+      "totalPages": 4 // Total pages
     }
   }
 }
 ```
 
-With `meta_show_filters` and `meta_show_ordering` enabled:
+With `metaShowFilters` and `metaShowOrdering` enabled:
 
 ```json
 {
@@ -688,7 +688,7 @@ With `meta_show_filters` and `meta_show_ordering` enabled:
       "category": "electronics"
     },
     "ordering": [
-      { "order_by": "name", "direction": "ASC" }
+      { "orderBy": "name", "direction": "ASC" }
     ]
   }
 }
@@ -712,9 +712,9 @@ app.use('/items', list(Item));
 app.use(
   '/items',
   list(Item, {
-    allow_filtering_on: ['category', 'status'],
-    allow_ordering_on: ['name', 'created_at'],
-    default_page_size: 20,
+    allowFilteringOn: ['category', 'status'],
+    allowOrderingOn: ['name', 'created_at'],
+    defaultPageSize: 20,
   }),
 );
 ```
@@ -723,7 +723,7 @@ app.use(
 
 ```javascript
 const scopeToUser = (req, res, next) => {
-  req.apialize.apply_where({ user_id: req.user.id });
+  req.apialize.applyWhere({ user_id: req.user.id });
   next();
 };
 
@@ -731,8 +731,8 @@ app.use(
   '/items',
   list(Item, {
     middleware: [scopeToUser],
-    default_order_by: 'created_at',
-    default_order_dir: 'DESC',
+    defaultOrderBy: 'created_at',
+    defaultOrderDir: 'DESC',
   }),
 );
 ```
@@ -745,8 +745,8 @@ app.use(
   list(
     Item,
     {
-      id_mapping: 'external_id',
-      meta_show_ordering: true,
+      idMapping: 'external_id',
+      metaShowOrdering: true,
     },
     {
       attributes: [['external_id', 'id'], 'name', 'category'],
@@ -782,9 +782,9 @@ You can also set defaults in the model's `apialize` property:
 
 ```javascript
 Item.apialize = {
-  page_size: 50,
-  orderby: 'created_at',
-  orderdir: 'DESC',
+  pageSize: 50,
+  orderBy: 'created_at',
+  orderDir: 'DESC',
 };
 
 app.use('/items', list(Item));

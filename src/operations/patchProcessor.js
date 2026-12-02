@@ -213,28 +213,22 @@ async function processPatchRequest(context, config, req, _res) {
     return;
   }
 
-  removeIdMappingFromProvided(provided, config.id_mapping);
+  removeIdMappingFromProvided(provided, config.idMapping);
   const rawAttributes = extractRawAttributes(context.model);
-  const updatableKeys = getUpdatableKeys(provided, rawAttributes, config.id_mapping);
+  const updatableKeys = getUpdatableKeys(provided, rawAttributes, config.idMapping);
 
   const ownershipWhere = getOwnershipWhere(req);
   const hasNoUpdatableKeys = updatableKeys.length === 0;
 
   if (hasNoUpdatableKeys) {
-    await handleNoUpdatableKeys(
-      context.model,
-      context.modelOptions,
-      config.id_mapping,
-      id,
-      context,
-    );
+    await handleNoUpdatableKeys(context.model, context.modelOptions, config.idMapping, id, context);
   } else {
     const affected = await handleUpdatableKeys(
       context.model,
       provided,
       context.modelOptions,
       ownershipWhere,
-      config.id_mapping,
+      config.idMapping,
       id,
       updatableKeys,
       context,

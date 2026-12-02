@@ -179,7 +179,7 @@ async function processUpdateRequest(context, config, req, _res) {
     context,
     context.modelOptions,
     ownershipWhere,
-    config.id_mapping,
+    config.idMapping,
     id,
   );
 
@@ -201,13 +201,13 @@ async function processUpdateRequest(context, config, req, _res) {
     }
   }
 
-  const updatableAttributes = getUpdatableAttributes(existingInstance, config.id_mapping);
+  const updatableAttributes = getUpdatableAttributes(existingInstance, config.idMapping);
   const rawAttributes = existingInstance.constructor.rawAttributes;
   const nextValues = buildNextValues(
     updatableAttributes,
     providedValues,
     rawAttributes,
-    config.id_mapping,
+    config.idMapping,
     id,
   );
 

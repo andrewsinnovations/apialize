@@ -3,7 +3,7 @@ const request = require('supertest');
 const bodyParser = require('body-parser');
 const { create } = require('../../src');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 
 describe('validation middleware', () => {
   let sequelize;
@@ -79,7 +79,7 @@ describe('validation middleware', () => {
 
   describe('with validation enabled (default)', () => {
     beforeEach(() => {
-      app.use('/test', create(TestModel, { allow_bulk_create: true })); // validation is enabled by default, allow bulk for testing
+      app.use('/test', create(TestModel, { allowBulkCreate: true })); // validation is enabled by default, allow bulk for testing
     });
 
     test('should reject invalid data with validation errors', async () => {

@@ -6,7 +6,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create } = require('../../src');
 
 describe('Documentation: single.md examples', () => {
@@ -61,8 +61,8 @@ describe('Documentation: single.md examples', () => {
     });
   });
 
-  describe('ID Mapping - id_mapping option', () => {
-    test('id_mapping uses external_id for lookup and normalizes response', async () => {
+  describe('ID Mapping - idMapping option', () => {
+    test('idMapping uses external_id for lookup and normalizes response', async () => {
       sequelize = createTestDb();
       const User = sequelize.define(
         'User',
@@ -86,7 +86,7 @@ describe('Documentation: single.md examples', () => {
       const app = express();
       app.use(bodyParser.json());
       app.use('/users', create(User));
-      app.use('/users', single(User, { id_mapping: 'external_id' }));
+      app.use('/users', single(User, { idMapping: 'external_id' }));
 
       // Create a user
       await request(app).post('/users').send({ name: 'John', external_id: 'uuid-123' });
@@ -101,7 +101,7 @@ describe('Documentation: single.md examples', () => {
       expect(res.body.record.external_id).toBeUndefined();
     });
 
-    test('param_name customizes URL parameter name', async () => {
+    test('paramName customizes URL parameter name', async () => {
       sequelize = createTestDb();
       const User = sequelize.define(
         'User',
@@ -120,7 +120,7 @@ describe('Documentation: single.md examples', () => {
 
       const app = express();
       app.use(bodyParser.json());
-      app.use('/users', single(User, { param_name: 'userId' }));
+      app.use('/users', single(User, { paramName: 'userId' }));
 
       // Creates route: GET /users/:userId
       const res = await request(app).get(`/users/${user.id}`);
@@ -131,7 +131,7 @@ describe('Documentation: single.md examples', () => {
   });
 
   describe('Middleware - middleware option', () => {
-    test('middleware can apply_where to scope records', async () => {
+    test('middleware can applyWhere to scope records', async () => {
       sequelize = createTestDb();
       const User = sequelize.define(
         'User',
@@ -155,7 +155,7 @@ describe('Documentation: single.md examples', () => {
       const scopeToOrganization = (req, res, next) => {
         // Simulate req.user.org_id being set by auth middleware
         req.user = { org_id: 1 };
-        req.apialize.apply_where({ organization_id: req.user.org_id });
+        req.apialize.applyWhere({ organization_id: req.user.org_id });
         next();
       };
 
@@ -740,7 +740,7 @@ describe('Documentation: single.md examples', () => {
         if (!req.user) {
           return res.status(401).json({ error: 'Unauthorized' });
         }
-        req.apialize.apply_where({ organization_id: req.user.org_id });
+        req.apialize.applyWhere({ organization_id: req.user.org_id });
         next();
       };
 
@@ -910,7 +910,7 @@ describe('Documentation: single.md examples', () => {
   });
 
   describe('Relation ID Mapping', () => {
-    test('relation_id_mapping normalizes foreign key and nested model IDs', async () => {
+    test('relationIdMapping normalizes foreign key and nested model IDs', async () => {
       sequelize = createTestDb();
       const User = sequelize.define(
         'User',
@@ -959,10 +959,10 @@ describe('Documentation: single.md examples', () => {
           User,
           {
             // Array format with model reference
-            relation_id_mapping: [
+            relationIdMapping: [
               {
                 model: Category,
-                id_field: 'external_id',
+                idField: 'external_id',
               },
             ],
           },

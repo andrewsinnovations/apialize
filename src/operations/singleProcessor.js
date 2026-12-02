@@ -125,7 +125,7 @@ function getIncludesFromContext(req, model, modelOptions) {
  * @throws {Error} ValidationError if flattening config is invalid.
  */
 async function processSingleRequest(context, config, req, _res) {
-  const paramValue = req.params[config.param_name];
+  const paramValue = req.params[config.paramName];
   const ownershipWhere = getOwnershipWhere(req);
 
   if (config.flattening) {
@@ -148,7 +148,7 @@ async function processSingleRequest(context, config, req, _res) {
     req,
     context.modelOptions,
     ownershipWhere,
-    config.id_mapping,
+    config.idMapping,
     paramValue,
   );
 
@@ -169,15 +169,15 @@ async function processSingleRequest(context, config, req, _res) {
 
   context.record = result;
   let recordPayload = convertToPlainObject(result);
-  recordPayload = normalizeId(recordPayload, config.id_mapping);
+  recordPayload = normalizeId(recordPayload, config.idMapping);
 
   const includes = getIncludesFromContext(req, context.model, context.modelOptions);
 
-  if (config.relation_id_mapping) {
+  if (config.relationIdMapping) {
     const normalizedRows = await normalizeRowsWithForeignKeys(
       [recordPayload],
-      config.id_mapping,
-      config.relation_id_mapping,
+      config.idMapping,
+      config.relationIdMapping,
       context.model,
       includes,
     );
@@ -185,7 +185,7 @@ async function processSingleRequest(context, config, req, _res) {
   } else if (includes && includes.length > 0) {
     const normalizedRows = await normalizeRowsWithForeignKeys(
       [recordPayload],
-      config.id_mapping,
+      config.idMapping,
       [],
       context.model,
       includes,

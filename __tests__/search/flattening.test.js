@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { search } = require('../../src');
 
 describe('Response Flattening', () => {
@@ -147,7 +147,7 @@ describe('Response Flattening', () => {
           filtering: {
             first_name: { icontains: 'jo' },
           },
-          ordering: [{ orderby: 'surname', direction: 'ASC' }],
+          ordering: [{ orderBy: 'surname', direction: 'ASC' }],
         });
 
       expect(res.status).toBe(200);
@@ -220,7 +220,7 @@ describe('Response Flattening', () => {
         .send({
           filtering: {
             age: { in: [25, 30] },
-            is_preferred: { is_true: true },
+            is_preferred: { isTrue: true },
           },
         });
 
@@ -233,8 +233,8 @@ describe('Response Flattening', () => {
         .post('/persons/search')
         .send({
           filtering: {
-            first_name: { starts_with: 'J' },
-            last_name: { not_contains: 'Smith' },
+            first_name: { startsWith: 'J' },
+            last_name: { notContains: 'Smith' },
           },
         });
 
@@ -248,8 +248,8 @@ describe('Response Flattening', () => {
         .send({
           filtering: {
             age: { gte: 25, lt: 35 },
-            first_name: { not_in: ['Bob'] },
-            is_preferred: { is_true: true }, // Match preferred names
+            first_name: { notIn: ['Bob'] },
+            is_preferred: { isTrue: true }, // Match preferred names
           },
         });
 

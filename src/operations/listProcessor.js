@@ -4,6 +4,8 @@
  */
 
 const { processSearchRequest } = require('./searchProcessor');
+const { normalizeOptions } = require('../optionAliases');
+const { normalizeQuery, normalizeFilterOperator } = require('../requestAliases');
 
 /** @const {Object} Default configuration options for list operations */
 const LIST_DEFAULTS = {
@@ -22,7 +24,7 @@ const LIST_DEFAULTS = {
   defaultOrderDir: 'ASC',
   pre: null,
   post: null,
-  relation_id_mapping: null,
+  relationIdMapping: null,
   disableSubqueryOnIncludeRequest: true,
   flattening: null,
   aliases: null,
@@ -45,14 +47,14 @@ function extractValidPage(query) {
 /**
  * Calculates the effective page size, preferring model configuration over defaults.
  * @param {Object} modelCfg - Model-specific configuration
- * @param {number} [modelCfg.page_size] - Configured page size
+ * @param {number} [modelCfg.pageSize] - Configured page size
  * @param {Object} listOptions - List operation options
  * @param {number} listOptions.defaultPageSize - Default page size if not configured
  * @returns {number} The effective page size to use
  */
 function calculateEffectivePageSize(modelCfg, listOptions) {
-  if (Number.isInteger(modelCfg.page_size) && modelCfg.page_size > 0) {
-    return modelCfg.page_size;
+  if (Number.isInteger(modelCfg.pageSize) && modelCfg.pageSize > 0) {
+    return modelCfg.pageSize;
   }
   return listOptions.defaultPageSize;
 }
@@ -60,13 +62,13 @@ function calculateEffectivePageSize(modelCfg, listOptions) {
 /**
  * Extracts and validates the page size from the query, respecting maximum limits.
  * @param {Object} query - The request query object
- * @param {string} query['api:page_size'] - The requested page size
+ * @param {string} query['api:pageSize'] - The requested page size
  * @param {number} effectivePageSize - The calculated effective page size
  * @param {number} maxPageSize - The maximum allowed page size
  * @returns {number} A valid page size (at least 1, capped at maxPageSize if positive)
  */
 function extractValidPageSize(query, effectivePageSize, maxPageSize) {
-  const pageSize = parseInt(query['api:page_size'], 10);
+  const pageSize = parseInt(query['api:pageSize'], 10);
   if (isNaN(pageSize) || pageSize < 1) {
     return effectivePageSize;
   }
@@ -97,25 +99,25 @@ function setupPagingParameters(query, modelCfg, listOptions) {
 /**
  * Extracts the raw order by clause from query or model configuration.
  * @param {Object} query - The request query object
- * @param {string} query['api:order_by'] - The requested order by clause
+ * @param {string} query['api:orderBy'] - The requested order by clause
  * @param {Object} modelCfg - Model configuration
- * @param {string} modelCfg.orderby - Default order by from model config
+ * @param {string} modelCfg.orderBy - Default order by from model config
  * @param {boolean} allowOrdering - Whether ordering is allowed
  * @returns {string|undefined} The raw order by clause
  */
 function extractRawOrderBy(query, modelCfg, allowOrdering) {
   if (allowOrdering) {
-    return query['api:order_by'] || modelCfg.orderby;
+    return query['api:orderBy'] || modelCfg.orderBy;
   }
-  return modelCfg.orderby;
+  return modelCfg.orderBy;
 }
 
 /**
  * Extracts and normalizes the global sort direction.
  * @param {Object} query - The request query object
- * @param {string} query['api:order_dir'] - The requested order direction
+ * @param {string} query['api:orderDir'] - The requested order direction
  * @param {Object} modelCfg - Model configuration
- * @param {string} modelCfg.orderdir - Default order direction from model config
+ * @param {string} modelCfg.orderDir - Default order direction from model config
  * @param {boolean} allowOrdering - Whether ordering is allowed
  * @param {string} defaultOrderDir - Fallback default direction
  * @returns {string} Normalized direction ('ASC' or 'DESC')
@@ -123,12 +125,12 @@ function extractRawOrderBy(query, modelCfg, allowOrdering) {
 function extractGlobalDirection(query, modelCfg, allowOrdering, defaultOrderDir) {
   let direction = defaultOrderDir;
 
-  if (modelCfg.orderdir) {
-    direction = modelCfg.orderdir;
+  if (modelCfg.orderDir) {
+    direction = modelCfg.orderDir;
   }
 
-  if (allowOrdering && query['api:order_dir']) {
-    direction = query['api:order_dir'];
+  if (allowOrdering && query['api:orderDir']) {
+    direction = query['api:orderDir'];
   }
 
   const normalized = direction.toString().toUpperCase();
@@ -140,7 +142,7 @@ function extractGlobalDirection(query, modelCfg, allowOrdering, defaultOrderDir)
  * Supports +/- prefixes for explicit direction override.
  * @param {string} field - The field specification (may include +/- prefix)
  * @param {string} globalDir - The global sort direction
- * @returns {Object|null} Object with order_by and direction, or null if empty
+ * @returns {Object|null} Object with orderBy and direction, or null if empty
  */
 function parseOrderByField(field, globalDir) {
   const trimmed = field.toString().trim();
@@ -163,7 +165,7 @@ function parseOrderByField(field, globalDir) {
   }
 
   return {
-    order_by: columnName,
+    orderBy: columnName,
     direction: direction,
   };
 }
@@ -220,14 +222,14 @@ function setupOrderingParameters(query, modelCfg, listOptions) {
 
   return [
     {
-      order_by: listOptions.defaultOrderBy,
+      orderBy: listOptions.defaultOrderBy,
       direction: listOptions.defaultOrderDir,
     },
   ];
 }
 
 /**
- * Processes values for in/not_in operators, splitting comma-separated strings.
+ * Processes values for in/notIn operators, splitting comma-separated strings.
  * @param {*} value - The raw filter value
  * @returns {string[]} Array of trimmed, non-empty values
  */
@@ -250,10 +252,10 @@ function processInOperatorValue(value) {
  * Processes a filter value based on the operator type.
  * @param {string} operator - The filter operator
  * @param {*} value - The raw filter value
- * @returns {string[]|*} Processed value (array for in/not_in, original otherwise)
+ * @returns {string[]|*} Processed value (array for in/notIn, original otherwise)
  */
 function processFilterValue(operator, value) {
-  if (operator === 'in' || operator === 'not_in') {
+  if (operator === 'in' || operator === 'notIn') {
     return processInOperatorValue(value);
   }
   return value;
@@ -268,7 +270,7 @@ function processFilterValue(operator, value) {
 function processFieldOperatorFilter(key, value, filtering) {
   const lastColonIndex = key.lastIndexOf(':');
   const fieldName = key.slice(0, lastColonIndex);
-  const operator = key.slice(lastColonIndex + 1);
+  const operator = normalizeFilterOperator(key.slice(lastColonIndex + 1));
 
   if (!filtering[fieldName]) {
     filtering[fieldName] = {};
@@ -327,11 +329,11 @@ function setupFilteringParameters(query, allowFiltering) {
 /**
  * Checks if the request is for count-only mode.
  * @param {Object} query - The request query object
- * @param {string} query['api:count_only'] - The count only flag
- * @returns {boolean} True if count_only is enabled
+ * @param {string} query['api:countOnly'] - The count only flag
+ * @returns {boolean} True if countOnly is enabled
  */
 function isCountOnly(query) {
-  const value = query['api:count_only'];
+  const value = query['api:countOnly'];
   if (!value) {
     return false;
   }
@@ -358,7 +360,7 @@ function convertListQueryToSearchBody(query, modelCfg, listOptions) {
   searchBody.filtering = setupFilteringParameters(query, listOptions.allowFiltering);
 
   if (isCountOnly(query)) {
-    searchBody.count_only = true;
+    searchBody.countOnly = true;
   }
 
   return searchBody;
@@ -395,7 +397,7 @@ function extractListOptions(options) {
  * @returns {string} The ID mapping field name
  */
 function extractIdMapping(mergedOptions) {
-  return mergedOptions.id_mapping || 'id';
+  return mergedOptions.idMapping || 'id';
 }
 
 /**
@@ -412,8 +414,8 @@ function createSearchOptions(mergedOptions, idMapping) {
   searchOptions.defaultOrderBy = mergedOptions.defaultOrderBy;
   searchOptions.defaultOrderDir = mergedOptions.defaultOrderDir;
   searchOptions.metaShowOrdering = mergedOptions.metaShowOrdering;
-  searchOptions.id_mapping = idMapping;
-  searchOptions.relation_id_mapping = mergedOptions.relation_id_mapping;
+  searchOptions.idMapping = idMapping;
+  searchOptions.relationIdMapping = mergedOptions.relationIdMapping;
   searchOptions.disableSubqueryOnIncludeRequest = mergedOptions.disableSubqueryOnIncludeRequest;
   searchOptions.flattening = mergedOptions.flattening;
   searchOptions.allowFilteringOn = mergedOptions.allowFilteringOn;
@@ -486,8 +488,10 @@ function addListMetaFilters(payload, searchBody, metaShowFilters, allowFiltering
  * @returns {Promise<Object>} The processed list response
  */
 async function processListRequest(context, config, req, res) {
-  const query = req.query || {};
-  const modelConfiguration = (context.model && context.model.apialize) || {};
+  const query = normalizeQuery(req.query);
+  // `Model.apialize` is written by users, so it may still use the deprecated
+  // snake_case names; normalize it before reading.
+  const modelConfiguration = normalizeOptions((context.model && context.model.apialize) || {});
 
   const mergedOptions = extractListOptions(config);
   const searchBody = convertListQueryToSearchBody(query, modelConfiguration, mergedOptions);

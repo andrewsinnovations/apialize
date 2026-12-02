@@ -1,0 +1,517 @@
+const express = require('express');
+const bodyParser = require('body-parser');
+const request = require('supertest');
+const { Sequelize, DataTypes } = require('sequelize');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
+const { _search, list } = require('../../src');
+
+describe('Foreign Key Mapping with relationIdMapping', () => {
+  let sequelize;
+
+  afterEach(async () => {
+    if (sequelize) {
+      await sequelize.close();
+      sequelize = null;
+    }
+  });
+
+  describe('basic foreign key mapping', () => {
+    let Artist;
+    let Album;
+    let Song;
+
+    beforeEach(async () => {
+      sequelize = createTestDb();
+
+      // Artist model with both id and external_id
+      Artist = sequelize.define(
+        'Artist',
+        {
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
+          name: { type: DataTypes.STRING(100), allowNull: false },
+        },
+        { tableName: 'artists', timestamps: false },
+      );
+
+      // Album model with both id and external_id
+      Album = sequelize.define(
+        'Album',
+        {
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
+          title: { type: DataTypes.STRING(100), allowNull: false },
+          artist_id: { type: DataTypes.INTEGER, allowNull: false },
+        },
+        { tableName: 'albums', timestamps: false },
+      );
+
+      // Song model with both id and external_id
+      Song = sequelize.define(
+        'Song',
+        {
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
+          title: { type: DataTypes.STRING(100), allowNull: false },
+          album_id: { type: DataTypes.INTEGER, allowNull: false },
+          artist_id: { type: DataTypes.INTEGER, allowNull: false },
+        },
+        { tableName: 'songs', timestamps: false },
+      );
+
+      // Set up associations
+      Album.belongsTo(Artist, { as: 'artist', foreignKey: 'artist_id' });
+      Artist.hasMany(Album, { as: 'albums', foreignKey: 'artist_id' });
+
+      Song.belongsTo(Album, { as: 'album', foreignKey: 'album_id' });
+      Song.belongsTo(Artist, { as: 'artist', foreignKey: 'artist_id' });
+      Album.hasMany(Song, { as: 'songs', foreignKey: 'album_id' });
+      Artist.hasMany(Song, { as: 'songs', foreignKey: 'artist_id' });
+
+      await sequelize.sync({ force: true });
+
+      // Seed test data
+      const [artist1, artist2] = await Artist.bulkCreate(
+        [
+          { external_id: 'artist-beethoven', name: 'Ludwig van Beethoven' },
+          { external_id: 'artist-mozart', name: 'Wolfgang Amadeus Mozart' },
+        ],
+        { returning: true },
+      );
+
+      const [album1, album2, album3] = await Album.bulkCreate(
+        [
+          {
+            external_id: 'album-sym5',
+            title: 'Symphony No. 5',
+            artist_id: artist1.id,
+          },
+          {
+            external_id: 'album-sym9',
+            title: 'Symphony No. 9',
+            artist_id: artist1.id,
+          },
+          { external_id: 'album-req', title: 'Requiem', artist_id: artist2.id },
+        ],
+        { returning: true },
+      );
+
+      await Song.bulkCreate([
+        {
+          external_id: 'song-sym5-1',
+          title: 'Symphony No. 5 - Movement 1',
+          album_id: album1.id,
+          artist_id: artist1.id,
+        },
+        {
+          external_id: 'song-sym5-2',
+          title: 'Symphony No. 5 - Movement 2',
+          album_id: album1.id,
+          artist_id: artist1.id,
+        },
+        {
+          external_id: 'song-sym9-1',
+          title: 'Symphony No. 9 - Ode to Joy',
+          album_id: album2.id,
+          artist_id: artist1.id,
+        },
+        {
+          external_id: 'song-req-1',
+          title: 'Requiem - Kyrie',
+          album_id: album3.id,
+          artist_id: artist2.id,
+        },
+      ]);
+    });
+
+    describe('list endpoint foreign key mapping', () => {
+      test('should replace artist_id and album_id with external IDs in response', async () => {
+        const app = express();
+        app.use(bodyParser.json());
+
+        // Configure list with relationIdMapping for foreign key mapping
+        app.use(
+          '/songs',
+          list(Song, {
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
+            ],
+          }),
+        );
+
+        const response = await request(app).get('/songs');
+
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        expect(response.body.data).toHaveLength(4);
+
+        // Check that foreign key values are replaced with external IDs
+        const songs = response.body.data;
+
+        // Find a Beethoven song
+        const beethovenSong = songs.find(s => s.title.includes('Symphony No. 5'));
+        expect(beethovenSong).toBeDefined();
+        expect(beethovenSong.artist_id).toBe('artist-beethoven');
+        expect(beethovenSong.album_id).toBe('album-sym5');
+
+        // Find a Mozart song
+        const mozartSong = songs.find(s => s.title.includes('Requiem'));
+        expect(mozartSong).toBeDefined();
+        expect(mozartSong.artist_id).toBe('artist-mozart');
+        expect(mozartSong.album_id).toBe('album-req');
+      });
+
+      test('should work with idMapping for root model combined with FK mapping', async () => {
+        const app = express();
+        app.use(bodyParser.json());
+
+        // Configure both root idMapping and relationIdMapping
+        app.use(
+          '/songs',
+          list(Song, {
+            idMapping: 'external_id',
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              { model: Album, idField: 'external_id' },
+            ],
+          }),
+        );
+
+        const response = await request(app).get('/songs');
+
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        expect(response.body.data).toHaveLength(4);
+
+        const song = response.body.data[0];
+        // Root model ID should use external_id due to idMapping
+        expect(song.id).toMatch(/^song-/);
+        // Foreign keys should also be mapped
+        expect(song.artist_id).toMatch(/^artist-/);
+        expect(song.album_id).toMatch(/^album-/);
+      });
+
+      test('should only map configured foreign keys', async () => {
+        const app = express();
+        app.use(bodyParser.json());
+
+        // Only configure Artist mapping, not Album
+        app.use(
+          '/songs',
+          list(Song, {
+            relationIdMapping: [
+              { model: Artist, idField: 'external_id' },
+              // Album intentionally omitted
+            ],
+          }),
+        );
+
+        const response = await request(app).get('/songs');
+
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        expect(response.body.data).toHaveLength(4);
+
+        const song = response.body.data[0];
+        // artist_id should be mapped to external_id
+        expect(song.artist_id).toMatch(/^artist-/);
+        // album_id should remain as internal ID (numeric)
+        expect(typeof song.album_id).toBe('number');
+      });
+    });
+
+    describe('error handling', () => {
+      test('should handle missing models gracefully', async () => {
+        const app = express();
+        app.use(bodyParser.json());
+
+        app.use(
+          '/songs',
+          list(Song, {
+            relationIdMapping: [
+              { model: null, idField: 'external_id' }, // Invalid mapping
+              { model: Artist, idField: 'external_id' },
+            ],
+          }),
+        );
+
+        const response = await request(app).get('/songs');
+
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        // Should still work, just skip invalid mappings
+        expect(response.body.data).toHaveLength(4);
+      });
+
+      test('should throw error for invalid idField', async () => {
+        const app = express();
+        app.use(bodyParser.json());
+
+        app.use(
+          '/songs',
+          list(Song, {
+            relationIdMapping: [{ model: Artist, idField: 'nonexistent_field' }],
+          }),
+        );
+
+        const response = await request(app).get('/songs');
+
+        expect(response.status).toBe(500);
+        // Should return error since invalid idField will cause lookup to fail
+      });
+
+      test('should work when no foreign keys match the mapping patterns', async () => {
+        const app = express();
+        app.use(bodyParser.json());
+
+        // Test with a model that doesn't have foreign keys matching our patterns
+        app.use(
+          '/artists',
+          list(Artist, {
+            relationIdMapping: [{ model: Album, idField: 'external_id' }],
+          }),
+        );
+
+        const response = await request(app).get('/artists');
+
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        expect(response.body.data).toHaveLength(2);
+        // No foreign keys to map, should work normally
+      });
+    });
+  });
+
+  describe('enhanced foreign key mapping with Sequelize associations', () => {
+    test('should handle mixed association-based and pattern-based foreign keys', async () => {
+      sequelize = createTestDb();
+
+      const Artist = sequelize.define(
+        'Artist',
+        {
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
+          name: { type: DataTypes.STRING(100), allowNull: false },
+        },
+        { tableName: 'artists', timestamps: false },
+      );
+
+      const Label = sequelize.define(
+        'Label',
+        {
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
+          name: { type: DataTypes.STRING(100), allowNull: false },
+        },
+        { tableName: 'labels', timestamps: false },
+      );
+
+      const Album = sequelize.define(
+        'Album',
+        {
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
+          title: { type: DataTypes.STRING(100), allowNull: false },
+          main_artist_id: { type: DataTypes.INTEGER, allowNull: false },
+          producer_id: { type: DataTypes.INTEGER, allowNull: false },
+          label_id: { type: DataTypes.INTEGER, allowNull: false },
+        },
+        { tableName: 'albums', timestamps: false },
+      );
+
+      // Set up associations with custom foreign key names
+      Album.belongsTo(Artist, {
+        as: 'mainArtist',
+        foreignKey: 'main_artist_id',
+      });
+      Album.belongsTo(Artist, { as: 'producer', foreignKey: 'producer_id' });
+      // No association for label_id - should fall back to pattern matching
+
+      await sequelize.sync({ force: true });
+
+      // Seed test data
+      const artist = await Artist.create({
+        external_id: 'artist-beatles',
+        name: 'The Beatles',
+      });
+
+      const producer = await Artist.create({
+        external_id: 'producer-martin',
+        name: 'George Martin',
+      });
+
+      const label = await Label.create({
+        external_id: 'label-apple',
+        name: 'Apple Records',
+      });
+
+      const _album = await Album.create({
+        external_id: 'album-abbey-road',
+        title: 'Abbey Road',
+        main_artist_id: artist.id,
+        producer_id: producer.id,
+        label_id: label.id,
+      });
+
+      const app = express();
+      app.use(bodyParser.json());
+
+      // Configure relationIdMapping for all models
+      app.use(
+        '/albums',
+        list(Album, {
+          idMapping: 'external_id',
+          relationIdMapping: [
+            { model: Artist, idField: 'external_id' },
+            { model: Label, idField: 'external_id' },
+          ],
+        }),
+      );
+
+      const response = await request(app).get('/albums');
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data).toHaveLength(1);
+
+      const albumData = response.body.data[0];
+
+      // Association-based mappings should work
+      expect(albumData.main_artist_id).toBe('artist-beatles');
+      expect(albumData.producer_id).toBe('producer-martin');
+
+      // Pattern-based mapping should also work as fallback
+      expect(albumData.label_id).toBe('label-apple');
+
+      // Basic id mapping should still work
+      expect(albumData.id).toBe('album-abbey-road');
+    });
+
+    test('should handle missing associations gracefully with fallback to patterns', async () => {
+      sequelize = createTestDb();
+
+      const Category = sequelize.define(
+        'Category',
+        {
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
+          name: { type: DataTypes.STRING(100), allowNull: false },
+        },
+        { tableName: 'categories', timestamps: false },
+      );
+
+      const Product = sequelize.define(
+        'Product',
+        {
+          id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+          },
+          external_id: {
+            type: DataTypes.STRING(50),
+            unique: true,
+            allowNull: false,
+          },
+          name: { type: DataTypes.STRING(100), allowNull: false },
+          category_id: { type: DataTypes.INTEGER, allowNull: false },
+        },
+        { tableName: 'products', timestamps: false },
+      );
+
+      // Intentionally NO associations defined - should use pattern matching
+
+      await sequelize.sync({ force: true });
+
+      const category = await Category.create({
+        external_id: 'cat-electronics',
+        name: 'Electronics',
+      });
+
+      const _product = await Product.create({
+        external_id: 'prod-laptop',
+        name: 'Gaming Laptop',
+        category_id: category.id,
+      });
+
+      const app = express();
+      app.use(bodyParser.json());
+
+      app.use(
+        '/products',
+        list(Product, {
+          relationIdMapping: [{ model: Category, idField: 'external_id' }],
+        }),
+      );
+
+      const response = await request(app).get('/products');
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data).toHaveLength(1);
+
+      const productData = response.body.data[0];
+
+      // Should fall back to pattern-based detection
+      expect(productData.category_id).toBe('cat-electronics');
+      expect(productData.category_id).not.toBe(category.id);
+    });
+  });
+});

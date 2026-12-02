@@ -9,7 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, search, single, create, update, patch } = require('../../src');
 
 describe('Documentation Examples: aliasing.md', () => {
@@ -321,7 +321,7 @@ describe('Documentation Examples: aliasing.md', () => {
 
     describe('4. ID Field Aliasing', () => {
       // Documentation: Alias the ID field to expose a different primary key
-      test('aliases the ID field with default_order_by', async () => {
+      test('aliases the ID field with defaultOrderBy', async () => {
         const { Person, app } = await buildPersonApp();
         await seedPersons(Person);
 
@@ -333,8 +333,8 @@ describe('Documentation Examples: aliasing.md', () => {
           '/persons',
           list(Person, {
             aliases,
-            id_mapping: 'id',
-            default_order_by: 'personId',
+            idMapping: 'id',
+            defaultOrderBy: 'personId',
           }),
         );
 
@@ -355,8 +355,8 @@ describe('Documentation Examples: aliasing.md', () => {
 
   describe('Integration with Other Features', () => {
     describe('With Filtering Options', () => {
-      // Documentation: use external alias names with allow_filtering_on/block_filtering_on
-      test('allow_filtering_on uses external alias names', async () => {
+      // Documentation: use external alias names with allowFilteringOn/blockFilteringOn
+      test('allowFilteringOn uses external alias names', async () => {
         const { Person, app } = await buildPersonApp();
         await seedPersons(Person);
 
@@ -370,7 +370,7 @@ describe('Documentation Examples: aliasing.md', () => {
           '/persons',
           list(Person, {
             aliases,
-            allow_filtering_on: ['name', 'age'],
+            allowFilteringOn: ['name', 'age'],
           }),
         );
 
@@ -384,7 +384,7 @@ describe('Documentation Examples: aliasing.md', () => {
         expect(res2.status).toBe(400);
       });
 
-      test('block_filtering_on uses external alias names', async () => {
+      test('blockFilteringOn uses external alias names', async () => {
         const { Person, app } = await buildPersonApp();
         await seedPersons(Person);
 
@@ -398,7 +398,7 @@ describe('Documentation Examples: aliasing.md', () => {
           '/persons',
           list(Person, {
             aliases,
-            block_filtering_on: ['email'],
+            blockFilteringOn: ['email'],
           }),
         );
 
@@ -409,8 +409,8 @@ describe('Documentation Examples: aliasing.md', () => {
     });
 
     describe('With Ordering Options', () => {
-      // Documentation: use external names with allow_ordering_on/block_ordering_on/default_order_by
-      test('allow_ordering_on uses external alias names', async () => {
+      // Documentation: use external names with allowOrderingOn/blockOrderingOn/defaultOrderBy
+      test('allowOrderingOn uses external alias names', async () => {
         const { Person, app } = await buildPersonApp();
         await seedPersons(Person);
 
@@ -423,20 +423,20 @@ describe('Documentation Examples: aliasing.md', () => {
           '/persons',
           list(Person, {
             aliases,
-            allow_ordering_on: ['name', 'age'],
+            allowOrderingOn: ['name', 'age'],
           }),
         );
 
         // Ordering by allowed 'name' field works
-        const res1 = await request(app).get('/persons?api:order_by=name');
+        const res1 = await request(app).get('/persons?api:orderBy=name');
         expect(res1.status).toBe(200);
 
         // Ordering by non-allowed field is blocked
-        const res2 = await request(app).get('/persons?api:order_by=email');
+        const res2 = await request(app).get('/persons?api:orderBy=email');
         expect(res2.status).toBe(400);
       });
 
-      test('default_order_by uses external alias name', async () => {
+      test('defaultOrderBy uses external alias name', async () => {
         const { Person, app } = await buildPersonApp();
         await seedPersons(Person);
 
@@ -449,7 +449,7 @@ describe('Documentation Examples: aliasing.md', () => {
           '/persons',
           list(Person, {
             aliases,
-            default_order_by: 'age',
+            defaultOrderBy: 'age',
           }),
         );
 
@@ -465,8 +465,8 @@ describe('Documentation Examples: aliasing.md', () => {
     });
 
     describe('With Field Control Options', () => {
-      // Documentation: allowed_fields and blocked_fields use external names
-      test('allowed_fields uses external alias names in create', async () => {
+      // Documentation: allowedFields and blockedFields use external names
+      test('allowedFields uses external alias names in create', async () => {
         const { Person, app } = await buildPersonApp();
 
         const aliases = {
@@ -479,7 +479,7 @@ describe('Documentation Examples: aliasing.md', () => {
           '/persons',
           create(Person, {
             aliases,
-            allowed_fields: ['name', 'age'],
+            allowedFields: ['name', 'age'],
           }),
         );
 
@@ -498,7 +498,7 @@ describe('Documentation Examples: aliasing.md', () => {
         expect(res2.status).toBe(400);
       });
 
-      test('blocked_fields uses external alias names in create', async () => {
+      test('blockedFields uses external alias names in create', async () => {
         const { Person, app } = await buildPersonApp();
 
         const aliases = {
@@ -511,7 +511,7 @@ describe('Documentation Examples: aliasing.md', () => {
           '/persons',
           create(Person, {
             aliases,
-            blocked_fields: ['email'],
+            blockedFields: ['email'],
           }),
         );
 
@@ -566,7 +566,7 @@ describe('Documentation Examples: aliasing.md', () => {
 
   describe('Examples', () => {
     describe('List Operation', () => {
-      // Documentation: GET /persons?name=John&age:gte=25&api:order_by=age
+      // Documentation: GET /persons?name=John&age:gte=25&api:orderBy=age
       test('list with filtering and ordering using aliased names', async () => {
         const { Person, app } = await buildPersonApp();
         await seedPersons(Person);
@@ -579,7 +579,7 @@ describe('Documentation Examples: aliasing.md', () => {
         app.use('/persons', list(Person, { aliases }));
 
         const res = await request(app).get(
-          '/persons?name:icontains=John&age:gte=25&api:order_by=age',
+          '/persons?name:icontains=John&age:gte=25&api:orderBy=age',
         );
 
         expect(res.status).toBe(200);
@@ -610,7 +610,7 @@ describe('Documentation Examples: aliasing.md', () => {
           .post('/persons')
           .send({
             filtering: { name: 'Jane Smith' },
-            ordering: [{ order_by: 'age', direction: 'DESC' }],
+            ordering: [{ orderBy: 'age', direction: 'DESC' }],
             paging: { page: 1, size: 10 },
           });
 
@@ -783,7 +783,7 @@ describe('Documentation Examples: aliasing.md', () => {
           age: 'person_age',
         };
 
-        app.use('/persons', create(Person, { aliases, allow_bulk_create: true }));
+        app.use('/persons', create(Person, { aliases, allowBulkCreate: true }));
 
         const res = await request(app)
           .post('/persons')

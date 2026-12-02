@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create } = require('../../src');
 
 async function build({ singleOptions = {}, modelOptions = {} } = {}) {
@@ -61,9 +61,9 @@ describe('single HEAD endpoint', () => {
     expect(res.body).toEqual({});
   });
 
-  test('HEAD works with custom id_mapping', async () => {
+  test('HEAD works with custom idMapping', async () => {
     const { sequelize: s, app } = await build({
-      singleOptions: { id_mapping: 'external_id' },
+      singleOptions: { idMapping: 'external_id' },
     });
     sequelize = s;
 
@@ -106,7 +106,7 @@ describe('single HEAD endpoint', () => {
 
   test('HEAD respects middleware that adds where conditions', async () => {
     const scopeMiddleware = (req, _res, next) => {
-      req.apialize.apply_where({ name: 'Alice' });
+      req.apialize.applyWhere({ name: 'Alice' });
       next();
     };
 
@@ -139,9 +139,9 @@ describe('single HEAD endpoint', () => {
     expect(res.text).toBeFalsy();
   });
 
-  test('HEAD with custom param_name', async () => {
+  test('HEAD with custom paramName', async () => {
     const { sequelize: s, app } = await build({
-      singleOptions: { param_name: 'userId' },
+      singleOptions: { paramName: 'userId' },
     });
     sequelize = s;
 
@@ -160,7 +160,7 @@ describe('single HEAD endpoint', () => {
     const { sequelize: s, app } = await build({
       singleOptions: {
         pre: async context => {
-          context.req.apialize.apply_where({ name: 'Alice' });
+          context.req.apialize.applyWhere({ name: 'Alice' });
         },
       },
     });
@@ -180,7 +180,7 @@ describe('single HEAD endpoint', () => {
     const { sequelize: s, app } = await build({
       singleOptions: {
         pre: async context => {
-          context.cancel_operation(403);
+          context.cancelOperation(403);
         },
       },
     });

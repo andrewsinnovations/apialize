@@ -2,7 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { create, single, patch } = require('../../src');
 
 async function build({
@@ -34,7 +34,7 @@ async function build({
   const app = express();
   app.use(bodyParser.json());
   if (mountCreate) app.use('/items', create(Item));
-  if (mountSingle) app.use('/items', single(Item, { id_mapping: patchOptions.id_mapping || 'id' }));
+  if (mountSingle) app.use('/items', single(Item, { idMapping: patchOptions.idMapping || 'id' }));
   app.use('/items', patch(Item, patchOptions, modelOptions));
 
   return { sequelize, Item, app };
@@ -77,12 +77,12 @@ describe('patch operation: comprehensive options coverage', () => {
     expect(rec.name).toBe('Beta');
     expect(rec.desc).toBe('x');
     expect(rec.flag).toBe(false);
-    // external_id is not the id_mapping here, so it should be updated
+    // external_id is not the idMapping here, so it should be updated
     expect(rec.external_id).toBe('nope');
   });
 
-  test('id_mapping: external_id returns param id and updates partially', async () => {
-    const ctx = await build({ patchOptions: { id_mapping: 'external_id' } });
+  test('idMapping: external_id returns param id and updates partially', async () => {
+    const ctx = await build({ patchOptions: { idMapping: 'external_id' } });
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
 
@@ -134,7 +134,7 @@ describe('patch operation: comprehensive options coverage', () => {
 
   test('middleware can enforce parent scoping and modify values', async () => {
     const scope = (req, _res, next) => {
-      req.apialize.apply_where({ parent_id: 8 });
+      req.apialize.applyWhere({ parent_id: 8 });
       next();
     };
     const override = (req, _res, next) => {
@@ -164,8 +164,8 @@ describe('patch operation: comprehensive options coverage', () => {
     expect(rec.desc).toBe('locked');
   });
 
-  test('404 when record not found with custom id_mapping', async () => {
-    const ctx = await build({ patchOptions: { id_mapping: 'external_id' } });
+  test('404 when record not found with custom idMapping', async () => {
+    const ctx = await build({ patchOptions: { idMapping: 'external_id' } });
     sequelize = ctx.sequelize;
     const { app } = ctx;
 

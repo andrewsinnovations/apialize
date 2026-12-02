@@ -9,7 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, search, single, create, update, patch, destroy } = require('../../src');
 
 describe('Documentation Examples: hooks.md', () => {
@@ -301,18 +301,16 @@ describe('Documentation Examples: hooks.md', () => {
         expect(res.body.timestamp).toBe('2025-01-01');
       });
 
-      test('context.idMapping and context.id_mapping are available', async () => {
+      test('context.idMapping is available', async () => {
         const { Item, app } = await buildItemApp();
 
         let capturedIdMapping = null;
-        let capturedIdMappingSnake = null;
 
         app.use(
           '/items',
           create(Item, {
             pre: async context => {
               capturedIdMapping = context.idMapping;
-              capturedIdMappingSnake = context.id_mapping;
             },
           }),
         );
@@ -320,7 +318,6 @@ describe('Documentation Examples: hooks.md', () => {
         await request(app).post('/items').send({ name: 'Test', category: 'test' });
 
         expect(capturedIdMapping).toBe('id');
-        expect(capturedIdMappingSnake).toBe('id');
       });
     });
 
@@ -736,7 +733,7 @@ describe('Documentation Examples: hooks.md', () => {
     });
 
     describe('3. Automatic Field Population', () => {
-      test('pre hook can add created_by from request using set_value', async () => {
+      test('pre hook can add created_by from request using setValue', async () => {
         const { Item, app } = await buildItemApp();
 
         // Simulate auth middleware
@@ -749,7 +746,7 @@ describe('Documentation Examples: hooks.md', () => {
           '/items',
           create(Item, {
             pre: async context => {
-              context.set_value('created_by', context.req.user?.id);
+              context.setValue('created_by', context.req.user?.id);
             },
           }),
         );
@@ -879,7 +876,7 @@ describe('Documentation Examples: hooks.md', () => {
           create(Item, {
             pre: async context => {
               if (context.req.body.price < 0) {
-                context.cancel_operation(400, {
+                context.cancelOperation(400, {
                   success: false,
                   error: 'Price cannot be negative',
                 });
@@ -1173,7 +1170,7 @@ describe('Documentation Examples: hooks.md', () => {
   });
 
   describe('Context Helpers Combined Example', () => {
-    test('can use apply_where, set_value, and cancel_operation together', async () => {
+    test('can use applyWhere, setValue, and cancelOperation together', async () => {
       const { Item, app } = await buildItemApp();
 
       // Simulate auth middleware
@@ -1187,14 +1184,14 @@ describe('Documentation Examples: hooks.md', () => {
         create(Item, {
           pre: async context => {
             // Apply tenant filter
-            context.apply_where({ created_by: context.req.user.tenantId });
+            context.applyWhere({ created_by: context.req.user.tenantId });
 
             // Auto-populate fields
-            context.set_value('created_by', context.req.user.id);
+            context.setValue('created_by', context.req.user.id);
 
             // Validation
             if (context.req.body.price < 0) {
-              context.cancel_operation(400, {
+              context.cancelOperation(400, {
                 success: false,
                 error: 'Price cannot be negative',
               });
@@ -1247,7 +1244,7 @@ describe('Documentation Examples: hooks.md', () => {
           pre: async context => {
             validationRan = true;
             if (!isValid(context.req.body)) {
-              context.cancel_operation(400, { error: 'Validation failed' });
+              context.cancelOperation(400, { error: 'Validation failed' });
               return;
             }
           },

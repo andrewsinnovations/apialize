@@ -2,10 +2,10 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes, _Op } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { single, create, _list, _update, _patch, _destroy, _search } = require('../../src');
 
-describe('Model-based apialize model_options in context', () => {
+describe('Model-based apialize modelOptions in context', () => {
   let sequelize;
   let TestModel;
   let app;
@@ -13,7 +13,7 @@ describe('Model-based apialize model_options in context', () => {
   beforeAll(async () => {
     sequelize = createTestDb();
 
-    // Test model with apialize configuration including model_options at the context level
+    // Test model with apialize configuration including modelOptions at the context level
     TestModel = sequelize.define(
       'TestModel',
       {
@@ -49,27 +49,27 @@ describe('Model-based apialize model_options in context', () => {
         timestamps: false,
         apialize: {
           default: {
-            id_mapping: 'external_id',
+            idMapping: 'external_id',
           },
           list: {
             default: {
-              default_page_size: 50,
-              default_order_by: 'name',
+              defaultPageSize: 50,
+              defaultOrderBy: 'name',
             },
             activeOnly: {
-              // Active context with model_options
-              model_options: {
+              // Active context with modelOptions
+              modelOptions: {
                 scopes: ['activeOnly'],
               },
             },
           },
           single: {
             default: {
-              param_name: 'external_id',
+              paramName: 'external_id',
             },
             featured: {
-              // Featured context with model_options
-              model_options: {
+              // Featured context with modelOptions
+              modelOptions: {
                 scopes: ['featured'],
               },
             },
@@ -96,11 +96,11 @@ describe('Model-based apialize model_options in context', () => {
     app.use(bodyParser.json());
   });
 
-  describe('model_options in single context', () => {
-    test('should apply scopes from model_options in single featured context', async () => {
+  describe('modelOptions in single context', () => {
+    test('should apply scopes from modelOptions in single featured context', async () => {
       app.use('/items', create(TestModel));
       app.use('/items', single(TestModel));
-      app.use('/featured-items', single(TestModel, { apialize_context: 'featured' }));
+      app.use('/featured-items', single(TestModel, { apializeContext: 'featured' }));
 
       // Create test records
       const activeRes = await request(app).post('/items').send({
@@ -138,8 +138,8 @@ describe('Model-based apialize model_options in context', () => {
     });
   });
 
-  describe('combined model_options and other apialize options', () => {
-    test('should work with model_options alongside id_mapping and other options', async () => {
+  describe('combined modelOptions and other apialize options', () => {
+    test('should work with modelOptions alongside idMapping and other options', async () => {
       const CombinedModel = sequelize.define(
         'CombinedModel',
         {
@@ -167,13 +167,13 @@ describe('Model-based apialize model_options in context', () => {
           apialize: {
             single: {
               default: {
-                id_mapping: 'external_id',
-                param_name: 'external_id',
+                idMapping: 'external_id',
+                paramName: 'external_id',
               },
               filtered: {
-                id_mapping: 'external_id',
-                param_name: 'external_id',
-                model_options: {
+                idMapping: 'external_id',
+                paramName: 'external_id',
+                modelOptions: {
                   scopes: ['activeOnly'],
                 },
               },
@@ -193,7 +193,7 @@ describe('Model-based apialize model_options in context', () => {
 
       combinedApp.use('/items', create(CombinedModel));
       combinedApp.use('/items', single(CombinedModel));
-      combinedApp.use('/items-filtered', single(CombinedModel, { apialize_context: 'filtered' }));
+      combinedApp.use('/items-filtered', single(CombinedModel, { apializeContext: 'filtered' }));
 
       // Create test records
       await request(combinedApp).post('/items').send({

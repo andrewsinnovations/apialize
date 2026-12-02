@@ -9,7 +9,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { patch, create, single } = require('../../src');
 
 // Helper to build app with given patch options and modelOptions
@@ -65,7 +65,7 @@ async function buildAppAndModel({
   app.use(
     '/items',
     single(Item, {
-      id_mapping: patchOptions.id_mapping || 'id',
+      idMapping: patchOptions.idMapping || 'id',
       ...singleOptions,
     }),
   );
@@ -169,10 +169,10 @@ describe('Documentation Examples: patch.md', () => {
   });
 
   describe('Configuration Options: Field Control', () => {
-    // Documentation: allowed_fields whitelist
-    test('allowed_fields restricts fields that can be updated', async () => {
+    // Documentation: allowedFields whitelist
+    test('allowedFields restricts fields that can be updated', async () => {
       const ctx = await buildAppAndModel({
-        patchOptions: { allowed_fields: ['name', 'description', 'price'] },
+        patchOptions: { allowedFields: ['name', 'description', 'price'] },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -191,11 +191,11 @@ describe('Documentation Examples: patch.md', () => {
       expect(blocked.body.error).toContain('cost');
     });
 
-    // Documentation: blocked_fields blacklist
-    test('blocked_fields prevents specific fields from being updated', async () => {
+    // Documentation: blockedFields blacklist
+    test('blockedFields prevents specific fields from being updated', async () => {
       const ctx = await buildAppAndModel({
         patchOptions: {
-          blocked_fields: ['cost', 'internal_notes', 'created_by'],
+          blockedFields: ['cost', 'internal_notes', 'created_by'],
         },
       });
       sequelize = ctx.sequelize;
@@ -214,12 +214,12 @@ describe('Documentation Examples: patch.md', () => {
       expect(allowed.status).toBe(200);
     });
 
-    // Documentation: blocked_fields takes precedence over allowed_fields
-    test('blocked_fields takes precedence over allowed_fields', async () => {
+    // Documentation: blockedFields takes precedence over allowedFields
+    test('blockedFields takes precedence over allowedFields', async () => {
       const ctx = await buildAppAndModel({
         patchOptions: {
-          allowed_fields: ['name', 'description', 'price', 'cost'],
-          blocked_fields: ['cost'],
+          allowedFields: ['name', 'description', 'price', 'cost'],
+          blockedFields: ['cost'],
         },
       });
       sequelize = ctx.sequelize;
@@ -227,7 +227,7 @@ describe('Documentation Examples: patch.md', () => {
 
       const item = await seedItem(Item, { name: 'Product', price: 100.0 });
 
-      // cost is blocked even though it's in allowed_fields
+      // cost is blocked even though it's in allowedFields
       const blocked = await request(app).patch(`/items/${item.id}`).send({ cost: 50.0 });
       expect(blocked.status).toBe(400);
       expect(blocked.body.success).toBe(false);
@@ -292,10 +292,10 @@ describe('Documentation Examples: patch.md', () => {
   });
 
   describe('Configuration Options: ID Mapping', () => {
-    // Documentation: id_mapping uses different field for lookup
-    test('id_mapping uses external_id for record lookup', async () => {
+    // Documentation: idMapping uses different field for lookup
+    test('idMapping uses external_id for record lookup', async () => {
       const ctx = await buildAppAndModel({
-        patchOptions: { id_mapping: 'external_id' },
+        patchOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -318,10 +318,10 @@ describe('Documentation Examples: patch.md', () => {
       expect(updated.name).toBe('Updated Name');
     });
 
-    // Documentation: 404 when record not found with custom id_mapping
-    test('returns 404 when record not found with custom id_mapping', async () => {
+    // Documentation: 404 when record not found with custom idMapping
+    test('returns 404 when record not found with custom idMapping', async () => {
       const ctx = await buildAppAndModel({
-        patchOptions: { id_mapping: 'external_id' },
+        patchOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -333,11 +333,11 @@ describe('Documentation Examples: patch.md', () => {
   });
 
   describe('Configuration Options: Middleware', () => {
-    // Documentation: middleware with apply_where for ownership scoping
-    test('middleware can enforce ownership via apply_where', async () => {
+    // Documentation: middleware with applyWhere for ownership scoping
+    test('middleware can enforce ownership via applyWhere', async () => {
       const enforceOwnership = (req, res, next) => {
         // Simulate scoping to user_id 1
-        req.apialize.apply_where({ user_id: 1 });
+        req.apialize.applyWhere({ user_id: 1 });
         next();
       };
 
@@ -405,7 +405,7 @@ describe('Documentation Examples: patch.md', () => {
     // Documentation: Multiple middleware functions
     test('multiple middleware functions execute in order', async () => {
       const scopeMiddleware = (req, res, next) => {
-        req.apialize.apply_where({ user_id: 1 });
+        req.apialize.applyWhere({ user_id: 1 });
         next();
       };
 
@@ -633,9 +633,9 @@ describe('Documentation Examples: patch.md', () => {
     });
 
     // Documentation: Custom ID mapping in response
-    test('custom id_mapping shows external ID in response', async () => {
+    test('custom idMapping shows external ID in response', async () => {
       const ctx = await buildAppAndModel({
-        patchOptions: { id_mapping: 'external_id' },
+        patchOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -671,7 +671,7 @@ describe('Documentation Examples: patch.md', () => {
     // Documentation: 400 Bad Request for blocked fields
     test('returns 400 when trying to update blocked field', async () => {
       const ctx = await buildAppAndModel({
-        patchOptions: { blocked_fields: ['cost'] },
+        patchOptions: { blockedFields: ['cost'] },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -730,8 +730,8 @@ describe('Documentation Examples: patch.md', () => {
   });
 
   describe('ID Mapping Field Protection', () => {
-    // Documentation: id_mapping field is ignored in request body
-    test('id_mapping field in body is ignored', async () => {
+    // Documentation: idMapping field is ignored in request body
+    test('idMapping field in body is ignored', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -748,10 +748,10 @@ describe('Documentation Examples: patch.md', () => {
       expect(updated.name).toBe('Updated');
     });
 
-    // Documentation: external_id is ignored when it's the id_mapping
-    test('external_id in body is ignored when used as id_mapping', async () => {
+    // Documentation: external_id is ignored when it's the idMapping
+    test('external_id in body is ignored when used as idMapping', async () => {
       const ctx = await buildAppAndModel({
-        patchOptions: { id_mapping: 'external_id' },
+        patchOptions: { idMapping: 'external_id' },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -834,8 +834,8 @@ describe('Documentation Examples: patch.md', () => {
   });
 
   describe('Relation ID Mapping', () => {
-    // Documentation: relation_id_mapping for foreign key mapping
-    test('relation_id_mapping maps external IDs to internal foreign keys', async () => {
+    // Documentation: relationIdMapping for foreign key mapping
+    test('relationIdMapping maps external IDs to internal foreign keys', async () => {
       const sequelizeInstance = createTestDb();
 
       const Category = sequelizeInstance.define(
@@ -893,7 +893,7 @@ describe('Documentation Examples: patch.md', () => {
       app.use(
         '/products',
         patch(Product, {
-          relation_id_mapping: [{ model: Category, id_field: 'external_id' }],
+          relationIdMapping: [{ model: Category, idField: 'external_id' }],
         }),
       );
 

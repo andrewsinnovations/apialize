@@ -265,7 +265,7 @@ function isTimestampField(name, model) {
 
 /**
  * Renames schema properties from internal column names to their external alias
- * names, mirroring the `field_aliases` applied at runtime.
+ * names, mirroring the `aliases` applied at runtime.
  * @param {Object} properties - The schema properties keyed by internal name
  * @param {Object} aliases - External→internal alias map
  * @returns {Object} The properties keyed by external name
@@ -287,7 +287,7 @@ function applyAliases(properties, aliases) {
 }
 
 /**
- * Filters property keys by the operation's `allowed_fields` / `blocked_fields`
+ * Filters property keys by the operation's `allowedFields` / `blockedFields`
  * lists (allow-list first, then block-list).
  * @param {string[]} propertyKeys - The candidate property keys
  * @param {string[]} [allowed] - Allow-list of keys
@@ -440,25 +440,25 @@ function paginationParameters() {
       description: 'Page number (1-based).',
     },
     {
-      name: 'api:page_size',
+      name: 'api:pageSize',
       in: 'query',
       schema: { type: 'integer', minimum: 1 },
       description: 'Records per page.',
     },
     {
-      name: 'api:order_by',
+      name: 'api:orderBy',
       in: 'query',
       schema: { type: 'string' },
       description: 'Comma-separated field list. Prefix with `-` for DESC or `+` for ASC.',
     },
     {
-      name: 'api:order_dir',
+      name: 'api:orderDir',
       in: 'query',
       schema: { type: 'string', enum: ['ASC', 'DESC'] },
       description: 'Default sort direction when not specified per-field.',
     },
     {
-      name: 'api:count_only',
+      name: 'api:countOnly',
       in: 'query',
       schema: { type: 'boolean' },
       description: 'Return only the matching row count.',
@@ -467,7 +467,7 @@ function paginationParameters() {
 }
 
 /**
- * The `api:include_deleted` query parameter — emitted only for paranoid models
+ * The `api:includeDeleted` query parameter — emitted only for paranoid models
  * whose operation opts in via `allowIncludeDeleted`.
  * @param {Object} model - The Sequelize model
  * @param {Object} config - The operation config
@@ -482,7 +482,7 @@ function paranoidParameter(model, config) {
   }
   return [
     {
-      name: 'api:include_deleted',
+      name: 'api:includeDeleted',
       in: 'query',
       schema: { type: 'boolean' },
       description: 'When true, include soft-deleted rows in the response (paranoid models only).',
@@ -512,7 +512,8 @@ function paginatedListResponseSchema(resourceName) {
             type: 'object',
             properties: {
               page: { type: 'integer' },
-              page_size: { type: 'integer' },
+              size: { type: 'integer' },
+              totalPages: { type: 'integer' },
               count: { type: 'integer' },
             },
           },
@@ -586,7 +587,7 @@ function genericSuccessResponseSchema() {
 
 /**
  * The request-body schema for the search endpoint: `filtering`, `ordering`,
- * `paging`, `include_deleted`, and `count_only`.
+ * `paging`, `includeDeleted`, and `countOnly`.
  * @param {string} resourceName - The model name (used in the description)
  * @returns {Object} The request schema
  */
@@ -598,14 +599,14 @@ function searchRequestSchema(resourceName) {
         type: 'object',
         additionalProperties: true,
         description:
-          'Field-level filters. Supports `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`, `contains`, `icontains`, `starts_with`, `ends_with`, `is_null`, `not_null`, `is_empty`, `not_empty`.',
+          'Field-level filters. Supports `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `contains`, `icontains`, `notContains`, `notIcontains`, `startsWith`, `endsWith`, `notStartsWith`, `notEndsWith`, `isTrue`, `isFalse`, `isNull`, `notNull`, `isEmpty`, `notEmpty`.',
       },
       ordering: {
         type: 'array',
         items: {
           type: 'object',
           properties: {
-            order_by: { type: 'string' },
+            orderBy: { type: 'string' },
             direction: { type: 'string', enum: ['ASC', 'DESC'] },
           },
         },
@@ -617,18 +618,18 @@ function searchRequestSchema(resourceName) {
           size: { type: 'integer', minimum: 1 },
         },
       },
-      include_deleted: {
+      includeDeleted: {
         type: 'boolean',
         description: 'Paranoid models only. When true, soft-deleted rows are included.',
       },
-      count_only: { type: 'boolean' },
+      countOnly: { type: 'boolean' },
     },
     description: `Search request body for ${resourceName}.`,
   };
 }
 
 /**
- * The `id` path parameter, noting the underlying column when `id_mapping`
+ * The `id` path parameter, noting the underlying column when `idMapping`
  * differs from `id`.
  * @param {string} idMapping - The configured id mapping
  * @returns {Object} The OpenAPI path parameter object
@@ -655,7 +656,7 @@ function idParameter(idMapping) {
 function descriptorToOperation(descriptor, schemas) {
   const { model, operationType, config = {} } = descriptor;
   const resourceName = getModelName(model);
-  const idMapping = config.id_mapping || 'id';
+  const idMapping = config.idMapping || 'id';
   const tags = [resourceName];
   const errors = commonErrorResponses();
 
@@ -752,7 +753,7 @@ function descriptorToOperation(descriptor, schemas) {
       );
 
       let requestSchema = refTo(inputName);
-      if (config.allow_bulk_create === true) {
+      if (config.allowBulkCreate === true) {
         requestSchema = {
           oneOf: [refTo(inputName), { type: 'array', items: refTo(inputName) }],
         };
@@ -864,6 +865,33 @@ function pathParamNames(path) {
 }
 
 /**
+ * Upper-cases the first character of a string.
+ * @param {string} value - The string
+ * @returns {string} The string with its first character upper-cased
+ */
+function capitalize(value) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+/**
+ * Builds a camelCase operationId for an action, matching the other generated
+ * ids (`listItem`, `createItem`): `action` + method + resource + each path
+ * segment, e.g. `POST /:id/pay-now` on `Order` → `actionPostOrderIdPayNow`.
+ * The root path `/` contributes `Root`.
+ * @param {string} method - The lower-case HTTP method
+ * @param {string} resourceName - The model's schema/tag name
+ * @param {string} subPath - The action's sub-path
+ * @returns {string} The operationId
+ */
+function actionOperationId(method, resourceName, subPath) {
+  const words = String(subPath)
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean);
+  const slug = words.length > 0 ? words.map(capitalize).join('') : 'Root';
+  return `action${capitalize(method)}${resourceName}${slug}`;
+}
+
+/**
  * Builds the OpenAPI operation object for an `action` descriptor: path params,
  * a request-body passthrough for write methods, and the standard error
  * responses plus 403 (always gated) and 409 (when a `from` guard is set).
@@ -879,10 +907,9 @@ function actionOperation(descriptor, resourceName, tags, errors) {
   const subPath = config.path || '/';
 
   const paramNames = pathParamNames(subPath);
-  const slug = subPath.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
   const operation = {
-    operationId: `action_${method}_${resourceName}_${slug || 'root'}`,
+    operationId: actionOperationId(method, resourceName, subPath),
     tags,
     summary: `${method.toUpperCase()} ${subPath} action on ${resourceName}`,
     responses: {

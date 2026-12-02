@@ -2,15 +2,15 @@
  * Documentation Examples Test: serialization.md
  *
  * Mirrors every code sample in documentation/serialization.md to prove the
- * documented `serialize_record` (per-record) and `serialize` (envelope)
+ * documented `serializeRecord` (per-record) and `serialize` (envelope)
  * behavior is accurate.
  */
 
 const express = require('express');
 const request = require('supertest');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
-const { list, crud, create_apialize } = require('../../src');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
+const { list, crud, createApialize } = require('../../src');
 
 describe('Documentation: serialization.md', () => {
   let sequelize;
@@ -55,15 +55,15 @@ describe('Documentation: serialization.md', () => {
     });
   });
 
-  describe('Per-record serialization (serialize_record)', () => {
+  describe('Per-record serialization (serializeRecord)', () => {
     test('one reused record-shaping function across list and single', async () => {
       const serializeProduct = product => ({
         id: product.id,
         title: product.name,
       });
 
-      const apialize = create_apialize({
-        default: { serialize_record: serializeProduct },
+      const apialize = createApialize({
+        default: { serializeRecord: serializeProduct },
       });
 
       const app = express();
@@ -89,7 +89,7 @@ describe('Documentation: serialization.md', () => {
       app.use(
         '/products',
         list(Product, {
-          serialize_record: (record, context) => ({
+          serializeRecord: (record, context) => ({
             id: record.id,
             via: context.operationType,
           }),
@@ -154,13 +154,13 @@ describe('Documentation: serialization.md', () => {
   });
 
   describe('Composing both', () => {
-    test('serialize_record runs first, then serialize', async () => {
+    test('serializeRecord runs first, then serialize', async () => {
       const app = express();
       app.use(express.json());
       app.use(
         '/products',
         list(Product, {
-          serialize_record: product => ({
+          serializeRecord: product => ({
             id: product.id,
             title: product.name,
           }),
@@ -184,8 +184,8 @@ describe('Documentation: serialization.md', () => {
 
   describe('Where to configure', () => {
     test('instance default vs per-endpoint override', async () => {
-      const apialize = create_apialize({
-        default: { serialize_record: p => ({ id: p.id, title: p.name }) },
+      const apialize = createApialize({
+        default: { serializeRecord: p => ({ id: p.id, title: p.name }) },
       });
 
       const app = express();
@@ -194,7 +194,7 @@ describe('Documentation: serialization.md', () => {
       app.use(
         '/catalog',
         apialize.list(Product, {
-          serialize_record: p => ({ id: p.id, name: p.name, price: p.price }),
+          serializeRecord: p => ({ id: p.id, name: p.name, price: p.price }),
         }),
       );
 
@@ -211,7 +211,7 @@ describe('Documentation: serialization.md', () => {
   });
 
   describe('Async serializers', () => {
-    test('async serialize_record is awaited per row', async () => {
+    test('async serializeRecord is awaited per row', async () => {
       const getStock = async id => {
         await Promise.resolve();
         return id * 100;
@@ -222,7 +222,7 @@ describe('Documentation: serialization.md', () => {
       app.use(
         '/products',
         list(Product, {
-          serialize_record: async product => {
+          serializeRecord: async product => {
             const stock = await getStock(product.id);
             return { id: product.id, title: product.name, stock };
           },

@@ -3,7 +3,7 @@ const request = require('supertest');
 const bodyParser = require('body-parser');
 const { list, single } = require('../../src');
 const { Sequelize, DataTypes } = require('sequelize');
-const { createTestDb } = require('../fixtures/sqljs-test-helper');
+const { createTestDb } = require('../fixtures/sqljsTestHelper');
 
 describe('middleware access control for odd numbers (Sequelize)', () => {
   let sequelize;
@@ -56,7 +56,7 @@ describe('middleware access control for odd numbers (Sequelize)', () => {
 
     const oddNumbersFilter = (req, res, next) => {
       // Inject a where clause: value % 2 = 0 (SQLite supports %)
-      req.apialize.apply_where({
+      req.apialize.applyWhere({
         [Sequelize.Op.and]: Sequelize.literal('value % 2 = 1'),
       });
       next();

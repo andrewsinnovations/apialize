@@ -1,3 +1,5 @@
+const { warnOnce } = require('./logger');
+
 /**
  * @typedef {Object} RequestWithApialize
  * @property {Object} apialize
@@ -524,10 +526,10 @@ function replaceBody(newBody) {
  * @returns {Object} The cancellation response
  * @throws {Error} If called outside of context object
  */
-function cancel_operation(statusCode, customResponse) {
+function cancelOperation(statusCode, customResponse) {
   const ctx = this._ctx;
   if (!ctx) {
-    throw new Error('cancel_operation must be called on context object');
+    throw new Error('cancelOperation must be called on context object');
   }
 
   statusCode = statusCode ?? 400;
@@ -551,6 +553,47 @@ function cancel_operation(statusCode, customResponse) {
 }
 
 /**
+ * Deprecated context helper name -> the camelCase helper that replaces it.
+ * @type {Object} Deprecated helper name -> canonical helper name
+ */
+const DEPRECATED_HELPER_NAMES = {
+  apply_where: 'applyWhere',
+  apply_multiple_where: 'applyMultipleWhere',
+  apply_where_if_not_exists: 'applyWhereIfNotExists',
+  remove_where: 'removeWhere',
+  replace_where: 'replaceWhere',
+  apply_include: 'applyInclude',
+  apply_options: 'applyOptions',
+  apply_scope: 'applyScope',
+  apply_scopes: 'applyScopes',
+  set_value: 'setValue',
+  set_multiple_values: 'setMultipleValues',
+  remove_value: 'removeValue',
+  replace_body: 'replaceBody',
+  cancel_operation: 'cancelOperation',
+};
+
+/**
+ * Wraps a helper in its deprecated name: calling it reports the deprecation once
+ * and otherwise behaves exactly like its camelCase twin.
+ * @param {String} legacy - The deprecated name to attach
+ * @param {String} canonical - The name that replaces it
+ * @param {Function} implementation - The already-bound camelCase helper
+ * @returns {Function} The deprecated helper
+ */
+function defineDeprecatedHelper(legacy, canonical, implementation) {
+  return function deprecatedHelper(...args) {
+    warnOnce(
+      `helper:${legacy}`,
+      `[Apialize] The '${legacy}' context helper is deprecated, use ` +
+        `'${canonical}' instead. Snake_case helper names will stop being ` +
+        'attached in a future release.',
+    );
+    return implementation(...args);
+  };
+}
+
+/**
  * Creates all helper functions bound to a request/model/context.
  * @param {RequestWithApialize} req - The request object
  * @param {Object} model - The Sequelize model
@@ -566,35 +609,36 @@ function createHelpers(req, model, ctx) {
 
   const helpers = {
     applyWhere: applyWhere.bind(context),
-    apply_where: applyWhere.bind(context),
     applyMultipleWhere: applyMultipleWhere.bind(context),
-    apply_multiple_where: applyMultipleWhere.bind(context),
     applyWhereIfNotExists: applyWhereIfNotExists.bind(context),
-    apply_where_if_not_exists: applyWhereIfNotExists.bind(context),
     removeWhere: removeWhere.bind(context),
-    remove_where: removeWhere.bind(context),
     replaceWhere: replaceWhere.bind(context),
-    replace_where: replaceWhere.bind(context),
     applyInclude: applyInclude.bind(context),
-    apply_include: applyInclude.bind(context),
     applyOptions: applyOptions.bind(context),
-    apply_options: applyOptions.bind(context),
-    set_value: setValue.bind(context),
-    set_multiple_values: setMultipleValues.bind(context),
-    remove_value: removeValue.bind(context),
-    replace_body: replaceBody.bind(context),
-    cancel_operation: cancel_operation.bind(context),
+    setValue: setValue.bind(context),
+    setMultipleValues: setMultipleValues.bind(context),
+    removeValue: removeValue.bind(context),
+    replaceBody: replaceBody.bind(context),
+    cancelOperation: cancelOperation.bind(context),
   };
 
   if (model) {
     helpers.applyScope = applyScope.bind(context);
-    helpers.apply_scope = applyScope.bind(context);
     helpers.applyScopes = applyScopes.bind(context);
-    helpers.apply_scopes = applyScopes.bind(context);
 
     if (model.sequelize && model.sequelize.models) {
       helpers.models = model.sequelize.models;
     }
+  }
+
+  // The deprecated snake_case helper names are still attached; calling one
+  // reports the deprecation once.
+  for (const [legacy, canonical] of Object.entries(DEPRECATED_HELPER_NAMES)) {
+    const implementation = helpers[canonical];
+    if (!implementation) {
+      continue; // applyScope/applyScopes are only attached for a model
+    }
+    helpers[legacy] = defineDeprecatedHelper(legacy, canonical, implementation);
   }
 
   return helpers;
@@ -614,6 +658,9 @@ module.exports = {
   setMultipleValues,
   removeValue,
   replaceBody,
-  cancel_operation,
+  cancelOperation,
+  // Deprecated alias of `cancelOperation`.
+  cancel_operation: cancelOperation,
   createHelpers,
+  DEPRECATED_HELPER_NAMES,
 };
