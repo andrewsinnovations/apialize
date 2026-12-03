@@ -778,32 +778,6 @@ describe('Documentation Examples: patch.md', () => {
     });
   });
 
-  describe('Query String Filters', () => {
-    // Documentation: Ownership scoping via query string
-    test('query string filters can scope updates', async () => {
-      const ctx = await buildAppAndModel();
-      sequelize = ctx.sequelize;
-      const { Item, app } = ctx;
-
-      const item = await seedItem(Item, { name: 'Product', user_id: 1 });
-
-      // Matching filter: update succeeds
-      const ok = await request(app).patch(`/items/${item.id}?user_id=1`).send({ name: 'Updated' });
-      expect(ok.status).toBe(200);
-
-      const updated = await Item.findByPk(item.id);
-      expect(updated.name).toBe('Updated');
-
-      // Non-matching filter: returns 404
-      const miss = await request(app).patch(`/items/${item.id}?user_id=2`).send({ name: 'Hacked' });
-      expect(miss.status).toBe(404);
-
-      // Verify item was not modified
-      const unchanged = await Item.findByPk(item.id);
-      expect(unchanged.name).toBe('Updated');
-    });
-  });
-
   describe('Transaction Support', () => {
     // Documentation: All patch operations run within a transaction
     // If validation or hooks fail, the transaction is rolled back automatically
@@ -980,5 +954,64 @@ describe('Documentation Examples: patch.md - relationNotFound', () => {
     const saved = await Project.findOne({ where: { name: 'Docs' } });
     expect(saved.project_type_id).toBe(type.id);
     expect(saved.owner_id).toBe(owner.id);
+  });
+
+  describe('Request Format: query parameters and scope', () => {
+    let sequelize;
+
+    afterEach(async () => {
+      if (sequelize) {
+        await sequelize.close();
+        sequelize = null;
+      }
+    });
+
+    test('documented: query parameters are ignored, whatever their value', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+      await seedItem(Item, { id: 1, name: 'Published', status: 'published' });
+
+      // PATCH /items/1?status=draft updates item 1 whatever its status
+      const res = await request(app).patch('/items/1?status=draft').send({ name: 'Final' });
+      expect(res.status).toBe(200);
+      expect((await Item.findByPk(1)).name).toBe('Final');
+
+      // an unknown or misspelled parameter is not an error
+      const typo = await request(app).patch('/items/1?stauts=draft').send({ name: 'Final' });
+      expect(typo.status).toBe(200);
+    });
+
+    test('documented: a body cannot move the record out of the WHERE clause (another tenant)', async () => {
+      const tenantScope = (req, res, next) => {
+        req.apialize.applyWhere({ user_id: 5 });
+        next();
+      };
+      const ctx = await buildAppAndModel({ patchOptions: { middleware: [tenantScope] } });
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+      await seedItem(Item, { id: 1, name: 'Mine', status: 'draft', user_id: 5 });
+
+      const moved = await request(app).patch('/items/1').send({ name: 'Moved', user_id: 6 });
+      expect(moved.status).toBe(404);
+      const item = await Item.findByPk(1);
+      expect([item.name, item.user_id]).toEqual(['Mine', 5]);
+
+      const kept = await request(app).patch('/items/1').send({ name: 'Renamed', user_id: 5 });
+      expect(kept.status).toBe(200);
+      expect((await Item.findByPk(1)).name).toBe('Renamed');
+    });
+
+    test('documented: modelOptions.where is checked after the write too', async () => {
+      const ctx = await buildAppAndModel({ modelOptions: { where: { status: 'draft' } } });
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+      await seedItem(Item, { id: 1, name: 'Draft', status: 'draft' });
+
+      const res = await request(app).patch('/items/1').send({ name: 'Draft', status: 'published' });
+
+      expect(res.status).toBe(404);
+      expect((await Item.findByPk(1)).status).toBe('draft');
+    });
   });
 });

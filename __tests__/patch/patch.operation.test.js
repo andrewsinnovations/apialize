@@ -112,7 +112,7 @@ describe('patch operation: comprehensive options coverage', () => {
     expect(miss.status).toBe(404);
   });
 
-  test('ownership scoping via query filters: mismatch returns 404, match updates', async () => {
+  test('query parameters are not conditions on PATCH: they are ignored', async () => {
     const ctx = await build();
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
@@ -123,10 +123,13 @@ describe('patch operation: comprehensive options coverage', () => {
       .post('/items')
       .send({ external_id: 'u2', name: 'N2', user_id: 2 });
 
-    const miss = await request(app).patch(`/items/${r2.body.id}?user_id=1`).send({ name: 'no' });
-    expect(miss.status).toBe(404);
+    const other = await request(app).patch(`/items/${r2.body.id}?user_id=1`).send({ name: 'two' });
+    expect(other.status).toBe(200);
+    expect((await getRecord(Item, { id: r2.body.id })).name).toBe('two');
 
-    const ok = await request(app).patch(`/items/${r1.body.id}?user_id=1`).send({ name: 'yes' });
+    const ok = await request(app)
+      .patch(`/items/${r1.body.id}?no_such_column=1`)
+      .send({ name: 'yes' });
     expect(ok.status).toBe(200);
     const rec = await getRecord(Item, { id: r1.body.id });
     expect(rec.name).toBe('yes');

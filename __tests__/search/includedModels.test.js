@@ -290,16 +290,16 @@ describe('included models filtering and ordering for list and search operations'
       return res.body.data.map(r => r.title);
     }
 
-    test('search: filters by artist.label.name dotted path (case-insensitive equality by default)', async () => {
+    test('search: filters by artist.label.name dotted path (exact equality)', async () => {
       const ctx = await buildAppAndModels();
       const { Label, Artist, Album, app } = ctx;
       await seed(Label, Artist, Album);
 
-      // Default equality is case-insensitive
+      // Default equality is exact
       const res = await request(app)
         .post('/albums/search')
         .send({
-          filtering: { 'artist.label.name': 'warner' },
+          filtering: { 'artist.label.name': 'Warner' },
           ordering: { orderBy: 'id', direction: 'ASC' },
         });
 

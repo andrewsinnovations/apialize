@@ -582,12 +582,19 @@ Basic equality filter:
 GET /items?category=electronics
 ```
 
+Values are matched exactly: equality is case-sensitive, `_` and `%` are literal, and an unknown operator is a `400`. See [How Values Are Matched](filtering.md#how-values-are-matched).
+
 Filter operators:
 
+- `:ieq` - Equal, ignoring case
+- `:contains` - Contains (case-sensitive)
+- `:notContains` - Does not contain (case-sensitive)
 - `:icontains` - Case-insensitive contains
 - `:notIcontains` - Case-insensitive does not contain
-- `:startsWith` - Starts with
-- `:endsWith` - Ends with
+- `:startsWith` - Starts with (case-sensitive)
+- `:notStartsWith` - Does not start with (case-sensitive)
+- `:endsWith` - Ends with (case-sensitive)
+- `:notEndsWith` - Does not end with (case-sensitive)
 - `:gte` - Greater than or equal
 - `:gt` - Greater than
 - `:lte` - Less than or equal

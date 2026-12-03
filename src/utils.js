@@ -84,6 +84,18 @@ function shouldForceDestroy(req) {
   return false;
 }
 
+/**
+ * POST, PUT and PATCH carry their input in the body. Their query parameters
+ * are never copied into the where clause, so a client cannot add conditions to
+ * a write (or a member route or action using these methods).
+ */
+const BODY_METHODS = ['POST', 'PUT', 'PATCH'];
+
+function isBodyMethod(req) {
+  const method = req && typeof req.method === 'string' ? req.method.toUpperCase() : '';
+  return BODY_METHODS.indexOf(method) !== -1;
+}
+
 function apializeContext(req, res, next) {
   const existing = safeGetObject(req && req.apialize);
   const existingOptions = safeGetObject(existing.options);
@@ -92,7 +104,7 @@ function apializeContext(req, res, next) {
 
   const mergedWhere = Object.assign({}, existingWhere);
 
-  if (!req._apializeDisableQueryFilters) {
+  if (!req._apializeDisableQueryFilters && !isBodyMethod(req)) {
     const query = safeGetObject(req && req.query);
     for (const key in query) {
       if (!Object.prototype.hasOwnProperty.call(query, key)) {
@@ -103,6 +115,9 @@ function apializeContext(req, res, next) {
       }
       if (typeof mergedWhere[key] === 'undefined') {
         mergedWhere[key] = query[key];
+        // Checked against the operation's allow/block lists before it runs.
+        // Required here, not at the top: queryFilters depends on this module.
+        require('./queryFilters').recordQueryFilterKey(req, key);
       }
     }
   }

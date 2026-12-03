@@ -97,7 +97,8 @@ Configure Apialize-specific behaviors:
 | `idMapping`         | string | Use a different field as the resource identifier | single, update, patch, destroy |
 | `middleware`        | array  | Custom middleware functions for hooks            | All operations                 |
 | `defaultPageSize`   | number | Default number of records per page               | list, search                   |
-| `allowFilteringOn`  | array  | Fields that can be used in filters               | list, search                   |
+| `allowFilteringOn`  | array  | Fields that can be used in filters               | list, search, single, destroy  |
+| `blockFilteringOn`  | array  | Fields that cannot be used in filters            | list, search, single, destroy  |
 | `allowOrderingOn`   | array  | Fields that can be used for sorting              | list, search                   |
 | `relationIdMapping` | object | Map relationship IDs to custom fields            | create, update, patch          |
 | `aliases`           | object | Map external field names to database columns     | All operations                 |
@@ -111,7 +112,7 @@ Standard Sequelize query options:
 | `attributes` | array  | Control which fields are returned | list, single, search  |
 | `fields`     | array  | Control which fields can be set   | create, update, patch |
 | `include`    | array  | Include related models            | list, single, search  |
-| `where`      | object | Apply fixed filters               | list, search          |
+| `where`      | object | Apply fixed filters               | All except create     |
 | `scope`      | string | Use a Sequelize scope             | All operations        |
 
 ### Example: Combined Configuration

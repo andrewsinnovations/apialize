@@ -508,6 +508,38 @@ describe('Documentation Examples: relationIdMapping.md', () => {
       expect(res.body.data).toHaveLength(3);
     });
 
+    // Documentation: the include path is matched exactly; on the foreign key,
+    // ieq and the text operators use LIKE, so on SQLite contains ignores case.
+    test('include path versus foreign key matching', async () => {
+      const { Artist, Album, Song, app } = await buildAutoMappingApp();
+      await seedData(Artist, Album, Song);
+
+      app.use(
+        '/songs',
+        list(
+          Song,
+          {},
+          {
+            include: [
+              { model: Artist, as: 'artist' },
+              { model: Album, as: 'album' },
+            ],
+          },
+        ),
+      );
+
+      const count = async query => {
+        const res = await request(app).get(`/songs?${query}`);
+        expect(res.status).toBe(200);
+        return res.body.data.length;
+      };
+
+      expect(await count('album.id:contains=sym')).toBe(3);
+      expect(await count('album.id:contains=SYM')).toBe(0);
+      expect(await count('album_id=album-sym5')).toBe(2);
+      expect(await count('album_id:contains=SYM')).toBe(3);
+    });
+
     test('search body filter operators', async () => {
       const { Artist, Album, Song, app } = await buildAutoMappingApp();
       await seedData(Artist, Album, Song);

@@ -415,6 +415,14 @@ Content-Type: application/json
 
 Response: `{ "success": true, "id": "1" }` if record exists, or `404 Not Found` otherwise.
 
+### Query Parameters Are Ignored
+
+PATCH takes its input from the body only. Query parameters are never read as conditions: `PATCH /items/1?status=draft` updates item 1 whatever its status, and an unknown or misspelled parameter is not an error. To restrict which records can be changed, use [`applyWhere`](contextHelpers.md#applyWhere) or `modelOptions.where`.
+
+### Updates Stay in Scope
+
+The record must match the request's WHERE clause, built from `applyWhere` and `modelOptions.where`, after the write as well as before: it is checked again once the record is saved. If the new values would move the record out of it, for example a body setting `organization_id` to another tenant, the response is `404` and the change is rolled back.
+
 ## Response Format
 
 ### Successful Update

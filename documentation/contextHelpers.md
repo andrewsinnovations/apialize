@@ -4,23 +4,22 @@ Context helpers are utility functions available in pre and post [hooks](hooks.md
 
 ## Quick Reference
 
-| Helper                                            | Description                                                |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| [`applyWhere`](#applyWhere)                       | Add WHERE conditions to the query (merges with existing)   |
-| [`applyMultipleWhere`](#applyMultipleWhere)       | Apply multiple WHERE conditions from an array              |
-| [`applyWhereIfNotExists`](#applyWhereIfNotExists) | Add WHERE conditions only if the key doesn't already exist |
-| [`removeWhere`](#removeWhere)                     | Remove specific keys from the WHERE clause                 |
-| [`replaceWhere`](#replaceWhere)                   | Completely replace the WHERE clause                        |
-| [`applyInclude`](#applyInclude)                   | Append an include (or includes) to the query               |
-| [`applyOptions`](#applyOptions)                   | Apply arbitrary Sequelize options to the query             |
-| [`applyScope`](#applyScope)                       | Apply a single Sequelize scope to the query                |
-| [`applyScopes`](#applyScopes)                     | Apply multiple Sequelize scopes at once                    |
-| [`setValue`](#setValue)                           | Set a single value in the request body                     |
-| [`setMultipleValues`](#setMultipleValues)         | Set multiple values in the request body                    |
-| [`removeValue`](#removeValue)                     | Remove fields from the request body                        |
-| [`replaceBody`](#replaceBody)                     | Completely replace the request body                        |
-| [`cancelOperation`](#cancelOperation)             | Cancel the operation and return a custom response          |
-| [`models`](#models)                               | Access all Sequelize models in the connection              |
+| Helper                                      | Description                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`applyWhere`](#applyWhere)                 | Add WHERE conditions to the query; `mode` decides what happens to a key already set |
+| [`applyMultipleWhere`](#applyMultipleWhere) | Apply multiple WHERE conditions from an array                                       |
+| [`removeWhere`](#removeWhere)               | Remove specific keys from the WHERE clause                                          |
+| [`replaceWhere`](#replaceWhere)             | Completely replace the WHERE clause                                                 |
+| [`applyInclude`](#applyInclude)             | Append an include (or includes) to the query                                        |
+| [`applyOptions`](#applyOptions)             | Apply arbitrary Sequelize options to the query                                      |
+| [`applyScope`](#applyScope)                 | Apply a single Sequelize scope to the query                                         |
+| [`applyScopes`](#applyScopes)               | Apply multiple Sequelize scopes at once                                             |
+| [`setValue`](#setValue)                     | Set a single value in the request body                                              |
+| [`setMultipleValues`](#setMultipleValues)   | Set multiple values in the request body                                             |
+| [`removeValue`](#removeValue)               | Remove fields from the request body                                                 |
+| [`replaceBody`](#replaceBody)               | Completely replace the request body                                                 |
+| [`cancelOperation`](#cancelOperation)       | Cancel the operation and return a custom response                                   |
+| [`models`](#models)                         | Access all Sequelize models in the connection                                       |
 
 ## Overview
 
@@ -45,15 +44,26 @@ These helpers modify the Sequelize query options, affecting which records are re
 
 ### applyWhere
 
-Adds WHERE conditions to the query. Multiple calls merge conditions; duplicate keys are overwritten.
+Adds WHERE conditions to the query. By default each condition is ANDed in, so it can only narrow the result.
 
-**Signature:** `context.applyWhere(whereConditions)`
+**Signature:** `context.applyWhere(whereConditions, options?)`
 
 **Parameters:**
 
 - `whereConditions` (Object) - Sequelize WHERE clause conditions
+- `options` (Object, optional)
+  - `mode` (`'and'` | `'fallback'`, default `'and'`) - How to add the conditions
 
 **Returns:** The current WHERE clause object
+
+| `mode`            | What it does                                                                                                                                                                                                           | Use it for                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `'and'` (default) | ANDs the condition in. It is kept apart from its key, so nothing applied later (a query parameter, another `applyWhere`, [`removeWhere`](#removeWhere)) can widen it. Only [`replaceWhere`](#replaceWhere) removes it. | Tenant, ownership and any other condition that must hold |
+| `'fallback'`      | Sets the condition under its key, only if the key is not set yet; otherwise it is skipped.                                                                                                                             | Defaults a client or later server code may change        |
+
+An unknown `mode` or option throws. There is no `'replace'` mode: to change a condition set with `'fallback'` (or by a client's query parameter), call [`removeWhere`](#removeWhere) first, then `applyWhere`.
+
+> **Query parameters are client filters.** On single and delete (not on `POST`, `PUT` or `PATCH`), query parameters such as `?status=archived` are copied into the WHERE clause, under their key, before middleware and hooks run. [`allowFilteringOn` / `blockFilteringOn`](filtering.md#query-parameter-filters-on-single-and-delete) decide which columns a client may use. A client may therefore have set a key first: `'and'` conditions still hold, while a `'fallback'` default is skipped in favour of the client's value. **Never use `'fallback'` for access control on a column clients may filter on.**
 
 **Example:**
 
@@ -76,7 +86,7 @@ app.use(
 );
 ```
 
-**Merging Behavior:**
+**Every call narrows:**
 
 ```javascript
 pre: async context => {
@@ -85,7 +95,54 @@ pre: async context => {
   // Result: WHERE tenant_id = 1 AND status = 'active'
 
   context.applyWhere({ status: 'inactive' });
-  // Result: WHERE tenant_id = 1 AND status = 'inactive' (status overwritten)
+  // Result: WHERE tenant_id = 1 AND status = 'active' AND status = 'inactive' (no rows)
+};
+```
+
+**Tenant and ownership filters:**
+
+```javascript
+const { Op } = require('sequelize');
+
+const tenantScope = (req, res, next) => {
+  req.apialize.applyWhere({ organization_id: { [Op.in]: req.user.orgIds } });
+  next();
+};
+
+app.use('/documents', crud(Document, { middleware: [tenantScope] }));
+// DELETE /documents/42?organization_id=99 returns 404 when 42 belongs to another organization
+```
+
+A client's `?organization_id=99` can only narrow this filter, never widen it. To reject such a request outright (a 400 instead of an empty result), block the column for clients, here for every operation through [`createApialize`](createApialize.md):
+
+```javascript
+const apialize = createApialize({ default: { blockFilteringOn: ['organization_id'] } });
+
+app.use('/documents', apialize.crud(Document, { middleware: [tenantScope] }));
+// GET /documents/42?organization_id=99 returns 400
+```
+
+**`'fallback'` for defaults:**
+
+```javascript
+pre: async context => {
+  context.applyWhere({ status: 'active' }, { mode: 'fallback' });
+  // GET /items/1                  -> WHERE status = 'active' AND id = 1
+  // GET /items/1?status=archived  -> WHERE status = 'archived' AND id = 1 (the client's value wins)
+};
+```
+
+**Changing a condition:** remove it, then apply the new one. This works for conditions under a key (`'fallback'` or a query parameter), not for `'and'` conditions.
+
+```javascript
+pre: async context => {
+  context.applyWhere({ status: 'active' }, { mode: 'fallback' });
+
+  if (context.req.user.isAdmin) {
+    context.removeWhere('status');
+    context.applyWhere({ status: 'archived' });
+    // Result: WHERE status = 'archived'
+  }
 };
 ```
 
@@ -95,11 +152,12 @@ pre: async context => {
 
 Applies multiple WHERE conditions from an array in a single call.
 
-**Signature:** `context.applyMultipleWhere(conditionsArray)`
+**Signature:** `context.applyMultipleWhere(conditionsArray, options?)`
 
 **Parameters:**
 
-- `conditionsArray` (Array) - Array of WHERE condition objects
+- `conditionsArray` (Array) - Array of WHERE condition objects, applied in order
+- `options` (Object, optional) - As for [`applyWhere`](#applyWhere), applied to every condition
 
 **Returns:** The current WHERE clause object
 
@@ -125,66 +183,9 @@ app.use(
 
 ---
 
-### applyWhereIfNotExists
-
-Adds WHERE conditions only if they don't already exist. Useful for setting default filters that can be overridden.
-
-**Signature:** `context.applyWhereIfNotExists(whereConditions)`
-
-**Parameters:**
-
-- `whereConditions` (Object) - Sequelize WHERE clause conditions
-
-**Returns:** The current WHERE clause object
-
-**Example:**
-
-```javascript
-app.use(
-  '/items',
-  list(Item, {
-    pre: async context => {
-      // This will be applied
-      context.applyWhere({ tenant_id: 1 });
-
-      // This will NOT be applied (tenant_id already exists)
-      context.applyWhereIfNotExists({ tenant_id: 2 });
-
-      // This WILL be applied (status doesn't exist)
-      context.applyWhereIfNotExists({ status: 'active' });
-
-      // Result: WHERE tenant_id = 1 AND status = 'active'
-    },
-  }),
-);
-```
-
-**Use Case - Default Filters:**
-
-```javascript
-// Middleware sets a default that hooks can override
-const defaultStatusMiddleware = (req, res, next) => {
-  req.apialize.applyWhereIfNotExists({ status: 'active' });
-  next();
-};
-
-app.use(
-  '/items',
-  list(Item, {
-    middleware: [defaultStatusMiddleware],
-    pre: async context => {
-      // Can override the default if needed
-      context.applyWhere({ status: 'pending' });
-    },
-  }),
-);
-```
-
----
-
 ### removeWhere
 
-Removes one or more conditions from the WHERE clause.
+Removes the conditions stored under one or more keys: a client's query parameter, or a condition added with `{ mode: 'fallback' }`. Conditions added with `applyWhere`'s default `'and'` mode are kept apart from their key and are not removed; only [`replaceWhere`](#replaceWhere) clears those.
 
 **Signature:** `context.removeWhere(keys)`
 
@@ -201,11 +202,14 @@ app.use(
   '/items',
   list(Item, {
     pre: async context => {
-      context.applyWhere({
-        tenant_id: 1,
-        status: 'active',
-        category: 'electronics',
-      });
+      context.applyWhere(
+        {
+          tenant_id: 1,
+          status: 'active',
+          category: 'electronics',
+        },
+        { mode: 'fallback' },
+      );
 
       // Remove single key
       context.removeWhere('category');
@@ -223,7 +227,7 @@ app.use(
 
 ### replaceWhere
 
-Completely replaces the WHERE clause with new conditions.
+Completely replaces the WHERE clause with new conditions. This removes **every** condition, including those added with `applyWhere`'s default `'and'` mode, such as a tenant filter, so use it with care.
 
 **Signature:** `context.replaceWhere(newWhere)`
 
@@ -295,7 +299,7 @@ app.use(
 
 ### applyOptions
 
-Applies arbitrary Sequelize query options in a single call. `where` and `include` are **merged** with any existing values; every other key (`attributes`, etc.) **overwrites** the existing value. Use this to replace verbose `context.apialize.options.*` assignments.
+Applies arbitrary Sequelize query options in a single call. `where` is **ANDed** in, as `applyWhere` does by default, so it can only narrow the query; `include` is **merged** with any existing includes; every other key (`attributes`, etc.) **overwrites** the existing value. Use this to replace verbose `context.apialize.options.*` assignments.
 
 **Signature:** `context.applyOptions(options)`
 
@@ -317,7 +321,7 @@ app.use(
       //   context.apialize.options.include = [...];
       //   context.apialize.options.attributes = ['id', 'name'];
       context.applyOptions({
-        where: { tenant_id: 1 }, // merged with existing where
+        where: { tenant_id: 1 }, // ANDed with existing where
         include: [{ model: Category, as: 'category' }], // merged with existing includes
         attributes: ['id', 'name', 'tenant_id'], // overwrites
       });
@@ -342,7 +346,7 @@ These helpers apply Sequelize model scopes to the query.
 
 ### applyScope
 
-Applies a single Sequelize scope to the query.
+Applies a single Sequelize scope to the query. The scope's `where` is ANDed in, as `applyWhere` does by default, so it can only narrow the query.
 
 **Signature:** `context.applyScope(scopeName, ...args)`
 
@@ -740,23 +744,22 @@ app.use(
 
 ## Helper Availability by Operation
 
-| Helper                  | create | update | patch | destroy | list | search | single |
-| ----------------------- | ------ | ------ | ----- | ------- | ---- | ------ | ------ |
-| `applyWhere`            | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `applyMultipleWhere`    | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `applyWhereIfNotExists` | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `removeWhere`           | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `replaceWhere`          | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `applyInclude`          | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `applyOptions`          | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `applyScope`            | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `applyScopes`           | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `setValue`              | ✓      | ✓      | ✓     | -       | -    | -      | -      |
-| `setMultipleValues`     | ✓      | ✓      | ✓     | -       | -    | -      | -      |
-| `removeValue`           | ✓      | ✓      | ✓     | -       | -    | -      | -      |
-| `replaceBody`           | ✓      | ✓      | ✓     | -       | -    | -      | -      |
-| `cancelOperation`       | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
-| `models`                | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| Helper               | create | update | patch | destroy | list | search | single |
+| -------------------- | ------ | ------ | ----- | ------- | ---- | ------ | ------ |
+| `applyWhere`         | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `applyMultipleWhere` | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `removeWhere`        | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `replaceWhere`       | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `applyInclude`       | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `applyOptions`       | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `applyScope`         | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `applyScopes`        | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `setValue`           | ✓      | ✓      | ✓     | -       | -    | -      | -      |
+| `setMultipleValues`  | ✓      | ✓      | ✓     | -       | -    | -      | -      |
+| `removeValue`        | ✓      | ✓      | ✓     | -       | -    | -      | -      |
+| `replaceBody`        | ✓      | ✓      | ✓     | -       | -    | -      | -      |
+| `cancelOperation`    | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
+| `models`             | ✓      | ✓      | ✓     | ✓       | ✓    | ✓      | ✓      |
 
 ---
 
@@ -812,7 +815,7 @@ app.use(
   list(Item, {
     pre: async context => {
       // Default to showing only non-deleted items
-      context.applyWhereIfNotExists({ deleted_at: null });
+      context.applyWhere({ deleted_at: null }, { mode: 'fallback' });
     },
   }),
 );

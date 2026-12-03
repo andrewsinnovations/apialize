@@ -37,6 +37,18 @@ export interface ApializeModel {
 // Hook context
 // ---------------------------------------------------------------------------
 
+/**
+ * Options for `applyWhere` / `applyMultipleWhere`.
+ * - `'and'` (default): the condition is ANDed in and nothing applied later (a
+ *   query parameter, another `applyWhere`, `removeWhere`) can widen it. Use it
+ *   for tenant and ownership filters.
+ * - `'fallback'`: the condition is set only if its key is not set yet. A
+ *   client's query parameter on a column it may filter wins over it.
+ */
+export interface ApplyWhereOptions {
+  mode?: 'and' | 'fallback';
+}
+
 export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
   req: Request;
   request: Request;
@@ -54,15 +66,22 @@ export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
   transaction: unknown;
   preResult: unknown;
   payload: unknown;
+  /**
+   * The WHERE clause a destroy runs with. Read-only: assigning it throws. Use
+   * `applyWhere`, `replaceWhere` or `removeWhere` to change the query.
+   */
+  readonly where?: Record<string | symbol, unknown>;
   /** The loaded record on a resource `action` (undefined for collection actions). */
   record?: unknown;
   apialize?: ApializeRequestContext;
   /** Set when `cancelOperation` was called from a hook. */
   _cancelled?: boolean;
   /** Convenience helpers attached during request handling. */
-  applyWhere?(where: Record<string, unknown>): void;
-  applyMultipleWhere?(whereConditions: Array<Record<string, unknown>>): void;
-  applyWhereIfNotExists?(conditionalWhere: Record<string, unknown>): void;
+  applyWhere?(where: Record<string, unknown>, options?: ApplyWhereOptions): void;
+  applyMultipleWhere?(
+    whereConditions: Array<Record<string, unknown>>,
+    options?: ApplyWhereOptions,
+  ): void;
   removeWhere?(keysToRemove: string | string[]): void;
   replaceWhere?(newWhere: Record<string, unknown>): void;
   applyInclude?(include: unknown): unknown;
@@ -76,11 +95,12 @@ export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
   cancelOperation?(statusCode?: number, response?: unknown): unknown;
 
   /** @deprecated Use `applyWhere` instead. Snake_case helpers are still attached. */
-  apply_where?(where: Record<string, unknown>): void;
+  apply_where?(where: Record<string, unknown>, options?: ApplyWhereOptions): void;
   /** @deprecated Use `applyMultipleWhere` instead. */
-  apply_multiple_where?(whereConditions: Array<Record<string, unknown>>): void;
-  /** @deprecated Use `applyWhereIfNotExists` instead. */
-  apply_where_if_not_exists?(conditionalWhere: Record<string, unknown>): void;
+  apply_multiple_where?(
+    whereConditions: Array<Record<string, unknown>>,
+    options?: ApplyWhereOptions,
+  ): void;
   /** @deprecated Use `removeWhere` instead. */
   remove_where?(keysToRemove: string | string[]): void;
   /** @deprecated Use `replaceWhere` instead. */
@@ -411,9 +431,27 @@ export interface SearchOptions<
   path?: string;
 }
 
-export interface SingleOptions<
-  TModel extends ApializeModel = ApializeModel,
-> extends ApializeBaseOptions<TModel> {
+/**
+ * Which columns a client may filter on with query parameters on single and
+ * delete (including related bulk delete and GET/DELETE member routes), e.g.
+ * `GET /items/1?status=draft`. A column given under any of its names
+ * (attribute, database column or alias) is matched. An unknown or disallowed
+ * column is a 400 `INVALID_QUERY`. POST, PUT and PATCH never read query
+ * parameters as conditions.
+ */
+export interface QueryFilterOptions {
+  /** Only these columns may be used as query-parameter filters. */
+  allowFilteringOn?: string[];
+  /** @deprecated Use `allowFilteringOn` instead. Snake_case names are still accepted. */
+  allow_filtering_on?: string[];
+  /** These columns may not be used as query-parameter filters. Takes precedence. */
+  blockFilteringOn?: string[];
+  /** @deprecated Use `blockFilteringOn` instead. Snake_case names are still accepted. */
+  block_filtering_on?: string[];
+}
+
+export interface SingleOptions<TModel extends ApializeModel = ApializeModel>
+  extends ApializeBaseOptions<TModel>, QueryFilterOptions {
   idMapping?: string;
   /** @deprecated Use `idMapping` instead. Snake_case names are still accepted. */
   id_mapping?: string;
@@ -477,9 +515,8 @@ export interface PatchOptions<
   TModel extends ApializeModel = ApializeModel,
 > extends UpdateOptions<TModel> {}
 
-export interface DestroyOptions<
-  TModel extends ApializeModel = ApializeModel,
-> extends ApializeBaseOptions<TModel> {
+export interface DestroyOptions<TModel extends ApializeModel = ApializeModel>
+  extends ApializeBaseOptions<TModel>, QueryFilterOptions {
   idMapping?: string;
   /** @deprecated Use `idMapping` instead. Snake_case names are still accepted. */
   id_mapping?: string;
@@ -650,14 +687,14 @@ export interface ApializeRequestContext {
   };
   values: Record<string, unknown>;
   body?: unknown;
-  applyWhere(where: Record<string, unknown>): void;
+  applyWhere(where: Record<string, unknown>, options?: ApplyWhereOptions): void;
   applyInclude(include: unknown): unknown;
   applyOptions(options: Record<string, unknown>): Record<string, unknown>;
   setValue(name: string, value: unknown): void;
   setMultipleValues(values: Record<string, unknown>): void;
   cancelOperation(statusCode?: number, response?: unknown): unknown;
   /** @deprecated Use `applyWhere` instead. */
-  apply_where?(where: Record<string, unknown>): void;
+  apply_where?(where: Record<string, unknown>, options?: ApplyWhereOptions): void;
   /** @deprecated Use `applyInclude` instead. */
   apply_include?(include: unknown): unknown;
   /** @deprecated Use `applyOptions` instead. */

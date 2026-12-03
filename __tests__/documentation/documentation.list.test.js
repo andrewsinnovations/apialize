@@ -408,6 +408,81 @@ describe('Documentation Examples: list.md', () => {
   });
 
   describe('Query String Parameters: Filter Operators', () => {
+    // Documentation: Values are matched exactly: equality is case-sensitive,
+    // `_` and `%` are literal, and an unknown operator is a `400`.
+    test('values are matched exactly', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'AB_1', category: 'electronics', price: 1 },
+        { name: 'ABX1', category: 'Electronics', price: 2 },
+      ]);
+
+      const exact = await request(app).get('/items?category=electronics');
+      expect(exact.body.data.map(d => d.name)).toEqual(['AB_1']);
+      const underscore = await request(app).get('/items?name=AB_1');
+      expect(underscore.body.data.map(d => d.name)).toEqual(['AB_1']);
+      const percent = await request(app).get('/items?name=%25');
+      expect(percent.body.data).toEqual([]);
+      const unknown = await request(app).get('/items?price:greaterThan=1');
+      expect(unknown.status).toBe(400);
+    });
+
+    // Documentation: :ieq - Equal, ignoring case
+    test(':ieq operator', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'A', category: 'Books', price: 1 },
+        { name: 'B', category: 'books', price: 2 },
+        { name: 'C', category: 'Bookshelves', price: 3 },
+      ]);
+
+      const res = await request(app).get('/items?category:ieq=BOOKS&api:orderBy=name');
+      expect(res.status).toBe(200);
+      expect(res.body.data.map(d => d.name)).toEqual(['A', 'B']);
+    });
+
+    // Documentation: :contains / :notContains - case-sensitive
+    test(':contains and :notContains are case-sensitive', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'iPhone 15', category: 'electronics', price: 999 },
+        { name: 'Android phone', category: 'electronics', price: 599 },
+        { name: 'Laptop', category: 'electronics', price: 1299 },
+      ]);
+
+      const contains = await request(app).get('/items?name:contains=Phone');
+      expect(contains.body.data.map(d => d.name)).toEqual(['iPhone 15']);
+      const notContains = await request(app).get('/items?name:notContains=Phone&api:orderBy=name');
+      expect(notContains.body.data.map(d => d.name)).toEqual(['Android phone', 'Laptop']);
+    });
+
+    // Documentation: :notStartsWith / :notEndsWith - case-sensitive
+    test(':notStartsWith and :notEndsWith operators', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'Draft Item', category: 'A', price: 1 },
+        { name: 'draft item', category: 'A', price: 2 },
+        { name: 'Final Draft', category: 'A', price: 3 },
+      ]);
+
+      const notStarts = await request(app).get('/items?name:notStartsWith=Draft&api:orderBy=price');
+      expect(notStarts.body.data.map(d => d.name)).toEqual(['draft item', 'Final Draft']);
+      const notEnds = await request(app).get('/items?name:notEndsWith=Draft&api:orderBy=price');
+      expect(notEnds.body.data.map(d => d.name)).toEqual(['Draft Item', 'draft item']);
+    });
+
     // Documentation: :icontains - Case-insensitive contains
     test(':icontains operator for case-insensitive search', async () => {
       const ctx = await buildAppAndModel();
@@ -444,7 +519,7 @@ describe('Documentation Examples: list.md', () => {
       expect(res.body.data[0].name).toBe('Laptop');
     });
 
-    // Documentation: :startsWith - Starts with
+    // Documentation: :startsWith - Starts with (case-sensitive)
     test(':startsWith operator', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
@@ -454,6 +529,7 @@ describe('Documentation Examples: list.md', () => {
         { name: 'Product Alpha', category: 'A', price: 100 },
         { name: 'Product Beta', category: 'A', price: 200 },
         { name: 'Alpha Product', category: 'A', price: 300 },
+        { name: 'product gamma', category: 'A', price: 400 },
       ]);
 
       const res = await request(app).get('/items?name:startsWith=Product');

@@ -31,13 +31,137 @@ function ensureApializeStructure(req) {
 }
 
 /**
- * Applies additional where conditions to the request's apialize options.
+ * How applyWhere adds a condition.
+ * - and (default): the condition is ANDed in through the top-level Op.and
+ *   list, apart from the key, so nothing applied later (a client's query
+ *   parameter, another applyWhere, removeWhere on the key) can widen it. Only
+ *   replaceWhere, which replaces the whole where clause, removes it.
+ * - fallback: the condition is stored under its key, only if the key is not
+ *   set yet. A client's query parameter on a column it may filter sets the key
+ *   first, so the client's value wins; server code can later change it with
+ *   removeWhere + applyWhere. Never use it for access control on a column
+ *   clients may filter on.
+ * @type {String[]}
+ */
+const APPLY_WHERE_MODES = ['and', 'fallback'];
+const APPLY_WHERE_OPTION_KEYS = ['mode'];
+
+/**
+ * Validates applyWhere's options and returns the mode.
+ * @param {String} helperName - The helper name, for error messages
+ * @param {Object} [options] - The options passed by the caller
+ * @returns {String} The mode
+ * @throws {Error} If the options are not an object, have an unknown key, or
+ *   name an unknown mode
+ */
+function resolveApplyWhereMode(helperName, options) {
+  if (options === undefined || options === null) {
+    return 'and';
+  }
+  if (typeof options !== 'object' || Array.isArray(options)) {
+    throw new Error(`${helperName}: options must be an object, such as { mode: 'and' }`);
+  }
+  const keys = Object.keys(options);
+  for (let i = 0; i < keys.length; i++) {
+    if (APPLY_WHERE_OPTION_KEYS.indexOf(keys[i]) === -1) {
+      throw new Error(
+        `${helperName}: unknown option '${keys[i]}'. Supported options: ${APPLY_WHERE_OPTION_KEYS.join(', ')}`,
+      );
+    }
+  }
+  const mode = options.mode === undefined ? 'and' : options.mode;
+  if (mode === 'replace') {
+    throw new Error(
+      `${helperName}: there is no 'replace' mode. To change a condition set with ` +
+        "{ mode: 'fallback' } or by a query parameter, call removeWhere(key) first, then applyWhere.",
+    );
+  }
+  if (APPLY_WHERE_MODES.indexOf(mode) === -1) {
+    throw new Error(
+      `${helperName}: unknown mode '${String(mode)}'. Use one of: ${APPLY_WHERE_MODES.map(m => `'${m}'`).join(', ')}`,
+    );
+  }
+  return mode;
+}
+
+/**
+ * Resolves the Sequelize operators, from the model when there is one.
+ * Sequelize defines its operators with Symbol.for, so they match across
+ * copies of the package.
+ * @param {Object} [model] - Sequelize model
+ * @returns {Object} Sequelize Op
+ */
+function getOp(model) {
+  const seq = model && model.sequelize;
+  if (seq && seq.constructor && seq.constructor.Op) {
+    return seq.constructor.Op;
+  }
+  return require('sequelize').Op;
+}
+
+/**
+ * The own string and symbol keys of a where object (Sequelize operators such
+ * as Op.or are symbol keys).
+ * @param {Object} where - A where object
+ * @returns {Array<String|Symbol>} Its keys
+ */
+function whereKeys(where) {
+  return Object.keys(where).concat(Object.getOwnPropertySymbols(where));
+}
+
+/**
+ * Adds a condition to the where clause's top-level Op.and list, leaving any
+ * existing condition for the same key in place. The list is replaced, not
+ * pushed to, in case it is shared with other options.
+ * @param {Object} where - The where clause to change
+ * @param {Object} Op - Sequelize operators
+ * @param {String|Symbol} key - The key of the condition
+ * @param {*} value - The condition's value
+ */
+function andCondition(where, Op, key, value) {
+  const existing = where[Op.and];
+  let list = [];
+  if (Array.isArray(existing)) {
+    list = existing.slice();
+  } else if (existing !== undefined) {
+    list = [existing];
+  }
+  list.push({ [key]: value });
+  where[Op.and] = list;
+}
+
+/**
+ * ANDs every condition of `additional` (string and symbol keys) into `where`
+ * through its top-level Op.and list.
+ * @param {Object} where - The where clause to change
+ * @param {Object} additional - The conditions to add
+ * @param {Object} Op - Sequelize operators
+ */
+function andWhereInto(where, additional, Op) {
+  const keys = whereKeys(additional);
+  for (let i = 0; i < keys.length; i++) {
+    andCondition(where, Op, keys[i], additional[keys[i]]);
+  }
+}
+
+/**
+ * Adds where conditions to the request's query.
+ *
+ * By default ('and') each condition is ANDed in through Op.and, so it can only
+ * narrow the result: neither a condition already under the same key (from a
+ * query parameter or earlier code) nor anything applied later can widen it.
+ * With { mode: 'fallback' } a condition is stored under its key only if the
+ * key is not set yet; whatever set it first wins.
+ *
  * @this {RequestWithApialize}
  * @param {Object} additionalWhere - The where conditions to apply
+ * @param {Object} [options] - Options
+ * @param {'and'|'fallback'} [options.mode='and'] - How to add the conditions
  * @returns {Object} The merged where conditions
  */
-function applyWhere(additionalWhere) {
+function applyWhere(additionalWhere, options) {
   const req = this._req;
+  const mode = resolveApplyWhereMode('applyWhere', options);
 
   ensureApializeStructure(req);
 
@@ -45,8 +169,23 @@ function applyWhere(additionalWhere) {
     return req.apialize.options.where;
   }
 
-  Object.assign(req.apialize.options.where, additionalWhere);
-  return req.apialize.options.where;
+  const where = req.apialize.options.where;
+
+  if (mode === 'and') {
+    andWhereInto(where, additionalWhere, getOp(this._model));
+    return where;
+  }
+
+  // fallback: only keys not set yet; an existing condition stays.
+  const keys = whereKeys(additionalWhere);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (!Object.prototype.hasOwnProperty.call(where, key)) {
+      where[key] = additionalWhere[key];
+    }
+  }
+
+  return where;
 }
 
 /**
@@ -106,30 +245,6 @@ function mergeIncludeOptions(currentInclude, scopeInclude) {
 }
 
 /**
- * Merges where options from current options with scope where conditions.
- * @param {Object} currentWhere - The current where conditions
- * @param {Object} scopeWhere - The scope where conditions
- * @returns {Object} The merged where conditions
- */
-function mergeWhereOptions(currentWhere, scopeWhere) {
-  const mergedWhere = {};
-
-  const currentKeys = Object.keys(currentWhere || {});
-  for (let i = 0; i < currentKeys.length; i++) {
-    const key = currentKeys[i];
-    mergedWhere[key] = currentWhere[key];
-  }
-
-  const scopeKeys = Object.keys(scopeWhere);
-  for (let i = 0; i < scopeKeys.length; i++) {
-    const key = scopeKeys[i];
-    mergedWhere[key] = scopeWhere[key];
-  }
-
-  return mergedWhere;
-}
-
-/**
  * Merges scope options that are not handled by specific merge functions.
  * @param {Object} currentOptions - The current options being built
  * @param {Object} scopeOptions - The scope options from the applied scope
@@ -151,10 +266,17 @@ function mergeOtherScopeOptions(currentOptions, scopeOptions) {
  * Merges all scope options into current options.
  * @param {Object} currentOptions - The current options being built
  * @param {Object} scopeOptions - The scope options from the applied scope
+ * @param {Object} Op - Sequelize operators
  */
-function mergeScopeOptions(currentOptions, scopeOptions) {
+function mergeScopeOptions(currentOptions, scopeOptions, Op) {
   if (scopeOptions.where) {
-    currentOptions.where = mergeWhereOptions(currentOptions.where, scopeOptions.where);
+    // ANDed in like applyWhere's default, so a scope or applyOptions can only
+    // narrow the query: it neither replaces a condition (from a query
+    // parameter or earlier code) nor drops the Op.and list.
+    if (!currentOptions.where) {
+      currentOptions.where = {};
+    }
+    andWhereInto(currentOptions.where, scopeOptions.where, Op);
   }
 
   if (scopeOptions.include) {
@@ -194,74 +316,32 @@ function applyScope(scope, ...scopeArgs) {
   ensureApializeStructure(req);
 
   const currentOptions = req.apialize.options;
-  mergeScopeOptions(currentOptions, scopeOptions);
+  mergeScopeOptions(currentOptions, scopeOptions, getOp(model));
 
   return scopedModel;
 }
 
 /**
- * Applies multiple where conditions to the request's apialize options.
+ * Applies multiple where conditions to the request's apialize options, in
+ * order, each as applyWhere would with the same options.
  * @this {RequestWithApialize}
  * @param {Array<Object>} whereConditions - Array of where conditions to apply
+ * @param {Object} [options] - Options, as for applyWhere
  * @returns {Object} The merged where conditions
  * @throws {Error} If whereConditions is not an array
  */
-function applyMultipleWhere(whereConditions) {
+function applyMultipleWhere(whereConditions, options) {
   if (!Array.isArray(whereConditions)) {
     throw new Error('whereConditions must be an array');
   }
+  resolveApplyWhereMode('applyMultipleWhere', options);
 
   for (let i = 0; i < whereConditions.length; i++) {
     const whereCondition = whereConditions[i];
-    applyWhere.call(this, whereCondition);
+    applyWhere.call(this, whereCondition, options);
   }
 
   return this._req.apialize.options.where;
-}
-
-/**
- * Gets new where conditions that don't already exist in existing where.
- * @param {Object} existingWhere - The existing where conditions
- * @param {Object} conditionalWhere - The new conditional where conditions
- * @returns {Object} The new where conditions
- */
-function getNewWhereConditions(existingWhere, conditionalWhere) {
-  const newConditions = {};
-  const conditionalKeys = Object.keys(conditionalWhere);
-
-  for (let i = 0; i < conditionalKeys.length; i++) {
-    const key = conditionalKeys[i];
-    const value = conditionalWhere[key];
-    const keyAlreadyExists = key in existingWhere;
-
-    if (!keyAlreadyExists) {
-      newConditions[key] = value;
-    }
-  }
-
-  return newConditions;
-}
-
-/**
- * Applies where conditions only if they don't already exist in the request's apialize options.
- * @this {RequestWithApialize}
- * @param {Object} conditionalWhere - The where conditions to apply if they don't exist
- * @returns {Object} The where conditions (either new or existing)
- */
-function applyWhereIfNotExists(conditionalWhere) {
-  const req = this._req;
-
-  ensureApializeStructure(req);
-
-  const existingWhere = req.apialize.options.where;
-  const newConditions = getNewWhereConditions(existingWhere, conditionalWhere);
-  const hasNewConditions = Object.keys(newConditions).length > 0;
-
-  if (hasNewConditions) {
-    return applyWhere.call(this, newConditions);
-  }
-
-  return existingWhere;
 }
 
 /**
@@ -393,7 +473,7 @@ function applyOptions(options) {
     return req.apialize.options;
   }
 
-  mergeScopeOptions(req.apialize.options, options);
+  mergeScopeOptions(req.apialize.options, options, getOp(this._model));
 
   return req.apialize.options;
 }
@@ -559,7 +639,6 @@ function cancelOperation(statusCode, customResponse) {
 const DEPRECATED_HELPER_NAMES = {
   apply_where: 'applyWhere',
   apply_multiple_where: 'applyMultipleWhere',
-  apply_where_if_not_exists: 'applyWhereIfNotExists',
   remove_where: 'removeWhere',
   replace_where: 'replaceWhere',
   apply_include: 'applyInclude',
@@ -610,7 +689,6 @@ function createHelpers(req, model, ctx) {
   const helpers = {
     applyWhere: applyWhere.bind(context),
     applyMultipleWhere: applyMultipleWhere.bind(context),
-    applyWhereIfNotExists: applyWhereIfNotExists.bind(context),
     removeWhere: removeWhere.bind(context),
     replaceWhere: replaceWhere.bind(context),
     applyInclude: applyInclude.bind(context),
@@ -648,7 +726,6 @@ module.exports = {
   applyWhere,
   applyScope,
   applyMultipleWhere,
-  applyWhereIfNotExists,
   applyScopes,
   removeWhere,
   replaceWhere,

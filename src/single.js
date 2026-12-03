@@ -1,4 +1,8 @@
-const { single: baseSingle } = require('./operationHandler');
+const {
+  single: baseSingle,
+  createOperationHandler,
+  OPERATION_TYPES,
+} = require('./operationHandler');
 const utils = require('./utils');
 const express = utils.express;
 const apializeContext = utils.apializeContext;
@@ -9,18 +13,19 @@ const {
   sendErrorResponse,
   describeThrownError,
   wasHandedOff,
-  logError,
 } = require('./errorResponses');
 const ensureLeadingSlash = utils.ensureLeadingSlash;
 const ROUTE_HTTP_METHODS = utils.ROUTE_HTTP_METHODS;
 const {
   normalizeId,
   applyEndpointConfiguration,
+  combineWithModelWhere,
   mergeModelAndUserOptions,
   resolveInstanceConfig,
   resolveApializeContext,
 } = require('./operationUtils');
 const { resolveErrorLogger } = require('./logger');
+const { assertQueryFiltersAllowed } = require('./queryFilters');
 const { OPTION_ALIASES, normalizeOptions, normalizeOptionsArray } = require('./optionAliases');
 
 // Import operation handlers for related endpoints
@@ -704,103 +709,31 @@ function setupRelatedEndpoints(
       relatedRouter.use('/', ...writeMiddleware, relatedDestroyRouter);
 
       const {
+        options: bulkDelOptions,
         modelOptions: bulkDelModelOptions,
-        idMapping: bulkDelIdMapping,
-        middleware: bulkDelMiddleware,
         allowBulkDelete,
         parentFilterForWrite: bulkDelParentFilter,
       } = resolveOpConfig('delete');
 
-      const shouldAllowBulkDelete = allowBulkDelete;
-      if (shouldAllowBulkDelete) {
-        const isConfirmed = function (queryParams) {
-          const query = queryParams || {};
-          const confirmVal = String(query.confirm).toLowerCase();
-          const confirmValues = ['true', '1', 'yes', 'y'];
-          return confirmValues.indexOf(confirmVal) !== -1;
-        };
-
-        const getBaseWhere = function (req) {
-          const hasApializeOptions =
-            req.apialize && req.apialize.options && req.apialize.options.where;
-          const baseWhere = hasApializeOptions ? req.apialize.options.where : {};
-
-          const hasConfirmProperty = Object.prototype.hasOwnProperty.call(baseWhere, 'confirm');
-          if (hasConfirmProperty) {
-            delete baseWhere.confirm;
-          }
-
-          return baseWhere;
-        };
-
-        const extractIdsFromRows = function (rows, idMapping) {
-          const ids = [];
-
-          for (let i = 0; i < rows.length; i++) {
-            const row = rows[i];
-            const hasRow = row;
-            if (!hasRow) {
-              continue;
-            }
-
-            const hasGetMethod = typeof row.get === 'function';
-            if (hasGetMethod) {
-              ids.push(row.get(idMapping));
-            } else {
-              ids.push(row[idMapping]);
-            }
-          }
-
-          return ids;
-        };
+      if (allowBulkDelete) {
+        // Same operation handler as the member DELETE, in bulk mode, so the
+        // authorize gate, scopes, modelOptions, hooks, transaction and error
+        // formatting all apply to the collection DELETE too.
+        const { handlers: bulkDelHandlers } = createOperationHandler(
+          relatedModel,
+          OPERATION_TYPES.DESTROY,
+          bulkDelOptions,
+          bulkDelModelOptions || {},
+          {},
+          { bulk: true },
+        );
 
         const bulkDelRouteMiddleware = [storeParentIdMiddleware];
         if (bulkDelParentFilter) {
           bulkDelRouteMiddleware.push(bulkDelParentFilter);
         }
-        bulkDelRouteMiddleware.push(apializeContext);
-        bulkDelRouteMiddleware.push(...bulkDelMiddleware);
 
-        relatedRouter.delete(
-          '/',
-          ...bulkDelRouteMiddleware,
-          asyncHandler(async (req, res, next) => {
-            const confirmed = isConfirmed(req.query);
-            const baseWhere = getBaseWhere(req);
-
-            const findOptions = Object.assign({}, bulkDelModelOptions, {
-              where: baseWhere,
-              attributes: [bulkDelIdMapping],
-            });
-
-            const rows = await relatedModel.findAll(findOptions);
-            const ids = extractIdsFromRows(rows, bulkDelIdMapping);
-
-            const needsConfirmation = !confirmed;
-            if (needsConfirmation) {
-              return res.json({ success: true, confirmRequired: true, ids });
-            }
-
-            try {
-              const destroyOptions = Object.assign({}, bulkDelModelOptions, {
-                where: baseWhere,
-              });
-              const deleted = await relatedModel.destroy(destroyOptions);
-              return res.json({ success: true, deleted, ids });
-            } catch (err) {
-              await logError(errorLogger, err, {
-                operation: 'destroy',
-                source: 'bulk-delete',
-                req,
-                res,
-              });
-              return sendRouteError(
-                { req, res, next, formatError: relatedFormatError, logger: errorLogger },
-                err,
-              );
-            }
-          }),
-        );
+        relatedRouter.delete('/', ...bulkDelRouteMiddleware, ...bulkDelHandlers);
       }
     }
     relatedRouter.use(function (err, req, res, next) {
@@ -955,11 +888,14 @@ function setupMemberRoutes(
   const buildQueryOptions = function (req, modelOptions) {
     req.apialize.options = Object.assign({}, modelOptions, req.apialize.options || {});
 
-    const modelWhere = (modelOptions && modelOptions.where) || {};
+    // modelOptions.where is ANDed in, so a query parameter can narrow it but
+    // never replace it.
     const reqOptionsWhere = (req.apialize.options && req.apialize.options.where) || {};
-    const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, req.apialize.where);
-
-    req.apialize.options.where = fullWhere;
+    req.apialize.options.where = combineWithModelWhere(
+      model,
+      Object.assign({}, reqOptionsWhere, req.apialize.where),
+      modelOptions,
+    );
   };
 
   const initializeApializeForLoad = function (req) {
@@ -970,6 +906,27 @@ function setupMemberRoutes(
   const loadSingleRecord = async function (req, res, next, errorOptions) {
     const paramValue = req.params[paramName];
     initializeApializeForLoad(req);
+
+    try {
+      // Query parameters are client filters: check them against the single's
+      // allowFilteringOn / blockFilteringOn, as its GET does.
+      assertQueryFiltersAllowed(model, req, options || {});
+    } catch (err) {
+      const described = describeThrownError(err);
+      return sendErrorResponse({
+        res,
+        req,
+        next,
+        formatError: errorOptions.formatError,
+        logger: errorOptions.logger,
+        operation: 'single',
+        status: described.status,
+        code: described.code,
+        message: described.message,
+        cause: err,
+        body: { success: false, error: described.defaultMessage },
+      });
+    }
 
     setupApializeContext(req, paramValue, idMapping);
     buildQueryOptions(req, modelOptions);

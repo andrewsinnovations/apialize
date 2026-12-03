@@ -720,32 +720,6 @@ describe('Documentation Examples: update.md', () => {
     });
   });
 
-  describe('Query String Filters', () => {
-    // Documentation: Ownership scoping via query string
-    test('query string filters can scope updates', async () => {
-      const ctx = await buildAppAndModel();
-      sequelize = ctx.sequelize;
-      const { Item, app } = ctx;
-
-      const item = await seedItem(Item, { name: 'Product', user_id: 1 });
-
-      // Matching filter: update succeeds
-      const ok = await request(app)
-        .put(`/items/${item.id}?user_id=1`)
-        .send({ name: 'Updated', user_id: 1 });
-      expect(ok.status).toBe(200);
-
-      const updated = await Item.findByPk(item.id);
-      expect(updated.name).toBe('Updated');
-
-      // Non-matching filter: returns 404
-      const miss = await request(app)
-        .put(`/items/${item.id}?user_id=2`)
-        .send({ name: 'Hacked', user_id: 2 });
-      expect(miss.status).toBe(404);
-    });
-  });
-
   describe('Relation ID Mapping', () => {
     // Documentation: relationIdMapping for foreign key mapping
     test('relationIdMapping maps external IDs to internal foreign keys', async () => {
@@ -946,5 +920,68 @@ describe('Documentation Examples: update.md - relationNotFound', () => {
     const saved = await Project.findOne({ where: { name: 'Docs' } });
     expect(saved.project_type_id).toBe(type.id);
     expect(saved.owner_id).toBe(owner.id);
+  });
+
+  describe('Request Format: query parameters and scope', () => {
+    let sequelize;
+
+    afterEach(async () => {
+      if (sequelize) {
+        await sequelize.close();
+        sequelize = null;
+      }
+    });
+
+    test('documented: query parameters are ignored, whatever their value', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+      await seedItem(Item, { id: 1, name: 'Published', status: 'published' });
+
+      // PUT /items/1?status=draft updates item 1 whatever its status
+      const res = await request(app)
+        .put('/items/1?status=draft')
+        .send({ name: 'Final', status: 'draft' });
+      expect(res.status).toBe(200);
+      expect((await Item.findByPk(1)).name).toBe('Final');
+
+      // an unknown or misspelled parameter is not an error
+      const typo = await request(app)
+        .put('/items/1?stauts=draft')
+        .send({ name: 'Final', status: 'draft' });
+      expect(typo.status).toBe(200);
+    });
+
+    test('documented: a body cannot move the record out of the WHERE clause (another tenant)', async () => {
+      const tenantScope = (req, res, next) => {
+        req.apialize.applyWhere({ user_id: 5 });
+        next();
+      };
+      const ctx = await buildAppAndModel({ updateOptions: { middleware: [tenantScope] } });
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+      await seedItem(Item, { id: 1, name: 'Mine', status: 'draft', user_id: 5 });
+
+      const moved = await request(app).put('/items/1').send({ name: 'Moved', user_id: 6 });
+      expect(moved.status).toBe(404);
+      const item = await Item.findByPk(1);
+      expect([item.name, item.user_id]).toEqual(['Mine', 5]);
+
+      const kept = await request(app).put('/items/1').send({ name: 'Renamed', user_id: 5 });
+      expect(kept.status).toBe(200);
+      expect((await Item.findByPk(1)).name).toBe('Renamed');
+    });
+
+    test('documented: modelOptions.where is checked after the write too', async () => {
+      const ctx = await buildAppAndModel({ modelOptions: { where: { status: 'draft' } } });
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+      await seedItem(Item, { id: 1, name: 'Draft', status: 'draft' });
+
+      const res = await request(app).put('/items/1').send({ name: 'Draft', status: 'published' });
+
+      expect(res.status).toBe(404);
+      expect((await Item.findByPk(1)).status).toBe('draft');
+    });
   });
 });

@@ -8,7 +8,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
-const { DataTypes } = require('sequelize');
+const { DataTypes, Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
 const { list, search, single, create, update, patch, destroy } = require('../../src');
 
@@ -478,6 +478,179 @@ describe('Documentation Examples: hooks.md', () => {
         await request(app).delete('/items/1');
 
         expect(hasTransaction).toBe(true);
+      });
+    });
+
+    describe('context.where is read-only', () => {
+      // Runs `change` in a destroy pre hook and returns the response, what the
+      // hook threw, and whether the record survived.
+      async function changeInDestroyHook(change, modelOptions = {}) {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+        let caught;
+        app.use(
+          '/items',
+          destroy(
+            Item,
+            {
+              pre: async context => {
+                try {
+                  change(context);
+                } catch (err) {
+                  caught = err;
+                  throw err;
+                }
+              },
+            },
+            modelOptions,
+          ),
+        );
+        const res = await request(app).delete('/items/1');
+        return { res, caught, survived: (await Item.findByPk(1)) !== null };
+      }
+
+      const changes = [
+        ['assigning it', context => (context.where = { id: '2' })],
+        ['setting a key', context => (context.where.id = '2')],
+        ['deleting a key', context => delete context.where.id],
+      ];
+
+      test.each(changes)('%s throws and deletes nothing', async (_name, change) => {
+        const { res, caught, survived } = await changeInDestroyHook(change);
+
+        expect(res.status).toBe(500);
+        expect(caught.message).toMatch(/context\.where is read-only/);
+        expect(survived).toBe(true);
+      });
+
+      test('changing a nested array, such as context.where[Op.and].push(...), throws', async () => {
+        // With modelOptions.where set, the where clause is { [Op.and]: [...] }.
+        const { res, caught, survived } = await changeInDestroyHook(
+          context => context.where[Op.and].push({ category: 'books' }),
+          { where: { category: 'electronics' } },
+        );
+
+        expect(res.status).toBe(500);
+        expect(caught.message).toMatch(/context\.where is read-only/);
+        expect(survived).toBe(true);
+      });
+
+      test('assigning it throws on every operation', async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+        const assign = async context => {
+          context.where = {};
+        };
+        app.use('/l', list(Item, { pre: assign }));
+        app.use('/s', search(Item, { pre: assign }));
+        app.use('/g', single(Item, { pre: assign }));
+        app.use('/c', create(Item, { pre: assign }));
+        app.use('/u', update(Item, { pre: assign }));
+        app.use('/p', patch(Item, { pre: assign }));
+
+        const responses = [
+          await request(app).get('/l'),
+          await request(app).post('/s/search').send({}),
+          await request(app).get('/g/1'),
+          await request(app).post('/c').send({ name: 'New' }),
+          await request(app).put('/u/1').send({ name: 'Changed' }),
+          await request(app).patch('/p/1').send({ name: 'Changed' }),
+        ];
+
+        expect(responses.map(r => r.status)).toEqual([500, 500, 500, 500, 500, 500]);
+        expect(await Item.count()).toBe(3);
+        expect((await Item.findByPk(1)).name).toBe('Laptop');
+      });
+
+      test('only delete sets it; on other operations it is undefined', async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+        const seen = {};
+        const capture = name => async context => {
+          seen[name] = context.where;
+        };
+        app.use('/l', list(Item, { pre: capture('list') }));
+        app.use('/g', single(Item, { pre: capture('single') }));
+        app.use('/d', destroy(Item, { pre: capture('destroy') }));
+
+        await request(app).get('/l');
+        await request(app).get('/g/1');
+        await request(app).delete('/d/1');
+
+        expect(seen.list).toBeUndefined();
+        expect(seen.single).toBeUndefined();
+        expect(seen.destroy).toMatchObject({ id: '1' });
+      });
+
+      test('reading, spreading or copying it, and passing it to your own queries, work', async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+        let observed;
+        app.use(
+          '/items',
+          destroy(Item, {
+            pre: async context => {
+              const spread = { ...context.where };
+              const copy = Object.assign({}, context.where);
+              copy.extra = true; // a copy is an ordinary object
+              observed = {
+                read: context.where.id,
+                spread,
+                copyExtra: copy.extra,
+                matching: await Item.count({
+                  where: context.where,
+                  transaction: context.transaction,
+                }),
+              };
+            },
+          }),
+        );
+
+        const res = await request(app).delete('/items/1');
+
+        expect(res.status).toBe(200);
+        expect(observed).toEqual({ read: '1', spread: { id: '1' }, copyExtra: true, matching: 1 });
+      });
+
+      test('documented example: a tenant filter with applyWhere', async () => {
+        sequelize = createTestDb();
+        const Document = sequelize.define(
+          'Document',
+          {
+            id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+            organization_id: { type: DataTypes.INTEGER, allowNull: false },
+          },
+          { tableName: 'doc_hooks_documents', timestamps: false },
+        );
+        await sequelize.sync({ force: true });
+        await Document.bulkCreate([
+          { id: 1, organization_id: 10 },
+          { id: 2, organization_id: 20 },
+        ]);
+        const app = express();
+        app.use(bodyParser.json());
+        app.use((req, res, next) => {
+          req.user = { orgIds: [10] };
+          next();
+        });
+
+        app.use(
+          '/documents',
+          destroy(Document, {
+            // --- documentation example ---
+            pre: async context => {
+              context.applyWhere({ organization_id: { [Op.in]: context.req.user.orgIds } });
+            },
+            // --- end example ---
+          }),
+        );
+
+        const other = await request(app).delete('/documents/2?organization_id=20');
+        expect(other.status).toBe(404);
+        expect(await Document.findByPk(2)).not.toBeNull();
+
+        const own = await request(app).delete('/documents/1');
+        expect(own.status).toBe(200);
       });
     });
 

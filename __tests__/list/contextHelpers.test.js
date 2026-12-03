@@ -160,19 +160,19 @@ describe('req.apialize Helper Functions', () => {
     );
   });
 
-  test('req.apialize.applyWhereIfNotExists should only add non-existing conditions', async () => {
+  test('req.apialize.applyWhere with mode fallback only adds non-existing conditions', async () => {
     app.use(
       '/items',
       list(Item, {
         pre: async context => {
           // First add a condition
-          context.applyWhere({ tenant_id: 1 });
+          context.applyWhere({ tenant_id: 1 }, { mode: 'fallback' });
 
           // Try to add the same condition - should not override
-          context.applyWhereIfNotExists({ tenant_id: 2 });
+          context.applyWhere({ tenant_id: 2 }, { mode: 'fallback' });
 
           // Add a new condition - should work
-          context.applyWhereIfNotExists({ status: 'active' });
+          context.applyWhere({ status: 'active' }, { mode: 'fallback' });
 
           return { conditionalApplied: true };
         },
@@ -193,12 +193,16 @@ describe('req.apialize Helper Functions', () => {
       '/items',
       list(Item, {
         pre: async context => {
-          // Add some conditions
-          context.applyWhere({
-            tenant_id: 1,
-            status: 'active',
-            category: 'electronics',
-          });
+          // Add some conditions; 'fallback' stores them under their keys,
+          // so removeWhere can take them out again
+          context.applyWhere(
+            {
+              tenant_id: 1,
+              status: 'active',
+              category: 'electronics',
+            },
+            { mode: 'fallback' },
+          );
 
           // Remove one condition
           context.removeWhere('category');
@@ -267,7 +271,7 @@ describe('req.apialize Helper Functions', () => {
     expect(response.body.data.map(item => item.name).sort()).toEqual(['Desk', 'Laptop']);
   });
 
-  test('req.apialize.applyWhere should overwrite existing conditions', async () => {
+  test('req.apialize.applyWhere ANDs conditions on the same key', async () => {
     app.use(
       '/items',
       list(Item, {
@@ -275,10 +279,10 @@ describe('req.apialize Helper Functions', () => {
           // Apply initial condition
           context.applyWhere({ tenant_id: 1 });
 
-          // Apply conflicting condition - should overwrite
+          // A conflicting condition narrows instead of replacing: tenant 1 AND tenant 2
           context.applyWhere({ tenant_id: 2 });
 
-          return { overwriteTest: true };
+          return { andTest: true };
         },
       }),
     );
@@ -286,6 +290,27 @@ describe('req.apialize Helper Functions', () => {
     const response = await request(app).get('/items');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
+    expect(response.body.data).toHaveLength(0);
+  });
+
+  test('removeWhere + applyWhere changes a condition set with fallback', async () => {
+    app.use(
+      '/items',
+      list(Item, {
+        pre: async context => {
+          context.applyWhere({ tenant_id: 1 }, { mode: 'fallback' });
+
+          // Override: remove the fallback condition, then apply the new one
+          context.removeWhere('tenant_id');
+          context.applyWhere({ tenant_id: 2 });
+
+          return { overrideTest: true };
+        },
+      }),
+    );
+
+    const response = await request(app).get('/items');
+    expect(response.status).toBe(200);
     expect(response.body.data).toHaveLength(1); // Only tenant 2 item (Phone)
     expect(response.body.data[0].tenant_id).toBe(2);
     expect(response.body.data[0].name).toBe('Phone');
@@ -296,10 +321,12 @@ describe('req.apialize Helper Functions', () => {
       '/items',
       list(Item, {
         pre: async context => {
-          // Apply multiple conditions in sequence
+          // Apply multiple conditions in sequence; status is a default
           context.applyWhere({ tenant_id: 1 });
-          context.applyWhere({ status: 'active' });
-          context.applyWhere({ status: 'inactive' }); // Should overwrite active
+          context.applyWhere({ status: 'active' }, { mode: 'fallback' });
+          // Change the default
+          context.removeWhere('status');
+          context.applyWhere({ status: 'inactive' });
 
           return { sequentialTest: true };
         },

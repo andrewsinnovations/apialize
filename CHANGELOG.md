@@ -60,6 +60,90 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   check turned off with `validate: false`. See
   [Data Type Validation](documentation/dataTypeValidation.md).
 
+- **`applyWhereIfNotExists` is removed**, along with its deprecated
+  `apply_where_if_not_exists` alias. Use `applyWhere(where, { mode: 'fallback' })`,
+  which behaves the same. It was unsafe for access control without saying so:
+  on single, update, patch and delete, query parameters were copied into the
+  where clause before middleware and hooks run, so a client sending
+  `?organization_id=20` set the key first and the "if not exists" filter was
+  skipped, letting them read, change or delete another organization's
+  records. The new mode's name and documentation make plain that the client's
+  value wins. For tenant and ownership filters use plain `applyWhere`, which
+  now ANDs its conditions in (see below).
+
+- **`context.where` is read-only; changing it throws.** The query is built from
+  `req.apialize.options.where`, so a change was silently ignored: a tenant or
+  ownership filter written as `context.where = ...` or
+  `context.where.organization_id = ...` in a hook protected nothing, and a
+  delete went ahead on records it was meant to exclude. Now assigning it,
+  setting or deleting a key, or changing a nested object or array throws, on
+  every operation. Use `context.applyWhere()` (or `replaceWhere` /
+  `removeWhere`). Reading, copying and passing it to Sequelize are unchanged,
+  and it is typed `readonly` in `index.d.ts`. In delete `pre` hooks it now
+  includes `modelOptions.where`, matching the query that runs.
+
+- **`applyWhere` ANDs by default, and there is no `'replace'`.** A second
+  `applyWhere` on the same key used to replace the first; now both apply
+  (`applyWhere({ status: 'active' }); applyWhere({ status: 'archived' })`
+  matches nothing). This makes the plain call safe for tenant and ownership
+  filters: a client's `?organization_id=` can no longer replace it. To change a
+  condition set with `{ mode: 'fallback' }` or by a query parameter, call
+  `removeWhere(key)` and then `applyWhere`. `removeWhere` does not remove
+  conditions added in the default mode; only `replaceWhere` does.
+
+- **`applyOptions({ where })` and `applyScope` / `applyScopes` AND their where
+  in.** They used to merge it key by key, which replaced a condition under the
+  same key and dropped symbol keys such as `Op.and`, `Op.or` and `Op.in`
+  conditions, erasing a tenant filter applied earlier.
+
+- **POST, PUT and PATCH ignore query parameters.** Create, update, patch, and
+  member routes and actions using these methods, no longer copy query
+  parameters into the where clause. `PUT /items/1?user_id=1` used to update
+  item 1 only if its `user_id` was 1; it now updates it whatever its
+  `user_id`. These writes take their input from the body only. Restrict which
+  records can be changed with `applyWhere` or `modelOptions.where`.
+
+- **Query parameters on single and delete are checked.** A column that does
+  not exist is now a 400 `INVALID_QUERY` (it was a 500), and
+  `allowFilteringOn` / `blockFilteringOn`, if set, apply (see Added), also on
+  `GET` / `DELETE` member routes and `HEAD`. A list set as a `createApialize`
+  default now applies to these operations too.
+
+- **Update and patch return 404 when the write would move the record out of
+  the request's where clause**, and roll the write back. The where built from
+  `applyWhere` and `modelOptions.where` is checked again after the save, so a
+  body cannot move a record to another tenant. Update already did this for
+  plain `key: value` conditions, but not for operators or conditions under
+  `Op.and`; patch never did.
+
+- **List and search filters match what the documentation says.** See
+  [How Values Are Matched](documentation/filtering.md#how-values-are-matched).
+  - `?field=value` (and `{ "field": "value" }` in search) on a text column is
+    now an exact, case-sensitive match. It was a case-insensitive `LIKE`, so
+    `?name=alpha` also matched `Alpha`, and `_` and `%` in the value were
+    wildcards (`?sku=AB_1` matched `ABX1`). Use `:ieq` for a case-insensitive
+    match.
+  - `:ieq` is now `LOWER(column) = LOWER(value)`. It was an unescaped `LIKE`
+    with the same wildcard problem.
+  - An unknown operator is a 400 `INVALID_QUERY`. It was ignored, so a
+    misspelled `?price:greaterThan=10` returned every record.
+  - On SQLite, `contains`, `startsWith`, `endsWith` and their `not` and `i`
+    forms now match `_` and `%` literally, and the case-sensitive ones respect
+    case. An escaped pattern matched nothing there (SQLite's `LIKE` has no
+    default escape character) and `LIKE` ignored case. Postgres and MySQL
+    already escaped them.
+  - Two exceptions remain. Case-sensitivity follows the database's collation,
+    so on MySQL's default collations equality and `contains` still ignore
+    case. And filtering a foreign key by its mapped external id
+    (`?album_id:contains=...` with relation ID mapping) still uses `LIKE` for
+    `ieq` and the text operators; filter on the include path (`album.id`)
+    instead. See
+    [Relation ID Mapping](documentation/relationIdMapping.md#filter-operators).
+
+- **Related bulk delete now runs hooks, `authorize` and scopes.** Existing
+  delete `pre`/`post` hooks also run for `DELETE /parent/:id/<related>`,
+  including the dry run; see Fixed.
+
 ### Changed
 
 - **camelCase is now the canonical spelling of every apialize option.** Apialize
@@ -255,6 +339,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`applyWhere(where, { mode })`** with two modes. `applyMultipleWhere` takes
+  the same options.
+
+  | `mode`            | What it does                                                                                               |
+  | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+  | `'and'` (default) | ANDs the condition in. Nothing applied later (a query parameter, `applyWhere`, `removeWhere`) can widen it |
+  | `'fallback'`      | Sets the condition only if its key is not set yet, as `applyWhereIfNotExists` did                          |
+
+  An unknown mode or option throws; `'replace'` throws with a pointer to
+  `removeWhere` + `applyWhere`. See
+  [Context Helpers](documentation/contextHelpers.md#applyWhere).
+
+- **Related bulk delete takes list's filter syntax.**
+  `DELETE /users/1/posts?id:in=4,7,9`, `?created_at:lt=2025-01-01`,
+  `?title:icontains=test` and every other
+  [filter operator](documentation/filtering.md#filter-operators) select what
+  is deleted, checked against `allowFilteringOn` / `blockFilteringOn` and
+  resolved through `aliases`, and matched as list now matches them (see
+  Breaking). It adds rules of its own, since a filter that matched too much
+  would delete records: a value of the wrong type (`views:gt=abc`) is a 400,
+  a repeated parameter means `in`, only the model's own columns can be
+  filtered, and exactly the ids the request matched (and reports) are
+  deleted. See
+  [Bulk Delete](documentation/singleRelatedModels.md#choosing-what-to-delete).
+
+- **`allowFilteringOn` / `blockFilteringOn` on single and delete**, including
+  related bulk delete and `GET` / `DELETE` member routes. These operations
+  copy query parameters into the where clause; those client filters are now
+  checked against the same lists as list and search filters. A column is
+  matched under its attribute name, database column and alias. See
+  [Query parameter filters](documentation/filtering.md#query-parameter-filters-on-single-and-delete).
+
 - **`formatError` option** on every operation, action, member route and
   `createApialize` (including a top-level shortcut). It is called as
   `formatError(error, req, context)` for every error response apialize sends,
@@ -309,6 +425,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in `src`, so it covers names deprecated later without changes.
 
 ### Fixed
+
+- **Related bulk delete ignored `authorize`, scopes and hooks.**
+  `DELETE /parent/:id/<related>` (with `allowBulkDelete`) queried and deleted
+  directly, so `authorize: () => false` still deleted every record, model
+  `scopes` and `modelOptions.where` were not applied, and `pre`/`post` hooks,
+  the transaction and `formatError` were skipped. It now runs through the same
+  operation handler as the member `DELETE`; the dry run is gated by `authorize`
+  too. Hooks can tell the requests apart with `context.bulk`, `context.dryRun`
+  and `context.ids`.
+
+- **`DELETE /:id` ignored `modelOptions.where`.** A record outside the
+  configured where was deleted. It is now combined with the request's filters
+  using AND, so a record outside it returns 404, and a query parameter can
+  narrow the configured where but not override it. Bulk delete does the same.
+
+- **A query parameter could override `modelOptions.where` on single, `HEAD`,
+  update, patch and member routes.** (Update and patch now ignore query
+  parameters altogether; see Breaking.) With `modelOptions: { where: { status:
+'draft' } }`, `PUT /items/2?status=published` changed a published record.
+  The configured where is now ANDed with the request's filters everywhere.
+
+- **Patch with no updatable fields ignored the request's filters.** Its
+  existence check looked the record up by id alone, so `PATCH /items/2 {}`
+  answered 200 for a record outside a tenant filter. It now applies them.
+
+- **Patch could move a record out of a tenant or ownership filter** by
+  changing the filtered column in the body. See Breaking.
+
+- **`HEAD` answered 500 for a bad query parameter.** It now answers 400.
 
 - **Written values are checked against every common column type, and converted
   where the intent is clear.** Create, update and patch only checked `INTEGER`,

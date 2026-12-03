@@ -1,3 +1,4 @@
+const { Op } = require('sequelize');
 const { createHelpers } = require('../src/contextHelpers');
 
 describe('applyInclude helper', () => {
@@ -75,9 +76,37 @@ describe('applyOptions helper', () => {
     helpers.applyWhere({ tenant_id: 1 });
     helpers.applyOptions({ where: { status: 'active' } });
 
+    // Both are ANDed in through Op.and, so neither can widen the other.
     expect(req.apialize.options.where).toEqual({
-      tenant_id: 1,
-      status: 'active',
+      [Op.and]: [{ tenant_id: 1 }, { status: 'active' }],
+    });
+  });
+
+  test('keeps the Op.and list: an earlier applyWhere condition is not dropped', () => {
+    const req = makeReq();
+    const helpers = createHelpers(req);
+
+    helpers.applyWhere({ organization_id: { [Op.in]: [10] } });
+    helpers.applyOptions({ where: { organization_id: 20, [Op.or]: [{ a: 1 }, { b: 2 }] } });
+
+    expect(req.apialize.options.where).toEqual({
+      [Op.and]: [
+        { organization_id: { [Op.in]: [10] } },
+        { organization_id: 20 },
+        { [Op.or]: [{ a: 1 }, { b: 2 }] },
+      ],
+    });
+  });
+
+  test('does not replace a condition set under the key (such as a query parameter)', () => {
+    const req = { apialize: { options: { where: { status: 'from-client' } } } };
+    const helpers = createHelpers(req);
+
+    helpers.applyOptions({ where: { status: 'active' } });
+
+    expect(req.apialize.options.where).toEqual({
+      status: 'from-client',
+      [Op.and]: [{ status: 'active' }],
     });
   });
 
@@ -121,7 +150,7 @@ describe('applyOptions helper', () => {
       limit: 25,
     });
 
-    expect(req.apialize.options.where).toEqual({ tenant_id: 1 });
+    expect(req.apialize.options.where).toEqual({ [Op.and]: [{ tenant_id: 1 }] });
     expect(req.apialize.options.include).toEqual([{ model: 'A', as: 'a' }]);
     expect(req.apialize.options.limit).toBe(25);
   });
@@ -133,7 +162,7 @@ describe('applyOptions helper', () => {
     helpers.applyWhere({ tenant_id: 1 });
     helpers.applyOptions(null);
 
-    expect(req.apialize.options.where).toEqual({ tenant_id: 1 });
+    expect(req.apialize.options.where).toEqual({ [Op.and]: [{ tenant_id: 1 }] });
   });
 
   test('camelCase alias is also available', () => {

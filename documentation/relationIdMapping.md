@@ -458,6 +458,8 @@ GET /songs?artist.id:in=artist-beethoven,artist-mozart
 GET /songs?album.id:neq=album-sym5
 ```
 
+Filters on the include path (`artist.id`, `album.id`) are matched as described in [How Values Are Matched](filtering.md#how-values-are-matched). Filters on the foreign key itself (`?album_id=album-sym5`) also take the external id, but there `ieq` and the text operators (`contains`, `startsWith` and so on) use the database's `LIKE`, so on SQLite `?album_id:contains=SYM` ignores case. Use equality, `in`, `notIn` and `neq` on the foreign key, or filter on the include path.
+
 ### Search Body Filters
 
 ```http

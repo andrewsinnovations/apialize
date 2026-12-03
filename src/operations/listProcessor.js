@@ -519,5 +519,6 @@ async function processListRequest(context, config, req, res) {
 }
 
 module.exports = {
+  setupFilteringParameters,
   processListRequest,
 };

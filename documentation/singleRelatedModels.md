@@ -302,6 +302,53 @@ app.use(
 // With ?confirm=true: Deletes all posts and returns { success: true, deleted: 3, ids: [1, 2, 3] }
 ```
 
+### Choosing What to Delete
+
+Bulk delete reads its query string as [list](list.md) does, with the [filter operators](filtering.md#filter-operators): `?field=value` and `?field:operator=value`. Only matching records of the parent are deleted. Run the request without `confirm` first to see which ids match.
+
+```http
+DELETE /users/1/posts?status=draft                          -> drafts only
+DELETE /users/1/posts?id:in=4,7,9                           -> these three posts
+DELETE /users/1/posts?created_at:lt=2025-01-01&views:lt=10  -> old posts with few views
+DELETE /users/1/posts?title:icontains=test                  -> titles containing "test", any case
+DELETE /users/1/posts?status=draft&status=archived          -> a repeated field means "in"
+DELETE /users/1/posts?confirm=true&status=draft             -> deletes the drafts
+```
+
+Filters are matched as described in [How Values Are Matched](filtering.md#how-values-are-matched): `?field=value` is an exact, case-sensitive match, `_` and `%` are literal, `:ieq` ignores case, and an unknown operator is a `400`. Bulk delete adds a few rules of its own, because a filter that matched more than intended would delete records:
+
+- A value of the wrong type for an equality or comparison (`views:gt=abc`) is a `400`. (List compares it as given.)
+- An unknown column is a `400`.
+- Only the related model's own columns can be filtered on. A related-model path such as `?Author.name=` is a `400`.
+- `allowFilteringOn` / `blockFilteringOn` and `aliases` apply as they do for list. A refused field is a `400`, on the dry run as well as the confirmed delete.
+- The records deleted are exactly the ids the request matched, which the response lists.
+
+```javascript
+app.use(
+  '/users',
+  single(User, {
+    related: [
+      {
+        model: Post,
+        operations: ['list', 'delete'],
+        perOperation: {
+          delete: { allowBulkDelete: true, allowFilteringOn: ['status', 'created_at'] },
+        },
+      },
+    ],
+  }),
+);
+
+// DELETE /users/1/posts?confirm=true&created_at:lt=2025-01-01 -> deletes user 1's posts from before 2025
+// DELETE /users/1/posts?views:lt=10                           -> 400 (views is not in allowFilteringOn)
+```
+
+### Scope and Lifecycle
+
+The filters can only narrow what is deleted. They are combined using AND with the parent filter (`user_id = 1` above), `modelOptions.where` and any [`applyWhere`](contextHelpers.md#applyWhere) condition, so `?user_id:in=1,2` still deletes only user 1's posts.
+
+Bulk delete runs through the same lifecycle as a single delete: `authorize`, model `scopes`, `modelOptions.where`, `pre`/`post` hooks, the transaction and `formatError` all apply, to the dry run as well as the confirmed delete. A bad filter is reported after `authorize` and the `pre` hooks. `context.where` in a hook includes the client's filters. Hooks can tell the two requests apart with `context.bulk` (always `true` here), `context.dryRun` (`true` without confirmation), and, in `post` hooks, `context.ids` (the matching ids).
+
 ## Nested Related Models
 
 Related models can have their own related models, creating deeply nested endpoints:

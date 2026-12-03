@@ -82,7 +82,7 @@ When returning data to clients, internal names are transformed back to external 
 
 ### Query Parameter Transformation
 
-For list and search operations, query parameters and filters use external names:
+For list, search, single and delete, query parameters and filters use external names (`POST`, `PUT` and `PATCH` ignore query parameters):
 
 ```
 GET /persons?name=John Doe
@@ -94,14 +94,15 @@ GET /persons?name=John Doe
 
 Field aliases are supported across all apialize operations:
 
-| Operation           | Input Mapping | Output Mapping | Filter/Query Mapping |
-| ------------------- | ------------- | -------------- | -------------------- |
-| [list](list.md)     | N/A           | ✓              | ✓                    |
-| [search](search.md) | N/A           | ✓              | ✓                    |
-| [single](single.md) | N/A           | ✓              | N/A                  |
-| [create](create.md) | ✓             | N/A            | N/A                  |
-| [update](update.md) | ✓             | N/A            | N/A                  |
-| [patch](patch.md)   | ✓             | N/A            | N/A                  |
+| Operation             | Input Mapping | Output Mapping | Filter/Query Mapping |
+| --------------------- | ------------- | -------------- | -------------------- |
+| [list](list.md)       | N/A           | ✓              | ✓                    |
+| [search](search.md)   | N/A           | ✓              | ✓                    |
+| [single](single.md)   | N/A           | ✓              | ✓                    |
+| [create](create.md)   | ✓             | N/A            | N/A                  |
+| [update](update.md)   | ✓             | N/A            | N/A                  |
+| [patch](patch.md)     | ✓             | N/A            | N/A                  |
+| [destroy](destroy.md) | N/A           | N/A            | ✓                    |
 
 ## Configuration
 

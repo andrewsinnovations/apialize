@@ -82,10 +82,12 @@ describe('included models filtering and ordering for list and search operations'
       const { Artist, Album, app } = ctx;
       await seed(Artist, Album);
 
-      // Default equality on string is case-insensitive: lower-case query matches 'Prince'
-      const res = await request(app).get('/albums?artist.name=prince&api:orderBy=id');
+      // Default equality is exact: 'Prince' matches, lower-case 'prince' does not
+      const res = await request(app).get('/albums?artist.name=Prince&api:orderBy=id');
       expect(res.status).toBe(200);
       expect(titles(res)).toEqual(['Purple Rain', '1999']);
+      const lower = await request(app).get('/albums?artist.name=prince&api:orderBy=id');
+      expect(titles(lower)).toEqual([]);
 
       // Explicit case-insensitive equality operator also works
       const res2 = await request(app).get('/albums?artist.name:ieq=PRINCE&api:orderBy=id');
@@ -99,7 +101,7 @@ describe('included models filtering and ordering for list and search operations'
       await seed(Artist, Album);
 
       // Test with list operation
-      const listRes = await request(app).get('/albums?artist.name=prince&api:orderBy=id');
+      const listRes = await request(app).get('/albums?artist.name=Prince&api:orderBy=id');
       expect(listRes.status).toBe(200);
       const listTitles = titles(listRes);
 
@@ -107,7 +109,7 @@ describe('included models filtering and ordering for list and search operations'
       const searchRes = await request(app)
         .post('/albums/search')
         .send({
-          filtering: { 'artist.name': 'prince' },
+          filtering: { 'artist.name': 'Prince' },
           ordering: { orderBy: 'id' },
         });
       expect(searchRes.status).toBe(200);
@@ -338,7 +340,7 @@ describe('included models filtering and ordering for list and search operations'
       await seed(Label, Artist, Album);
 
       const res = await request(app).get(
-        '/albums?artist.label.name=warner&api:orderBy=artist.label.name,artist.name',
+        '/albums?artist.label.name=Warner&api:orderBy=artist.label.name,artist.name',
       );
       expect(res.status).toBe(200);
       // Only prince albums (label Warner), ordered by label then artist
@@ -355,7 +357,7 @@ describe('included models filtering and ordering for list and search operations'
       await seed(Label, Artist, Album);
 
       // Test with list operation
-      const listRes = await request(app).get('/albums?artist.label.name=warner&api:orderBy=id');
+      const listRes = await request(app).get('/albums?artist.label.name=Warner&api:orderBy=id');
       expect(listRes.status).toBe(200);
       const listTitles = titles(listRes);
 
@@ -363,7 +365,7 @@ describe('included models filtering and ordering for list and search operations'
       const searchRes = await request(app)
         .post('/albums/search')
         .send({
-          filtering: { 'artist.label.name': 'warner' },
+          filtering: { 'artist.label.name': 'Warner' },
           ordering: { orderBy: 'id', direction: 'ASC' },
         });
       expect(searchRes.status).toBe(200);

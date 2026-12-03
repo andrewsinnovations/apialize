@@ -6,6 +6,7 @@ const {
   withTransactionAndHooks,
   withHooksOnly,
   applyEndpointConfiguration,
+  combineWithModelWhere,
   mergeModelAndUserOptions,
   mergeModelAndUserModelOptions,
   resolveInstanceConfig,
@@ -16,10 +17,27 @@ const {
 const { processCreateRequest } = require('./operations/createProcessor');
 const { processUpdateRequest } = require('./operations/updateProcessor');
 const { processPatchRequest } = require('./operations/patchProcessor');
-const { processDestroyRequest } = require('./operations/destroyProcessor');
+const {
+  processDestroyRequest,
+  processBulkDestroyRequest,
+  isBulkDeleteConfirmed,
+  buildDestroyWhere,
+  buildBulkWhere,
+  BULK_FILTER_WHERE,
+} = require('./operations/destroyProcessor');
 const { processListRequest } = require('./operations/listProcessor');
 const { processSearchRequest } = require('./operations/searchProcessor');
 const { processSingleRequest } = require('./operations/singleProcessor');
+
+const { assertQueryFiltersAllowed, buildListStyleFilterWhere } = require('./queryFilters');
+
+/**
+ * Operations whose where clause takes query parameters (copied in by
+ * apializeContext): these check them against allowFilteringOn /
+ * blockFilteringOn. list and search build their filters themselves; create,
+ * update and patch (POST, PUT, PATCH) never take query parameters.
+ */
+const QUERY_FILTERED_OPERATIONS = ['single', 'destroy'];
 
 const OPERATION_TYPES = {
   CREATE: 'create',
@@ -77,11 +95,14 @@ const OPERATION_DEFAULTS = {
   },
   [OPERATION_TYPES.DESTROY]: {
     idMapping: 'id',
+    allowFilteringOn: null,
+    blockFilteringOn: null,
     middleware: [],
     formatError: null,
     pre: null,
     post: null,
     allowForceDestroy: false,
+    aliases: null,
   },
   [OPERATION_TYPES.LIST]: {
     middleware: [],
@@ -135,6 +156,8 @@ const OPERATION_DEFAULTS = {
     middleware: [],
     formatError: null,
     idMapping: 'id',
+    allowFilteringOn: null,
+    blockFilteringOn: null,
     paramName: 'id',
     pre: null,
     post: null,
@@ -406,6 +429,9 @@ function validateOperationConfig(config, operationType, model) {
  * @param {Object} [options={}] - Call-site options
  * @param {Object} [modelOptions={}] - Endpoint model options (scopes/schema)
  * @param {Object} [instanceConfig={}] - Instance-level defaults
+ * @param {Object} [handlerOptions={}] - Internal handler variants
+ * @param {boolean} [handlerOptions.bulk=false] - For destroy: delete every
+ *   record matching the request's filters instead of one record by :id
  * @returns {Object} `{ router, handlers, config }` for the operation builder
  */
 function createOperationHandler(
@@ -414,7 +440,9 @@ function createOperationHandler(
   options = {},
   modelOptions = {},
   instanceConfig = {},
+  handlerOptions = {},
 ) {
+  const isBulkDestroy = handlerOptions.bulk === true && operationType === OPERATION_TYPES.DESTROY;
   const provider = isRecordProvider(model) ? model : null;
   if (provider) {
     validateProviderForOperation(operationType);
@@ -427,7 +455,7 @@ function createOperationHandler(
   const config = buildOperationConfig(configModel, options, operationType, instanceConfig);
   validateOperationConfig(config, operationType, configModel);
 
-  const processor = OPERATION_PROCESSORS[operationType];
+  const processor = isBulkDestroy ? processBulkDestroyRequest : OPERATION_PROCESSORS[operationType];
   if (!processor) {
     throw new Error(`No processor found for operation type: ${operationType}`);
   }
@@ -468,11 +496,41 @@ function createOperationHandler(
       if (provider) {
         contextExtras.provider = provider;
       }
-      if (operationType === OPERATION_TYPES.DESTROY) {
-        const { extractIdFromRequest, getOwnershipWhere, buildWhereClause } = require('./utils');
+      // Pre hooks see the where the delete will run with. It is rebuilt after
+      // them, so conditions they add with applyWhere are included.
+      // Bulk delete reads the query string as list does (?field:operator=value).
+      // A bad filter is reported after authorize and the pre hooks, as list does.
+      let bulkFilter = null;
+      if (isBulkDestroy) {
+        const { getOwnershipWhere } = require('./utils');
+        bulkFilter = buildListStyleFilterWhere(configModel, req, config, ['confirm']);
+        Object.defineProperty(req, BULK_FILTER_WHERE, {
+          value: bulkFilter.where,
+          writable: true,
+          configurable: true,
+        });
+        const where = buildBulkWhere(
+          model,
+          getOwnershipWhere(req),
+          effectiveModelOptions,
+          bulkFilter.where,
+        );
+        contextExtras = {
+          operationType,
+          bulk: true,
+          dryRun: !isBulkDeleteConfirmed(req),
+          where,
+        };
+      } else if (operationType === OPERATION_TYPES.DESTROY) {
+        const { extractIdFromRequest, getOwnershipWhere } = require('./utils');
         const id = extractIdFromRequest(req);
-        const ownershipWhere = getOwnershipWhere(req);
-        const where = buildWhereClause(ownershipWhere, config.idMapping, id);
+        const where = buildDestroyWhere(
+          model,
+          getOwnershipWhere(req),
+          config.idMapping,
+          id,
+          effectiveModelOptions,
+        );
         contextExtras = { operationType, id, where };
       }
 
@@ -493,6 +551,12 @@ function createOperationHandler(
           next,
         },
         async context => {
+          if (bulkFilter && bulkFilter.error) {
+            throw bulkFilter.error;
+          }
+          if (QUERY_FILTERED_OPERATIONS.indexOf(operationType) !== -1) {
+            assertQueryFiltersAllowed(configModel, req, config);
+          }
           return await processor(context, config, req, res);
         },
       );
@@ -549,6 +613,15 @@ function createOperationHandler(
   router.apialize = {
     _descriptor: { model: configModel, operationType, config, provider },
   };
+
+  // Bulk delete parses its query string itself, as list does, so the plain
+  // ?key=value copy into the where clause is turned off.
+  if (isBulkDestroy) {
+    handlers.unshift(function disableAutomaticQueryFilters(req, _res, next) {
+      req._apializeDisableQueryFilters = true;
+      next();
+    });
+  }
 
   return { router, handlers, config };
 }
@@ -672,14 +745,18 @@ function single(model, options, modelOptions, instanceConfig) {
           authorize: config.authorize,
         },
         async context => {
+          assertQueryFiltersAllowed(model, req, config);
           const paramValue = req.params[config.paramName];
           const ownershipWhere = getOwnershipWhere(req);
           const where = buildWhereClause(ownershipWhere, config.idMapping, paramValue);
 
-          const modelWhere = (headModelOptions && headModelOptions.where) || {};
           const reqOptionsWhere =
             (req.apialize && req.apialize.options && req.apialize.options.where) || {};
-          const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, where);
+          const fullWhere = combineWithModelWhere(
+            effectiveModel,
+            Object.assign({}, reqOptionsWhere, where),
+            headModelOptions,
+          );
 
           const countOptions = { where: fullWhere };
           if (isParanoidModel(effectiveModel) && config.allowIncludeDeleted !== false) {
@@ -717,7 +794,8 @@ function single(model, options, modelOptions, instanceConfig) {
       });
 
       if (!res.headersSent) {
-        res.status(500).end();
+        // A rejected query filter is the client's error; HEAD has no body.
+        res.status(error && error.statusCode === 400 ? 400 : 500).end();
       }
     }
   });

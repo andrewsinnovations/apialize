@@ -5,6 +5,7 @@ const {
   notFoundWithRollback,
   normalizeId,
   normalizeRowsWithForeignKeys,
+  combineWithModelWhere,
 } = require('../operationUtils');
 const { flattenResponseData, validateFlatteningConfig } = require('../listUtils');
 const { mapFieldsToExternal } = require('../fieldAliasUtils');
@@ -39,14 +40,19 @@ function convertToPlainObject(recordPayload) {
  * @param {string|number} paramValue - ID parameter from request.
  * @returns {Object} Complete query options for Sequelize findOne.
  */
-function buildQueryOptions(req, modelOptions, ownershipWhere, idMapping, paramValue) {
+function buildQueryOptions(req, model, modelOptions, ownershipWhere, idMapping, paramValue) {
   const where = buildWhereClause(ownershipWhere, idMapping, paramValue);
 
-  const modelWhere = (modelOptions && modelOptions.where) || {};
   const reqOptionsWhere =
     (req.apialize && req.apialize.options && req.apialize.options.where) || {};
 
-  const fullWhere = Object.assign({}, modelWhere, reqOptionsWhere, where);
+  // modelOptions.where is ANDed in, so a query parameter can narrow it but
+  // never replace it.
+  const fullWhere = combineWithModelWhere(
+    model,
+    Object.assign({}, reqOptionsWhere, where),
+    modelOptions,
+  );
 
   const baseOptions = Object.assign({}, modelOptions, req.apialize?.options || {});
   baseOptions.where = fullWhere;
@@ -148,6 +154,7 @@ async function processSingleRequest(context, config, req, _res) {
 
   const queryOptions = buildQueryOptions(
     req,
+    context.model,
     context.modelOptions,
     ownershipWhere,
     config.idMapping,

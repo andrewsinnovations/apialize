@@ -103,11 +103,19 @@ The context object provides access to the request, response, models, and operati
 
 #### Destroy Operation
 
-| Property              | Type          | Description                   |
-| --------------------- | ------------- | ----------------------------- |
-| `context.id`          | `string`      | The record ID from the URL    |
-| `context.where`       | `Object`      | The WHERE clause for deletion |
-| `context.transaction` | `Transaction` | Sequelize transaction         |
+| Property              | Type          | Description                               |
+| --------------------- | ------------- | ----------------------------------------- |
+| `context.id`          | `string`      | The record ID from the URL                |
+| `context.where`       | `Object`      | The WHERE clause for deletion (read-only) |
+| `context.transaction` | `Transaction` | Sequelize transaction                     |
+
+`context.where` is read-only all the way down, on every operation: assigning it, setting or deleting a key in it, or changing a nested object or array (such as `context.where[Op.and].push(...)`) throws. The query is built from `req.apialize.options.where`, so the change would otherwise be silently ignored. Reading, spreading or copying it, and passing it to your own Sequelize queries, work as normal. Only delete sets it; on other operations it is `undefined`. To add a tenant or ownership filter, use `context.applyWhere()`; by default its conditions are ANDed in, so nothing applied later can widen them (see [applyWhere](contextHelpers.md#applyWhere)):
+
+```javascript
+pre: async context => {
+  context.applyWhere({ organization_id: { [Op.in]: context.req.user.orgIds } });
+};
+```
 
 #### List/Search Operations
 
@@ -130,15 +138,14 @@ The context object includes helper functions for common operations. See [Context
 
 ### Query Helpers
 
-| Helper                              | Description                                   |
-| ----------------------------------- | --------------------------------------------- |
-| `applyWhere(conditions)`            | Add WHERE conditions to the query             |
-| `applyMultipleWhere(array)`         | Apply multiple WHERE conditions at once       |
-| `applyWhereIfNotExists(conditions)` | Add WHERE conditions only if they don't exist |
-| `removeWhere(keys)`                 | Remove conditions from WHERE clause           |
-| `replaceWhere(newWhere)`            | Replace entire WHERE clause                   |
-| `applyScope(name, ...args)`         | Apply a Sequelize scope                       |
-| `applyScopes(array)`                | Apply multiple scopes at once                 |
+| Helper                                | Description                                                                              |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `applyWhere(conditions, options?)`    | Add WHERE conditions, ANDed in by default; `{ mode: 'fallback' }` sets a default instead |
+| `applyMultipleWhere(array, options?)` | Apply multiple WHERE conditions at once                                                  |
+| `removeWhere(keys)`                   | Remove conditions from WHERE clause                                                      |
+| `replaceWhere(newWhere)`              | Replace entire WHERE clause                                                              |
+| `applyScope(name, ...args)`           | Apply a Sequelize scope                                                                  |
+| `applyScopes(array)`                  | Apply multiple scopes at once                                                            |
 
 ### Body Helpers (create/update/patch only)
 

@@ -92,6 +92,119 @@ function applyEndpointConfiguration(model, modelOptions) {
   return effectiveModel;
 }
 
+const READ_ONLY_WHERE_MESSAGE =
+  'context.where is read-only: changing it does not change the query. ' +
+  'Use context.applyWhere() (or replaceWhere/removeWhere) to change the where clause.';
+
+function throwReadOnlyWhere() {
+  throw new Error(READ_ONLY_WHERE_MESSAGE);
+}
+
+/**
+ * Whether a value inside a where clause gets a read-only view: plain objects
+ * and arrays only. Dates, Buffers and Sequelize objects (literal, fn, col,
+ * where) are left as they are, since a Proxy would break their methods.
+ *
+ * @param {*} value - The value to check
+ * @returns {boolean} True for plain objects and arrays
+ */
+function isWrappableWhereValue(value) {
+  if (Array.isArray(value)) {
+    return true;
+  }
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+// One view per underlying object, so context.where === context.where.
+const readOnlyWhereViews = new WeakMap();
+
+const READ_ONLY_WHERE_HANDLER = {
+  get(target, key, receiver) {
+    return readOnlyWhereView(Reflect.get(target, key, receiver));
+  },
+  set: throwReadOnlyWhere,
+  deleteProperty: throwReadOnlyWhere,
+  defineProperty: throwReadOnlyWhere,
+  setPrototypeOf: throwReadOnlyWhere,
+  preventExtensions: throwReadOnlyWhere,
+};
+
+/**
+ * Returns a read-only view of a where clause, all the way down: setting,
+ * deleting or defining a key throws, in nested objects and arrays too (so
+ * `where[Op.and].push(...)` throws as well). Reading, iterating, spreading and
+ * passing it to Sequelize work as on the original. The throw does not depend
+ * on strict mode, unlike Object.freeze.
+ *
+ * @param {*} value - The where clause, or a value inside it
+ * @returns {*} The read-only view, or the value itself if it is not wrappable
+ */
+function readOnlyWhereView(value) {
+  if (!isWrappableWhereValue(value)) {
+    return value;
+  }
+  let view = readOnlyWhereViews.get(value);
+  if (!view) {
+    view = new Proxy(value, READ_ONLY_WHERE_HANDLER);
+    readOnlyWhereViews.set(value, view);
+  }
+  return view;
+}
+
+/**
+ * Defines `context.where` as read-only, all the way down. The where clause a
+ * query runs with is built from req.apialize.options.where, so changing
+ * context.where (assigning it, or setting a key in it) would be silently
+ * ignored; for a tenant or ownership filter that means deleting or changing
+ * records the filter was meant to protect. Any change throws instead.
+ * Apialize itself sets it through setContextWhere.
+ *
+ * @param {Object} ctx - The context to define the property on
+ */
+function defineReadOnlyWhere(ctx) {
+  Object.defineProperty(ctx, '_where', { value: undefined, writable: true });
+  Object.defineProperty(ctx, 'where', {
+    enumerable: true,
+    get() {
+      return readOnlyWhereView(this._where);
+    },
+    set: throwReadOnlyWhere,
+  });
+}
+
+/**
+ * Sets the where clause exposed to hooks as `context.where`.
+ *
+ * @param {Object} ctx - The operation context
+ * @param {Object} where - The where clause the operation runs with
+ */
+function setContextWhere(ctx, where) {
+  ctx._where = where;
+}
+
+/**
+ * Copies operation-specific values onto the context, routing `where` through
+ * setContextWhere since context.where cannot be assigned.
+ *
+ * @param {Object} ctx - The operation context
+ * @param {Object} extras - Values to copy
+ */
+function applyContextExtras(ctx, extras) {
+  const keys = Object.keys(extras);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (key === 'where') {
+      setContextWhere(ctx, extras.where);
+    } else {
+      ctx[key] = extras[key];
+    }
+  }
+}
+
 function createBaseContext(params) {
   const ctx = {};
   ctx.req = params.req;
@@ -108,6 +221,7 @@ function createBaseContext(params) {
   // Deprecated snake_case spellings: still readable, reported once when read.
   defineDeprecatedProperty(ctx, 'model_options', 'modelOptions', 'context property');
   defineDeprecatedProperty(ctx, 'id_mapping', 'idMapping', 'context property');
+  defineReadOnlyWhere(ctx);
 
   ctx.transaction = undefined;
   ctx.preResult = undefined;
@@ -497,6 +611,31 @@ function getSequelizeOperator(model) {
     return model.sequelize.Sequelize.Op;
   }
   return require('sequelize').Op;
+}
+
+/**
+ * Combines a where clause built from the request with the endpoint's
+ * modelOptions.where using AND, so the request can only narrow the configured
+ * where, never override it. Returns `where` unchanged when there is no
+ * modelOptions.where.
+ *
+ * @param {Object} model - Sequelize model
+ * @param {Object} where - Where built from the request
+ * @param {Object} modelOptions - Endpoint model options
+ * @returns {Object} The combined where clause
+ */
+function combineWithModelWhere(model, where, modelOptions) {
+  const modelWhere = modelOptions && modelOptions.where;
+  const hasModelWhere =
+    modelWhere &&
+    typeof modelWhere === 'object' &&
+    (Object.keys(modelWhere).length > 0 || Object.getOwnPropertySymbols(modelWhere).length > 0);
+  if (!hasModelWhere) {
+    return where;
+  }
+
+  const Op = getSequelizeOperator(model || {});
+  return { [Op.and]: [modelWhere, where] };
 }
 
 function createIdMapping(records, pkField, idField) {
@@ -969,7 +1108,7 @@ async function withTransactionAndHooks(config, run) {
   });
 
   if (params.contextExtras) {
-    Object.assign(context, params.contextExtras);
+    applyContextExtras(context, params.contextExtras);
   }
 
   const authorized = await runAuthorize(params, context);
@@ -1045,7 +1184,7 @@ async function withHooksOnly(config, run) {
   });
 
   if (params.contextExtras) {
-    Object.assign(context, params.contextExtras);
+    applyContextExtras(context, params.contextExtras);
   }
 
   const authorized = await runAuthorize(params, context);
@@ -1587,6 +1726,9 @@ module.exports = {
   normalizeRows: normalizeRows,
   normalizeRowsWithForeignKeys: normalizeRowsWithForeignKeys,
   applyEndpointConfiguration: applyEndpointConfiguration,
+  setContextWhere: setContextWhere,
+  combineWithModelWhere: combineWithModelWhere,
+  getSequelizeOperator: getSequelizeOperator,
   withHooksOnly: withHooksOnly,
   findRelationMapping: findRelationMapping,
   findForeignKeyMapping: findForeignKeyMapping,

@@ -10,7 +10,17 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { DataTypes, Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
-const { list, search, single, create, update, patch, destroy } = require('../../src');
+const {
+  list,
+  search,
+  single,
+  create,
+  update,
+  patch,
+  destroy,
+  crud,
+  createApialize,
+} = require('../../src');
 
 describe('Documentation Examples: contextHelpers.md', () => {
   let sequelize;
@@ -295,6 +305,34 @@ describe('Documentation Examples: contextHelpers.md', () => {
         expect(res.body.data.every(item => parseFloat(item.price) >= 100)).toBe(true);
       });
 
+      test('documented example: equality, multiple conditions and operators together', async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+
+        // --- documentation example ---
+        app.use(
+          '/items',
+          list(Item, {
+            pre: async context => {
+              // Simple equality
+              context.applyWhere({ status: 'active' });
+
+              // Multiple conditions
+              context.applyWhere({ tenant_id: 1, category: 'electronics' });
+
+              // Sequelize operators
+              const { Op } = require('sequelize');
+              context.applyWhere({ price: { [Op.gte]: 100 } });
+            },
+          }),
+        );
+        // --- end example ---
+
+        const res = await request(app).get('/items');
+        expect(res.status).toBe(200);
+        expect(res.body.data.map(item => item.name).sort()).toEqual(['Laptop', 'Phone']);
+      });
+
       test('merging behavior - multiple calls merge conditions', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
@@ -318,7 +356,97 @@ describe('Documentation Examples: contextHelpers.md', () => {
         );
       });
 
-      test('merging behavior - duplicate keys are overwritten', async () => {
+      test('documented example: every call narrows', async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+
+        app.use(
+          '/items',
+          list(Item, {
+            // --- documentation example ---
+            pre: async context => {
+              context.applyWhere({ tenant_id: 1 });
+              context.applyWhere({ status: 'active' });
+              // Result: WHERE tenant_id = 1 AND status = 'active'
+
+              context.applyWhere({ status: 'inactive' });
+              // Result: WHERE tenant_id = 1 AND status = 'active' AND status = 'inactive' (no rows)
+            },
+            // --- end example ---
+          }),
+        );
+
+        const res = await request(app).get('/items');
+        expect(res.status).toBe(200);
+        expect(res.body.data).toEqual([]);
+      });
+
+      test('documented example: changing a condition with removeWhere + applyWhere', async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+        const asUser = isAdmin => (req, res, next) => {
+          req.user = { isAdmin };
+          next();
+        };
+
+        const build = isAdmin => {
+          const a = express();
+          a.use(asUser(isAdmin));
+          a.use(
+            '/items',
+            list(Item, {
+              // --- documentation example ---
+              pre: async context => {
+                context.applyWhere({ status: 'active' }, { mode: 'fallback' });
+
+                if (context.req.user.isAdmin) {
+                  context.removeWhere('status');
+                  context.applyWhere({ status: 'archived' });
+                  // Result: WHERE status = 'archived'
+                }
+              },
+              // --- end example ---
+            }),
+          );
+          return a;
+        };
+        await Item.create({ name: 'Old', status: 'archived', tenant_id: 1 });
+        void app;
+
+        const admin = await request(build(true)).get('/items');
+        expect(admin.body.data.map(item => item.name)).toEqual(['Old']);
+        const user = await request(build(false)).get('/items');
+        expect(user.body.data.every(item => item.status === 'active')).toBe(true);
+        expect(user.body.data.length).toBeGreaterThan(0);
+      });
+
+      test("'replace' is not a mode: the error points to removeWhere", async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+        let caught;
+        app.use(
+          '/items',
+          list(Item, {
+            pre: async context => {
+              try {
+                context.applyWhere({ status: 'active' }, { mode: 'replace' });
+              } catch (err) {
+                caught = err;
+                throw err;
+              }
+            },
+          }),
+        );
+
+        const res = await request(app).get('/items');
+        expect(res.status).toBe(500);
+        expect(caught.message).toMatch(/there is no 'replace' mode/);
+        expect(caught.message).toMatch(/removeWhere/);
+      });
+    });
+
+    describe('applyMultipleWhere', () => {
+      test('options apply to every condition', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
 
@@ -326,22 +454,20 @@ describe('Documentation Examples: contextHelpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.applyWhere({ tenant_id: 1 });
-              context.applyWhere({ status: 'active' });
-              context.applyWhere({ status: 'inactive' }); // Overwrites active
+              context.applyWhere({ status: 'inactive' }, { mode: 'fallback' });
+              context.applyMultipleWhere([{ status: 'active' }, { tenant_id: 1 }], {
+                mode: 'fallback',
+              });
             },
           }),
         );
 
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
-        expect(res.body.data).toHaveLength(1); // Only Book
-        expect(res.body.data[0].name).toBe('Book');
-        expect(res.body.data[0].status).toBe('inactive');
+        // status stays 'inactive' (fallback), tenant_id = 1 is added
+        expect(res.body.data.map(item => item.name)).toEqual(['Book']);
       });
-    });
 
-    describe('applyMultipleWhere', () => {
       test('applies multiple conditions from array', async () => {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
@@ -371,58 +497,255 @@ describe('Documentation Examples: contextHelpers.md', () => {
       });
     });
 
-    describe('applyWhereIfNotExists', () => {
-      test('adds condition only if key does not exist', async () => {
+    describe('applyWhere modes', () => {
+      // Runs a pre hook and returns the response and anything it threw.
+      async function runPre(pre) {
         const { Item, app } = await buildItemApp();
         await seedItems(Item);
-
+        let caught;
         app.use(
           '/items',
           list(Item, {
             pre: async context => {
-              context.applyWhere({ tenant_id: 1 });
-              // This will NOT be applied (tenant_id already exists)
-              context.applyWhereIfNotExists({ tenant_id: 2 });
-              // This WILL be applied (status doesn't exist)
-              context.applyWhereIfNotExists({ status: 'active' });
+              try {
+                pre(context);
+              } catch (err) {
+                caught = err;
+                throw err;
+              }
             },
           }),
         );
-
         const res = await request(app).get('/items');
-        expect(res.status).toBe(200);
-        // Should have tenant_id=1 (not 2) and status=active
-        expect(res.body.data.every(item => item.tenant_id === 1 && item.status === 'active')).toBe(
-          true,
+        return { res, caught };
+      }
+
+      test('an unknown mode throws', async () => {
+        const { res, caught } = await runPre(context =>
+          context.applyWhere({ status: 'active' }, { mode: 'force' }),
         );
-        expect(res.body.data).toHaveLength(3);
+        expect(res.status).toBe(500);
+        expect(caught.message).toMatch(/unknown mode 'force'/);
       });
 
-      test('use case - default filters via middleware', async () => {
-        const { Item, app } = await buildItemApp();
-        await seedItems(Item);
+      test('an unknown option throws', async () => {
+        const { res, caught } = await runPre(context =>
+          context.applyWhere({ status: 'active' }, { onlyIfNotSet: true }),
+        );
+        expect(res.status).toBe(500);
+        expect(caught.message).toMatch(/unknown option 'onlyIfNotSet'/);
+      });
 
-        // Middleware sets a default
-        const defaultStatusMiddleware = (req, res, next) => {
-          req.apialize.applyWhereIfNotExists({ status: 'active' });
-          next();
-        };
+      describe('query parameters are already in the WHERE clause', () => {
+        // On single and delete, ?status=archived is copied into
+        // the WHERE clause before hooks run: with 'fallback' the client's value
+        // wins, with 'and' (the default) the server's condition stays in force.
+        const operations = [
+          [
+            'single',
+            (Item, middleware) => single(Item, { middleware }),
+            r => r.get('/items/2?status=archived'),
+          ],
+          [
+            'delete',
+            (Item, middleware) => destroy(Item, { middleware }),
+            r => r.delete('/items/2?status=archived'),
+          ],
+        ];
+
+        async function run(build, send, mode) {
+          const { Item, app } = await buildItemApp();
+          await seedItems(Item, [
+            { name: 'Active', status: 'active' },
+            { name: 'Archived', status: 'archived' },
+          ]);
+          const defaultStatus = (req, res, next) => {
+            req.apialize.applyWhere({ status: 'active' }, mode ? { mode } : undefined);
+            next();
+          };
+          app.use('/items', build(Item, [defaultStatus]));
+          return send(request(app));
+        }
+
+        test.each(operations)(
+          "%s: with 'fallback' the client's value wins",
+          async (_name, build, send) => {
+            const res = await run(build, send, 'fallback');
+            expect(res.status).toBe(200);
+          },
+        );
+
+        test.each(operations)(
+          "%s: with the default ('and') the server's condition applies",
+          async (_name, build, send) => {
+            const res = await run(build, send, undefined);
+            expect(res.status).toBe(404);
+          },
+        );
+
+        test.each(operations)(
+          "%s: with 'and' the server's condition applies",
+          async (_name, build, send) => {
+            const res = await run(build, send, 'and');
+            expect(res.status).toBe(404);
+          },
+        );
+      });
+
+      describe("'and' for tenant and ownership filters", () => {
+        async function buildDocumentApp() {
+          sequelize = createTestDb();
+          const Document = sequelize.define(
+            'Document',
+            {
+              id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+              title: { type: DataTypes.STRING(100), allowNull: false },
+              organization_id: { type: DataTypes.INTEGER, allowNull: false },
+            },
+            { tableName: 'doc_helpers_documents', timestamps: false },
+          );
+          await sequelize.sync({ force: true });
+          await Document.bulkCreate([
+            { id: 1, title: 'Ours', organization_id: 10 },
+            { id: 42, title: 'Theirs', organization_id: 99 },
+          ]);
+          const app = express();
+          app.use(bodyParser.json());
+          // The signed-in user belongs to organization 10.
+          app.use((req, res, next) => {
+            req.user = { orgIds: [10] };
+            next();
+          });
+          return { Document, app };
+        }
+
+        test('documented example: tenant scope middleware on crud', async () => {
+          const { Document, app } = await buildDocumentApp();
+
+          // --- documentation example ---
+          const tenantScope = (req, res, next) => {
+            req.apialize.applyWhere({ organization_id: { [Op.in]: req.user.orgIds } });
+            next();
+          };
+
+          app.use('/documents', crud(Document, { middleware: [tenantScope] }));
+          // --- end example ---
+
+          // DELETE /documents/42?organization_id=99 returns 404 when 42 belongs to another organization
+          const res = await request(app).delete('/documents/42?organization_id=99');
+          expect(res.status).toBe(404);
+          expect(await Document.findByPk(42)).not.toBeNull();
+
+          const listed = await request(app).get('/documents');
+          expect(listed.body.data.map(d => d.id)).toEqual([1]);
+
+          const own = await request(app).delete('/documents/1');
+          expect(own.status).toBe(200);
+        });
+
+        test('documented example: blockFilteringOn turns a client override into a 400', async () => {
+          const { Document, app } = await buildDocumentApp();
+          const tenantScope = (req, res, next) => {
+            req.apialize.applyWhere({ organization_id: { [Op.in]: req.user.orgIds } });
+            next();
+          };
+
+          // --- documentation example ---
+          const apialize = createApialize({ default: { blockFilteringOn: ['organization_id'] } });
+
+          app.use('/documents', apialize.crud(Document, { middleware: [tenantScope] }));
+          // GET /documents/42?organization_id=99 returns 400
+          // --- end example ---
+
+          expect((await request(app).get('/documents/42?organization_id=99')).status).toBe(400);
+          expect((await request(app).get('/documents?organization_id=99')).status).toBe(400);
+          expect((await request(app).delete('/documents/1?organization_id=10')).status).toBe(400);
+          expect((await request(app).get('/documents/42')).status).toBe(404);
+          expect((await request(app).get('/documents/1')).status).toBe(200);
+        });
+
+        test('a client query parameter, a later applyWhere in any mode, or removeWhere cannot widen it', async () => {
+          const { Document, app } = await buildDocumentApp();
+          app.use(
+            '/documents',
+            single(Document, {
+              middleware: [
+                (req, res, next) => {
+                  req.apialize.applyWhere(
+                    { organization_id: { [Op.in]: req.user.orgIds } },
+                    { mode: 'and' },
+                  );
+                  next();
+                },
+              ],
+              pre: async context => {
+                context.applyWhere({ organization_id: 99 });
+                context.applyWhere({ organization_id: 99 }, { mode: 'fallback' });
+                context.applyWhere({ organization_id: 99 }, { mode: 'and' });
+                context.removeWhere('organization_id');
+              },
+            }),
+          );
+
+          const res = await request(app).get('/documents/42?organization_id=99');
+
+          expect(res.status).toBe(404);
+        });
+
+        test('replaceWhere, which replaces the whole WHERE clause, removes it', async () => {
+          const { Document, app } = await buildDocumentApp();
+          app.use(
+            '/documents',
+            list(Document, {
+              middleware: [
+                (req, res, next) => {
+                  req.apialize.applyWhere(
+                    { organization_id: { [Op.in]: req.user.orgIds } },
+                    { mode: 'and' },
+                  );
+                  next();
+                },
+              ],
+              pre: async context => {
+                context.replaceWhere({});
+              },
+            }),
+          );
+
+          const res = await request(app).get('/documents');
+
+          expect(res.body.data.map(d => d.id).sort((a, b) => a - b)).toEqual([1, 42]);
+        });
+      });
+
+      test("documented example: 'fallback' for defaults", async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item, [
+          { name: 'Active', status: 'active' },
+          { name: 'Archived', status: 'archived' },
+        ]);
 
         app.use(
           '/items',
-          list(Item, {
-            middleware: [defaultStatusMiddleware],
+          single(Item, {
+            // --- documentation example ---
             pre: async context => {
-              // Override the default
-              context.applyWhere({ status: 'inactive' });
+              context.applyWhere({ status: 'active' }, { mode: 'fallback' });
+              // GET /items/1                  -> WHERE status = 'active' AND id = 1
+              // GET /items/1?status=archived  -> WHERE status = 'archived' AND id = 1 (the client's value wins)
             },
+            // --- end example ---
           }),
         );
 
-        const res = await request(app).get('/items');
-        expect(res.status).toBe(200);
-        // Hook overrode the middleware default
-        expect(res.body.data.every(item => item.status === 'inactive')).toBe(true);
+        // GET /items/1 -> WHERE status = 'active' AND id = 1
+        expect((await request(app).get('/items/1')).status).toBe(200);
+        // GET /items/1?status=archived -> WHERE status = 'archived' AND id = 1 (no match)
+        expect((await request(app).get('/items/1?status=archived')).status).toBe(404);
+        // The archived record is hidden by the default ...
+        expect((await request(app).get('/items/2')).status).toBe(404);
+        // ... and the client's value wins over it.
+        expect((await request(app).get('/items/2?status=archived')).status).toBe(200);
       });
     });
 
@@ -435,11 +758,14 @@ describe('Documentation Examples: contextHelpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.applyWhere({
-                tenant_id: 1,
-                status: 'active',
-                category: 'electronics',
-              });
+              context.applyWhere(
+                {
+                  tenant_id: 1,
+                  status: 'active',
+                  category: 'electronics',
+                },
+                { mode: 'fallback' },
+              );
               context.removeWhere('category');
             },
           }),
@@ -459,11 +785,14 @@ describe('Documentation Examples: contextHelpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.applyWhere({
-                tenant_id: 1,
-                status: 'active',
-                category: 'electronics',
-              });
+              context.applyWhere(
+                {
+                  tenant_id: 1,
+                  status: 'active',
+                  category: 'electronics',
+                },
+                { mode: 'fallback' },
+              );
               context.removeWhere(['tenant_id', 'status']);
             },
           }),
@@ -472,6 +801,63 @@ describe('Documentation Examples: contextHelpers.md', () => {
         const res = await request(app).get('/items');
         expect(res.status).toBe(200);
         // Only category filter remains
+        expect(res.body.data.every(item => item.category === 'electronics')).toBe(true);
+      });
+
+      test('documented example: removing keys one at a time, then all', async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+        const seen = [];
+
+        app.use(
+          '/items',
+          list(Item, {
+            // --- documentation example ---
+            pre: async context => {
+              context.applyWhere(
+                {
+                  tenant_id: 1,
+                  status: 'active',
+                  category: 'electronics',
+                },
+                { mode: 'fallback' },
+              );
+
+              // Remove single key
+              context.removeWhere('category');
+              // Result: WHERE tenant_id = 1 AND status = 'active'
+              seen.push({ ...context.apialize.options.where });
+
+              // Remove multiple keys
+              context.removeWhere(['tenant_id', 'status']);
+              // Result: WHERE (empty)
+              seen.push({ ...context.apialize.options.where });
+            },
+            // --- end example ---
+          }),
+        );
+
+        const res = await request(app).get('/items');
+        expect(res.status).toBe(200);
+        expect(seen).toEqual([{ tenant_id: 1, status: 'active' }, {}]);
+        expect(res.body.data).toHaveLength(5);
+      });
+
+      test("does not remove a condition added with the default 'and' mode", async () => {
+        const { Item, app } = await buildItemApp();
+        await seedItems(Item);
+
+        app.use(
+          '/items',
+          list(Item, {
+            pre: async context => {
+              context.applyWhere({ category: 'electronics' });
+              context.removeWhere('category');
+            },
+          }),
+        );
+
+        const res = await request(app).get('/items');
         expect(res.body.data.every(item => item.category === 'electronics')).toBe(true);
       });
     });
@@ -1484,7 +1870,7 @@ describe('Documentation Examples: contextHelpers.md', () => {
           '/items',
           list(Item, {
             pre: async context => {
-              context.applyWhereIfNotExists({ deleted_at: null });
+              context.applyWhere({ deleted_at: null }, { mode: 'fallback' });
             },
           }),
         );

@@ -138,7 +138,7 @@ describe('update operation: comprehensive options coverage', () => {
     expect(rec.category).toBe('uncat'); // reset to default
   });
 
-  test('ownership scoping via query filters: mismatch returns 404, match updates (preserve scoped fields)', async () => {
+  test('query parameters are not conditions on PUT: they are ignored', async () => {
     const ctx = await build();
     sequelize = ctx.sequelize;
     const { Item, app } = ctx;
@@ -155,15 +155,16 @@ describe('update operation: comprehensive options coverage', () => {
     const id2 = r2.body.id;
     const id1 = r1.body.id;
 
-    // Attempt to update record 2 while scoping to user_id=1 -> not found
-    const miss = await request(app)
+    // ?user_id=1 does not filter: record 2 is updated anyway
+    const other = await request(app)
       .put(`/items/${id2}?user_id=1`)
-      .send({ name: 'NOOP', external_id: 'o2' });
-    expect(miss.status).toBe(404);
+      .send({ name: 'Updated2', user_id: 2, external_id: 'o2' });
+    expect(other.status).toBe(200);
+    expect((await getRecord(Item, { id: id2 })).name).toBe('Updated2');
 
-    // Correct scope updates
+    // An unknown column is not an error either: it is not read at all
     const ok = await request(app)
-      .put(`/items/${id1}?user_id=1`)
+      .put(`/items/${id1}?no_such_column=1`)
       .send({ name: 'Scoped', user_id: 1, external_id: 'o1' });
     expect(ok.status).toBe(200);
     const rec = await getRecord(Item, { id: id1 });

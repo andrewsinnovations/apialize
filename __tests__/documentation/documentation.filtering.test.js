@@ -4,10 +4,11 @@
  * Validates all code examples in the filtering documentation work as expected.
  */
 const express = require('express');
+const bodyParser = require('body-parser');
 const request = require('supertest');
 const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
-const { list, search } = require('../../src');
+const { list, search, single, destroy, createApialize } = require('../../src');
 
 // Helper to build app with given list/search options
 async function buildAppAndModel(listOptions = {}, searchOptions = {}) {
@@ -1414,6 +1415,205 @@ describe('Documentation Examples: filtering.md', () => {
       expect(res.status).toBe(200);
       expect(res.body.data).toHaveLength(2);
       expect(res.body.data.every(d => d.Owner.email.includes('@company.com'))).toBe(true);
+    });
+  });
+
+  describe('Query Parameter Filters on Single and Delete', () => {
+    let db;
+
+    afterEach(async () => {
+      if (db) {
+        await db.close();
+        db = null;
+      }
+    });
+
+    async function buildItems() {
+      db = createTestDb();
+      const Item = db.define(
+        'Item',
+        {
+          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          name: { type: DataTypes.STRING(100), allowNull: false },
+          status: { type: DataTypes.STRING(20), allowNull: false },
+          secret_key: { type: DataTypes.STRING(50), allowNull: true },
+          owner_id: { type: DataTypes.INTEGER, allowNull: true },
+          organization_id: { type: DataTypes.INTEGER, allowNull: true },
+        },
+        { tableName: 'doc_filtering_qp_items', timestamps: false },
+      );
+      await db.sync({ force: true });
+      await Item.bulkCreate([
+        { id: 1, name: 'One', status: 'draft', secret_key: 'abc', owner_id: 5, organization_id: 5 },
+        {
+          id: 2,
+          name: 'Two',
+          status: 'published',
+          secret_key: 'def',
+          owner_id: 5,
+          organization_id: 5,
+        },
+      ]);
+      const app = express();
+      app.use(bodyParser.json());
+      return { Item, app };
+    }
+
+    test('documented example: GET and DELETE with ?status=draft', async () => {
+      const { Item, app } = await buildItems();
+      app.use('/items', single(Item));
+      app.use('/items', destroy(Item));
+
+      // GET /items/1?status=draft -> 200; 404 if not a draft
+      expect((await request(app).get('/items/1?status=draft')).status).toBe(200);
+      expect((await request(app).get('/items/2?status=draft')).status).toBe(404);
+      // DELETE /items/1?status=draft -> deletes record 1 only if it is still a draft
+      expect((await request(app).delete('/items/2?status=draft')).status).toBe(404);
+      expect((await request(app).delete('/items/1?status=draft')).status).toBe(200);
+      expect(await Item.findByPk(1)).toBeNull();
+    });
+
+    test('documented example: blockFilteringOn on single, allowFilteringOn on destroy', async () => {
+      const { Item, app } = await buildItems();
+
+      // --- documentation example ---
+      app.use('/items', single(Item, { blockFilteringOn: ['secret_key'] }));
+      app.use('/items', destroy(Item, { allowFilteringOn: ['status'] }));
+      // --- end example ---
+
+      // GET /items/1?secret_key=abc -> 400
+      expect((await request(app).get('/items/1?secret_key=abc')).status).toBe(400);
+      // DELETE /items/1?owner_id=5 -> 400 (owner_id is not in allowFilteringOn)
+      expect((await request(app).delete('/items/1?owner_id=5')).status).toBe(400);
+      // DELETE /items/1?status=draft -> deletes item 1 only if it is a draft
+      expect((await request(app).delete('/items/2?status=draft')).status).toBe(404);
+      expect((await request(app).delete('/items/1?status=draft')).status).toBe(200);
+      // A column that does not exist is a 400
+      expect((await request(app).get('/items/2?no_such_column=1')).status).toBe(400);
+    });
+
+    test('documented example: a createApialize default applies to every operation', async () => {
+      const { Item, app } = await buildItems();
+
+      // --- documentation example ---
+      const apialize = createApialize({ default: { blockFilteringOn: ['organization_id'] } });
+      app.use('/items', apialize.crud(Item));
+      // --- end example ---
+
+      // GET /items?organization_id=5, GET /items/1?organization_id=5 and
+      // DELETE /items/1?organization_id=5 -> 400
+      const responses = [
+        await request(app).get('/items?organization_id=5'),
+        await request(app).get('/items/1?organization_id=5'),
+        await request(app).delete('/items/1?organization_id=5'),
+      ];
+      expect(responses.map(r => r.status)).toEqual([400, 400, 400]);
+
+      // POST, PUT and PATCH ignore query parameters: the lists do not apply.
+      const writes = [
+        await request(app).post('/items?organization_id=5').send({ name: 'New', status: 'draft' }),
+        await request(app).put('/items/1?organization_id=5').send({ name: 'X', status: 'draft' }),
+        await request(app).patch('/items/1?organization_id=5').send({ name: 'Y' }),
+      ];
+      expect(writes.map(r => r.status)).toEqual([201, 200, 200]);
+    });
+
+    test('a column is matched by its attribute name, database column and alias', async () => {
+      db = createTestDb();
+      const Item = db.define(
+        'Item',
+        {
+          id: { type: DataTypes.INTEGER, primaryKey: true },
+          organizationId: { type: DataTypes.INTEGER, field: 'organization_id' },
+        },
+        { tableName: 'doc_filtering_qp_alias', timestamps: false },
+      );
+      await db.sync({ force: true });
+      await Item.create({ id: 1, organizationId: 5 });
+      const app = express();
+      app.use(
+        '/items',
+        single(Item, { aliases: { org: 'organizationId' }, blockFilteringOn: ['organizationId'] }),
+      );
+
+      for (const name of ['organizationId', 'organization_id', 'org']) {
+        expect((await request(app).get(`/items/1?${name}=5`)).status).toBe(400);
+      }
+    });
+  });
+
+  describe('How Values Are Matched', () => {
+    let db;
+
+    afterEach(async () => {
+      if (db) {
+        await db.close();
+        db = null;
+      }
+    });
+
+    async function buildProducts() {
+      db = createTestDb();
+      const Product = db.define(
+        'Product',
+        {
+          id: { type: DataTypes.INTEGER, primaryKey: true },
+          sku: { type: DataTypes.STRING(20), allowNull: false },
+          name: { type: DataTypes.STRING(50), allowNull: false },
+          price: { type: DataTypes.INTEGER, allowNull: false },
+        },
+        { tableName: 'doc_filtering_matching', timestamps: false },
+      );
+      await db.sync({ force: true });
+      await Product.bulkCreate([
+        { id: 1, sku: 'AB_1', name: 'Lamp 50% off', price: 5 },
+        { id: 2, sku: 'ABX1', name: 'Lamp 50 off', price: 20 },
+        { id: 3, sku: 'ab_1', name: 'lamp', price: 30 },
+      ]);
+      const app = express();
+      app.use(bodyParser.json());
+      app.use('/items', list(Product));
+      app.use('/items', search(Product));
+      return app;
+    }
+    const ids = res => res.body.data.map(d => d.id).sort((a, b) => a - b);
+
+    test('documented: ?sku=AB_1 matches AB_1 only', async () => {
+      const app = await buildProducts();
+
+      expect(ids(await request(app).get('/items?sku=AB_1'))).toEqual([1]);
+      expect(
+        ids(
+          await request(app)
+            .post('/items/search')
+            .send({ filtering: { sku: 'AB_1' } }),
+        ),
+      ).toEqual([1]);
+    });
+
+    test('documented: ?name:contains=50% matches names containing 50%', async () => {
+      const app = await buildProducts();
+
+      expect(ids(await request(app).get('/items?name:contains=50%25'))).toEqual([1]);
+    });
+
+    test('documented: equality and contains are case-sensitive; ieq and icontains are not', async () => {
+      const app = await buildProducts();
+
+      expect(ids(await request(app).get('/items?sku=ab_1'))).toEqual([3]);
+      expect(ids(await request(app).get('/items?sku:ieq=ab_1'))).toEqual([1, 3]);
+      expect(ids(await request(app).get('/items?name:contains=Lamp'))).toEqual([1, 2]);
+      expect(ids(await request(app).get('/items?name:icontains=Lamp'))).toEqual([1, 2, 3]);
+    });
+
+    test('documented: ?price:greaterThan=10 is a 400', async () => {
+      const app = await buildProducts();
+
+      expect((await request(app).get('/items?price:greaterThan=10')).status).toBe(400);
+      const res = await request(app)
+        .post('/items/search')
+        .send({ filtering: { price: { greaterThan: 10 } } });
+      expect(res.status).toBe(400);
     });
   });
 });

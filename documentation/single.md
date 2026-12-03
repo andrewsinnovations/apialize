@@ -67,20 +67,22 @@ single(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option                  | Type                            | Default     | Description                                                                                 |
-| ----------------------- | ------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
-| `idMapping`             | `string`                        | `'id'`      | Field to use as the resource identifier                                                     |
-| `paramName`             | `string`                        | `'id'`      | URL parameter name for the ID                                                               |
-| `middleware`            | `Array<Function>`               | `[]`        | Express middleware functions to run before the operation                                    |
-| `pre`                   | `Function` \| `Array<Function>` | `null`      | Hook(s) called before query execution. See [Hooks](hooks.md)                                |
-| `post`                  | `Function` \| `Array<Function>` | `null`      | Hook(s) called after query execution                                                        |
-| `related`               | `Array<Object>`                 | `[]`        | Configuration for related model endpoints. See [Related Models](singleRelatedModels.md)     |
-| `memberRoutes`          | `Array<Object>`                 | `[]`        | Custom routes on the single resource. See [Member Routes](singleMemberRoutes.md)            |
-| `flattening`            | `Object`                        | `null`      | Configuration for flattening nested relationships. See [Flattening](flattening.md)          |
-| `relationIdMapping`     | `Object` \| `Array`             | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)    |
-| `autoRelationIdMapping` | `boolean`                       | `true`      | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md) |
-| `aliases`               | `Object`                        | `null`      | Map external field names to internal column names. See [Field Aliasing](aliasing.md)        |
-| `apializeContext`       | `string`                        | `'default'` | Context name for model-level configuration                                                  |
+| Option                  | Type                            | Default     | Description                                                                                                                                          |
+| ----------------------- | ------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `idMapping`             | `string`                        | `'id'`      | Field to use as the resource identifier                                                                                                              |
+| `paramName`             | `string`                        | `'id'`      | URL parameter name for the ID                                                                                                                        |
+| `middleware`            | `Array<Function>`               | `[]`        | Express middleware functions to run before the operation                                                                                             |
+| `pre`                   | `Function` \| `Array<Function>` | `null`      | Hook(s) called before query execution. See [Hooks](hooks.md)                                                                                         |
+| `post`                  | `Function` \| `Array<Function>` | `null`      | Hook(s) called after query execution                                                                                                                 |
+| `related`               | `Array<Object>`                 | `[]`        | Configuration for related model endpoints. See [Related Models](singleRelatedModels.md)                                                              |
+| `memberRoutes`          | `Array<Object>`                 | `[]`        | Custom routes on the single resource. See [Member Routes](singleMemberRoutes.md)                                                                     |
+| `flattening`            | `Object`                        | `null`      | Configuration for flattening nested relationships. See [Flattening](flattening.md)                                                                   |
+| `relationIdMapping`     | `Object` \| `Array`             | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)                                                             |
+| `autoRelationIdMapping` | `boolean`                       | `true`      | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md)                                                          |
+| `aliases`               | `Object`                        | `null`      | Map external field names to internal column names. See [Field Aliasing](aliasing.md)                                                                 |
+| `allowFilteringOn`      | `Array<string>` \| `null`       | `null`      | Columns a client may use as query-parameter conditions. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete)     |
+| `blockFilteringOn`      | `Array<string>` \| `null`       | `null`      | Columns a client may not use as query-parameter conditions. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete) |
+| `apializeContext`       | `string`                        | `'default'` | Context name for model-level configuration                                                                                                           |
 
 #### ID Mapping
 
@@ -548,23 +550,33 @@ app.use(
 
 ### Query String Filtering
 
-The single operation supports query string filtering to add additional WHERE conditions:
+Query parameters add equality conditions to the lookup:
 
 ```javascript
 app.use('/users', single(User));
 
-// GET /users/1?organization_id=5
-// Looks up: WHERE id = 1 AND organization_id = 5
+// GET /users/1?status=active
+// Looks up: WHERE id = 1 AND status = 'active' (404 if user 1 is not active)
 ```
 
-This is useful for ownership validation:
+The client chooses these conditions, so they are not access control: `GET /users/1?organization_id=5` only proves the client typed 5. Enforce ownership on the server with [`applyWhere`](contextHelpers.md#applyWhere), which query parameters can only narrow:
 
 ```javascript
-// Only returns the user if they belong to organization 5
-// GET /users/1?organization_id=5
+const sameOrganization = (req, res, next) => {
+  req.apialize.applyWhere({ organization_id: req.user.organizationId });
+  next();
+};
 
-// Returns 404 if user 1 doesn't belong to organization 5
+app.use(
+  '/users',
+  single(User, { middleware: [sameOrganization], blockFilteringOn: ['password_hash'] }),
+);
+
+// GET /users/1                     -> 404 unless user 1 is in the caller's organization
+// GET /users/1?password_hash=...   -> 400 (blocked, so its value cannot be guessed)
 ```
+
+Use `allowFilteringOn` / `blockFilteringOn` to decide which columns clients may use; an unknown or disallowed column is a `400`. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete).
 
 ## Error Handling
 

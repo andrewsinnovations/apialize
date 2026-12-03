@@ -39,7 +39,7 @@ function names(res) {
   return res.body.data.map(r => r.name);
 }
 
-describe('case-insensitive equality for list and search operations', () => {
+describe('equality for list and search operations: exact by default, ieq for case-insensitive', () => {
   let sequelize;
 
   afterEach(async () => {
@@ -50,16 +50,31 @@ describe('case-insensitive equality for list and search operations', () => {
   });
 
   describe('list operation', () => {
-    test('default equality on string is case-insensitive', async () => {
+    test('default equality on string is exact and case-sensitive', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
       await seed(Item);
 
-      // name=alpha should match both 'Alpha' and 'alpha' (case-insensitive equality)
+      // name=alpha matches 'alpha' only
       const res = await request(app).get('/items?name=alpha&api:orderBy=id');
       expect(res.status).toBe(200);
-      expect(names(res)).toEqual(['Alpha', 'alpha']);
+      expect(names(res)).toEqual(['alpha']);
+    });
+
+    test('_ and % in the value are not wildcards', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+      await Item.bulkCreate([
+        { name: 'AB_1', score: 1 },
+        { name: 'ABX1', score: 2 },
+        { name: '100%', score: 3 },
+      ]);
+
+      expect(names(await request(app).get('/items?name=AB_1'))).toEqual(['AB_1']);
+      expect(names(await request(app).get('/items?name=%25'))).toEqual([]);
+      expect(names(await request(app).get('/items?name:ieq=ab_1'))).toEqual(['AB_1']);
     });
 
     test('ieq operator forces case-insensitive equality', async () => {
@@ -86,7 +101,7 @@ describe('case-insensitive equality for list and search operations', () => {
   });
 
   describe('consistency between list and search operations', () => {
-    test('both operations should return same results for case-insensitive queries', async () => {
+    test('both operations return the same results for exact equality', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -104,9 +119,9 @@ describe('case-insensitive equality for list and search operations', () => {
       expect(searchRes.status).toBe(200);
       const searchNames = names(searchRes);
 
-      // Both should return the same results
+      // Both should return the same results: no name is exactly 'ALPHA'
       expect(listNames).toEqual(searchNames);
-      expect(listNames).toEqual(['Alpha', 'alpha']);
+      expect(listNames).toEqual([]);
     });
 
     test('both operations handle ieq operator consistently', async () => {

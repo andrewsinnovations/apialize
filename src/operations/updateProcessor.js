@@ -5,7 +5,11 @@ const {
   handleValidationError,
 } = require('../utils');
 const { validateData } = require('../validationMiddleware');
-const { optionsWithTransaction, notFoundWithRollback } = require('../operationUtils');
+const {
+  optionsWithTransaction,
+  notFoundWithRollback,
+  combineWithModelWhere,
+} = require('../operationUtils');
 const { prepareWriteRequest } = require('./validateAndMapFields');
 
 /**
@@ -83,42 +87,6 @@ function buildNextValues(updatableAttributes, providedValues, rawAttributes, idM
 }
 
 /**
- * Verifies that the user owns the record they're attempting to modify.
- * Supports comparison via string coercion to handle query params (strings) vs instance values (typed),
- * but rejects nullish values strictly to prevent null == undefined bypasses.
- *
- * @param {Object} instance - Sequelize model instance
- * @param {Object} ownershipWhere - Ownership filter criteria from request
- * @returns {boolean} True if ownership is valid
- */
-function validateOwnership(instance, ownershipWhere) {
-  const hasOwnershipRules = ownershipWhere && Object.keys(ownershipWhere).length > 0;
-  if (!hasOwnershipRules) {
-    return true;
-  }
-
-  const ownershipEntries = Object.entries(ownershipWhere);
-  for (let i = 0; i < ownershipEntries.length; i++) {
-    const [key, expectedValue] = ownershipEntries[i];
-    const actualValue = instance[key];
-
-    if (actualValue == null || expectedValue == null) {
-      if (actualValue !== expectedValue) {
-        return false;
-      }
-      continue;
-    }
-    const valuesMatch = String(actualValue) === String(expectedValue);
-
-    if (!valuesMatch) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-/**
  * Locates the existing record to update, applying ownership filters.
  *
  * @param {Object} context - Transaction and hooks context
@@ -129,7 +97,13 @@ function validateOwnership(instance, ownershipWhere) {
  * @returns {Promise<Object|null>} The found instance or null
  */
 function findExistingRecord(context, modelOptions, ownershipWhere, idMapping, id) {
-  const where = buildWhereClause(ownershipWhere, idMapping, id);
+  // modelOptions.where is ANDed in, so a query parameter can narrow it but
+  // never replace it.
+  const where = combineWithModelWhere(
+    context.model,
+    buildWhereClause(ownershipWhere, idMapping, id),
+    modelOptions,
+  );
   const findModelOptions = Object.assign({}, modelOptions, { where });
   const findOptions = optionsWithTransaction(findModelOptions, context.transaction);
 
@@ -214,12 +188,22 @@ async function processUpdateRequest(context, config, req, _res) {
   existingInstance.set(nextValues);
   context.nextValues = nextValues;
 
-  const isOwnershipValid = validateOwnership(existingInstance, ownershipWhere);
-  if (!isOwnershipValid) {
+  await saveUpdatedRecord(existingInstance, nextValues, context.modelOptions, context);
+
+  // The record must still match the request's where clause after the write
+  // (a tenant filter, modelOptions.where, a query parameter), so a body cannot
+  // move it out of scope, e.g. by changing organization_id. The 404 rolls the
+  // write back.
+  const stillInScope = await findExistingRecord(
+    context,
+    context.modelOptions,
+    ownershipWhere,
+    config.idMapping,
+    id,
+  );
+  if (!stillInScope) {
     return notFoundWithRollback(context);
   }
-
-  await saveUpdatedRecord(existingInstance, nextValues, context.modelOptions, context);
 
   context.payload = { success: true };
   return context.payload;

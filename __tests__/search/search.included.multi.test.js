@@ -97,17 +97,17 @@ describe('search: multi-level include filtering', () => {
     }
   });
 
-  test('filters by artist.label.name dotted path (case-insensitive equality by default)', async () => {
+  test('filters by artist.label.name dotted path (exact equality)', async () => {
     const ctx = await buildAppAndModels();
     sequelize = ctx.sequelize;
     const { Label, Artist, Album, app } = ctx;
     await seed(Label, Artist, Album);
 
-    // Default equality is case-insensitive (SQLite also treats ASCII as case-insensitive for LIKE)
+    // Default equality is exact
     const res = await request(app)
       .post('/albums/search')
       .send({
-        filtering: { 'artist.label.name': 'warner' },
+        filtering: { 'artist.label.name': 'Warner' },
         ordering: { orderBy: 'id', direction: 'ASC' },
       });
 

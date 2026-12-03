@@ -683,36 +683,73 @@ describe('Documentation: single.md examples', () => {
   });
 
   describe('Query String Filtering', () => {
-    test('query string adds WHERE conditions', async () => {
+    async function buildUsers() {
       sequelize = createTestDb();
       const User = sequelize.define(
         'User',
         {
-          id: {
-            type: DataTypes.INTEGER,
-            primaryKey: true,
-            autoIncrement: true,
-          },
+          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
           name: { type: DataTypes.STRING(100), allowNull: false },
+          status: { type: DataTypes.STRING(20), allowNull: false },
           organization_id: { type: DataTypes.INTEGER, allowNull: false },
+          password_hash: { type: DataTypes.STRING(100), allowNull: true },
         },
         { tableName: 'users', timestamps: false },
       );
       await sequelize.sync({ force: true });
-      const user = await User.create({ name: 'John', organization_id: 5 });
-
+      await User.bulkCreate([
+        { id: 1, name: 'John', status: 'active', organization_id: 5, password_hash: 'h1' },
+        { id: 2, name: 'Jane', status: 'inactive', organization_id: 6, password_hash: 'h2' },
+      ]);
       const app = express();
       app.use(bodyParser.json());
-      app.use('/users', single(User));
+      return { User, app };
+    }
 
-      // Match - should return user
-      const res1 = await request(app).get(`/users/${user.id}?organization_id=5`);
+    test('documented example: query string adds WHERE conditions', async () => {
+      const { User, app } = await buildUsers();
+
+      // --- documentation example ---
+      app.use('/users', single(User));
+      // --- end example ---
+
+      // GET /users/1?status=active -> WHERE id = 1 AND status = 'active'
+      const res1 = await request(app).get('/users/1?status=active');
       expect(res1.status).toBe(200);
       expect(res1.body.record.name).toBe('John');
 
-      // No match - should 404
-      const res2 = await request(app).get(`/users/${user.id}?organization_id=999`);
+      // 404 if user 1 is not active
+      const res2 = await request(app).get('/users/1?status=inactive');
       expect(res2.status).toBe(404);
+    });
+
+    test('documented example: applyWhere for ownership, blockFilteringOn for a secret column', async () => {
+      const { User, app } = await buildUsers();
+      // The caller belongs to organization 5.
+      app.use((req, res, next) => {
+        req.user = { organizationId: 5 };
+        next();
+      });
+
+      // --- documentation example ---
+      const sameOrganization = (req, res, next) => {
+        req.apialize.applyWhere({ organization_id: req.user.organizationId });
+        next();
+      };
+
+      app.use(
+        '/users',
+        single(User, { middleware: [sameOrganization], blockFilteringOn: ['password_hash'] }),
+      );
+      // --- end example ---
+
+      // GET /users/1 -> 404 unless user 1 is in the caller's organization
+      expect((await request(app).get('/users/1')).status).toBe(200);
+      expect((await request(app).get('/users/2')).status).toBe(404);
+      // A client's organization_id cannot widen it.
+      expect((await request(app).get('/users/2?organization_id=6')).status).toBe(404);
+      // GET /users/1?password_hash=... -> 400
+      expect((await request(app).get('/users/1?password_hash=h1')).status).toBe(400);
     });
   });
 

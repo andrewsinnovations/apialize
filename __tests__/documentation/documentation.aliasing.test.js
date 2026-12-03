@@ -10,7 +10,7 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { DataTypes } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
-const { list, search, single, create, update, patch } = require('../../src');
+const { list, search, single, create, update, patch, destroy } = require('../../src');
 
 describe('Documentation Examples: aliasing.md', () => {
   let sequelize;
@@ -881,6 +881,48 @@ describe('Documentation Examples: aliasing.md', () => {
       // Verify update was applied
       const verifyRes = await request(app).get(`/persons/${id}`);
       expect(verifyRes.body.record).toHaveProperty('age', 26);
+    });
+  });
+
+  describe('Query Parameter Transformation: single, delete, and writes', () => {
+    const aliases = { name: 'person_name' };
+
+    test('documented: GET /persons?name=John Doe on list matches person_name exactly', async () => {
+      const { Person, app } = await buildPersonApp();
+      await seedPersons(Person);
+      app.use('/persons', list(Person, { aliases }));
+
+      const res = await request(app).get('/persons?name=John Doe');
+
+      expect(res.body.data.map(p => p.name)).toEqual(['John Doe']);
+    });
+
+    test('single and delete map query parameters through aliases', async () => {
+      const { Person, app } = await buildPersonApp();
+      await seedPersons(Person);
+      app.use('/persons', single(Person, { aliases }));
+      app.use('/persons', destroy(Person, { aliases }));
+
+      expect((await request(app).get('/persons/1?name=John Doe')).status).toBe(200);
+      expect((await request(app).get('/persons/1?name=Jane Smith')).status).toBe(404);
+      expect((await request(app).delete('/persons/1?name=Jane Smith')).status).toBe(404);
+      expect((await request(app).delete('/persons/1?name=John Doe')).status).toBe(200);
+    });
+
+    test('POST, PUT and PATCH ignore query parameters', async () => {
+      const { Person, app } = await buildPersonApp();
+      await seedPersons(Person);
+      app.use('/persons', update(Person, { aliases }));
+      app.use('/persons', patch(Person, { aliases }));
+
+      const put = await request(app)
+        .put('/persons/1?name=Someone Else')
+        .send({ name: 'John Updated', person_age: 31 });
+      const patched = await request(app)
+        .patch('/persons/2?name=Someone Else')
+        .send({ person_age: 26 });
+
+      expect([put.status, patched.status]).toEqual([200, 200]);
     });
   });
 });

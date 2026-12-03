@@ -61,12 +61,14 @@ destroy(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option       | Type                            | Default | Description                                                  |
-| ------------ | ------------------------------- | ------- | ------------------------------------------------------------ |
-| `idMapping`  | `string`                        | `'id'`  | Field to use as the resource identifier                      |
-| `middleware` | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation     |
-| `pre`        | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record deletion. See [Hooks](hooks.md) |
-| `post`       | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record deletion                         |
+| Option             | Type                            | Default | Description                                                                                                                                          |
+| ------------------ | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `idMapping`        | `string`                        | `'id'`  | Field to use as the resource identifier                                                                                                              |
+| `middleware`       | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                                                                                             |
+| `pre`              | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record deletion. See [Hooks](hooks.md)                                                                                         |
+| `post`             | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record deletion                                                                                                                 |
+| `allowFilteringOn` | `Array<string>` \| `null`       | `null`  | Columns a client may use as query-parameter conditions. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete)     |
+| `blockFilteringOn` | `Array<string>` \| `null`       | `null`  | Columns a client may not use as query-parameter conditions. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete) |
 
 #### ID Mapping
 
@@ -118,7 +120,7 @@ app.use(
 
 - **Type:** `Function` or `Array<Function>`
 - **Default:** `null`
-- **Description:** Hook(s) called before record deletion. Runs within the database transaction. Can access `context.id` and `context.where` to inspect what will be deleted. Can return data to pass to post hooks. See [Hooks](hooks.md) for comprehensive documentation.
+- **Description:** Hook(s) called before record deletion. Runs within the database transaction. Can read `context.id` and `context.where` to inspect what will be deleted; `context.where` is read-only (any change to it throws), so use `context.applyWhere()` to narrow the delete. Can return data to pass to post hooks. See [Hooks](hooks.md) for comprehensive documentation.
 
 ```javascript
 app.use(
@@ -192,15 +194,15 @@ app.use(
 DELETE /items/1
 ```
 
-### Delete with Query Parameters (Ownership Scoping)
+### Delete with Query Parameter Conditions
 
-Query parameters can be used to add additional where conditions:
+Query parameters add conditions the record must meet:
 
 ```http
-DELETE /items/1?user_id=42
+DELETE /items/1?status=draft
 ```
 
-This will only delete the record if both `id = 1` AND `user_id = 42`.
+This deletes item 1 only if it is still a draft (`id = 1 AND status = 'draft'`); otherwise the response is `404`. The client chooses these conditions, so they are not access control: `?user_id=42` only proves the client typed 42. Scope deletes on the server with [`applyWhere`](contextHelpers.md#applyWhere) (see [With Authentication Scoping](#with-authentication-scoping)). `allowFilteringOn` / `blockFilteringOn` decide which columns may be used; an unknown or disallowed column is a `400`. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete).
 
 ## Response Format
 
@@ -378,9 +380,9 @@ When the record with the specified ID doesn't exist:
 }
 ```
 
-### Ownership Scoping Failure (404)
+### Scoping or Condition Failure (404)
 
-When the record exists but doesn't match the ownership scope:
+When the record exists but doesn't match the request's conditions, whether a server-side scope added with `applyWhere` or a client's query parameter:
 
 ```http
 DELETE /items/1?user_id=999

@@ -389,6 +389,88 @@ describe('Documentation Examples: destroy.md', () => {
       expect(capturedWhere).toBeDefined();
       expect(capturedWhere.id).toBe(String(id));
     });
+
+    // Documentation: the `pre` example under Hooks, as written
+    test('documented pre example logs the id, where and transaction and passes data on', async () => {
+      const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+      let preResult;
+      try {
+        const ctx = await buildAppAndModel({
+          destroyOptions: {
+            pre: async context => {
+              console.log('About to delete record:', context.id);
+              console.log('Where clause:', context.where);
+              console.log('Transaction:', context.transaction);
+              return { deletedId: context.id };
+            },
+            post: async context => {
+              preResult = context.preResult;
+            },
+          },
+        });
+        sequelize = ctx.sequelize;
+        const { app } = ctx;
+
+        const id = await createItem(app, { name: 'Product', category: 'test' });
+        const res = await request(app).delete(`/items/${id}`);
+
+        expect(res.status).toBe(200);
+        expect(logSpy).toHaveBeenCalledWith('About to delete record:', String(id));
+        expect(logSpy).toHaveBeenCalledWith(
+          'Where clause:',
+          expect.objectContaining({ id: String(id) }),
+        );
+        expect(logSpy).toHaveBeenCalledWith('Transaction:', expect.anything());
+        expect(preResult).toEqual({ deletedId: String(id) });
+      } finally {
+        logSpy.mockRestore();
+      }
+    });
+
+    // Documentation: "context.where is read-only (any change to it throws)"
+    test('changing context.where in a pre hook throws and deletes nothing', async () => {
+      let caught;
+      const ctx = await buildAppAndModel({
+        destroyOptions: {
+          pre: async context => {
+            try {
+              context.where.category = 'other';
+            } catch (err) {
+              caught = err;
+              throw err;
+            }
+          },
+        },
+      });
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+
+      const id = await createItem(app, { name: 'Product', category: 'test' });
+      const res = await request(app).delete(`/items/${id}`);
+
+      expect(res.status).toBe(500);
+      expect(caught.message).toMatch(/context\.where is read-only/);
+      expect(await Item.findByPk(id)).not.toBeNull();
+    });
+
+    // Documentation: "use context.applyWhere() to narrow the delete"
+    test('context.applyWhere() in a pre hook narrows the delete', async () => {
+      const ctx = await buildAppAndModel({
+        destroyOptions: {
+          pre: async context => {
+            context.applyWhere({ category: 'keep-me-only' });
+          },
+        },
+      });
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+
+      const id = await createItem(app, { name: 'Product', category: 'test' });
+      const res = await request(app).delete(`/items/${id}`);
+
+      expect(res.status).toBe(404);
+      expect(await Item.findByPk(id)).not.toBeNull();
+    });
   });
 
   describe('Request Format', () => {
@@ -405,7 +487,47 @@ describe('Documentation Examples: destroy.md', () => {
       expect(res.body.success).toBe(true);
     });
 
-    // Documentation: Query parameters for ownership scoping
+    // Documentation: Delete with Query Parameter Conditions
+    test('documented example: DELETE /items/1?status=draft deletes only a draft', async () => {
+      const ctx = await buildAppAndModel({
+        defineModel: (db, types) =>
+          db.define(
+            'Item',
+            {
+              id: { type: types.INTEGER, primaryKey: true, autoIncrement: true },
+              name: { type: types.STRING(100), allowNull: false },
+              status: { type: types.STRING(20), allowNull: false },
+            },
+            { tableName: 'doc_destroy_status_items', timestamps: false },
+          ),
+      });
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+      await Item.bulkCreate([
+        { id: 1, name: 'Published', status: 'published' },
+        { id: 2, name: 'Draft', status: 'draft' },
+      ]);
+
+      const notDraft = await request(app).delete('/items/1?status=draft');
+      expect(notDraft.status).toBe(404);
+      expect(await Item.findByPk(1)).not.toBeNull();
+
+      const draft = await request(app).delete('/items/2?status=draft');
+      expect(draft.status).toBe(200);
+      expect(await Item.findByPk(2)).toBeNull();
+    });
+
+    test('allowFilteringOn / blockFilteringOn: an unknown or disallowed column is a 400', async () => {
+      const ctx = await buildAppAndModel({ destroyOptions: { allowFilteringOn: ['category'] } });
+      sequelize = ctx.sequelize;
+      const { app } = ctx;
+      const id = await createItem(app, { name: 'Product', category: 'test', user_id: 42 });
+
+      expect((await request(app).delete(`/items/${id}?user_id=42`)).status).toBe(400);
+      expect((await request(app).delete(`/items/${id}?no_such_column=1`)).status).toBe(400);
+      expect((await request(app).delete(`/items/${id}?category=test`)).status).toBe(200);
+    });
+
     test('query parameters add additional where conditions', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;

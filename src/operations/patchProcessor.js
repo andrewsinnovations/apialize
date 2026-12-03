@@ -8,7 +8,11 @@ const {
   extractAffectedCount,
 } = require('../utils');
 const { validateData } = require('../validationMiddleware');
-const { optionsWithTransaction, notFoundWithRollback } = require('../operationUtils');
+const {
+  optionsWithTransaction,
+  notFoundWithRollback,
+  combineWithModelWhere,
+} = require('../operationUtils');
 const { prepareWriteRequest } = require('./validateAndMapFields');
 
 /**
@@ -66,17 +70,38 @@ function getUpdatableKeys(provided, rawAttributes, idMapping) {
 }
 
 /**
- * Creates find options for checking record existence.
+ * Builds the where clause a patch runs with: the request's filters and the id,
+ * ANDed with modelOptions.where so a query parameter can narrow it but never
+ * replace it.
+ * @param {Object} model - Sequelize model
  * @param {Object} modelOptions - Base model query options
+ * @param {Object} ownershipWhere - Ownership filter criteria
+ * @param {string} idMapping - The ID field name
+ * @param {*} id - The record ID
+ * @returns {Object} The where clause
+ */
+function buildPatchWhere(model, modelOptions, ownershipWhere, idMapping, id) {
+  return combineWithModelWhere(
+    model,
+    buildWhereClause(ownershipWhere, idMapping, id),
+    modelOptions,
+  );
+}
+
+/**
+ * Creates find options for checking record existence. Uses the same where as
+ * the update, so a record the request's filters exclude is not found.
+ * @param {Object} model - Sequelize model
+ * @param {Object} modelOptions - Base model query options
+ * @param {Object} ownershipWhere - Ownership filter criteria
  * @param {string} idMapping - The ID field name
  * @param {*} id - The record ID
  * @param {*} transaction - The database transaction
  * @returns {Object} Configured find options
  */
-function createFindOptions(modelOptions, idMapping, id, transaction) {
+function createFindOptions(model, modelOptions, ownershipWhere, idMapping, id, transaction) {
   const findOptions = Object.assign({}, modelOptions);
-  findOptions.where = {};
-  findOptions.where[idMapping] = id;
+  findOptions.where = buildPatchWhere(model, modelOptions, ownershipWhere, idMapping, id);
   findOptions.attributes = [idMapping];
 
   return optionsWithTransaction(findOptions, transaction);
@@ -92,8 +117,15 @@ function createFindOptions(modelOptions, idMapping, id, transaction) {
  * @param {Object} context - Request context with transaction and response
  * @returns {Promise<void>}
  */
-async function handleNoUpdatableKeys(model, modelOptions, idMapping, id, context) {
-  const findOptions = createFindOptions(modelOptions, idMapping, id, context.transaction);
+async function handleNoUpdatableKeys(model, modelOptions, ownershipWhere, idMapping, id, context) {
+  const findOptions = createFindOptions(
+    model,
+    modelOptions,
+    ownershipWhere,
+    idMapping,
+    id,
+    context.transaction,
+  );
 
   const exists = await model.findOne(findOptions);
   const recordNotFound = !exists;
@@ -115,6 +147,7 @@ async function handleNoUpdatableKeys(model, modelOptions, idMapping, id, context
  * @returns {Object} Configured update options
  */
 function createUpdateOptions(
+  model,
   modelOptions,
   ownershipWhere,
   idMapping,
@@ -123,8 +156,7 @@ function createUpdateOptions(
   transaction,
 ) {
   const updateOptions = Object.assign({}, modelOptions);
-  const where = buildWhereClause(ownershipWhere, idMapping, id);
-  updateOptions.where = where;
+  updateOptions.where = buildPatchWhere(model, modelOptions, ownershipWhere, idMapping, id);
   updateOptions.fields = updatableKeys.slice();
 
   return optionsWithTransaction(updateOptions, transaction);
@@ -153,6 +185,7 @@ async function handleUpdatableKeys(
   context,
 ) {
   const updateOptions = createUpdateOptions(
+    model,
     modelOptions,
     ownershipWhere,
     idMapping,
@@ -225,7 +258,14 @@ async function processPatchRequest(context, config, req, _res) {
   const hasNoUpdatableKeys = updatableKeys.length === 0;
 
   if (hasNoUpdatableKeys) {
-    await handleNoUpdatableKeys(context.model, context.modelOptions, config.idMapping, id, context);
+    await handleNoUpdatableKeys(
+      context.model,
+      context.modelOptions,
+      getOwnershipWhere(req),
+      config.idMapping,
+      id,
+      context,
+    );
   } else {
     const affected = await handleUpdatableKeys(
       context.model,
@@ -240,6 +280,24 @@ async function processPatchRequest(context, config, req, _res) {
 
     const noRecordsAffected = !affected;
     if (noRecordsAffected) {
+      return notFoundWithRollback(context);
+    }
+
+    // The record must still match the request's where clause after the write
+    // (a tenant filter, modelOptions.where, a query parameter), so a body
+    // cannot move it out of scope, e.g. by changing organization_id. The 404
+    // rolls the write back.
+    const stillInScope = await context.model.findOne(
+      createFindOptions(
+        context.model,
+        context.modelOptions,
+        ownershipWhere,
+        config.idMapping,
+        id,
+        context.transaction,
+      ),
+    );
+    if (!stillInScope) {
       return notFoundWithRollback(context);
     }
 

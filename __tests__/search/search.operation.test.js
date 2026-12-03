@@ -229,7 +229,8 @@ describe('search operation: predicate coverage', () => {
     const res1 = await request(app)
       .post('/items/search')
       .send({ filtering: { name: { contains: 'Display' } } });
-    expect(names(res1)).toEqual(['4k Display', 'display stand', 'On Display']);
+    // contains is case-sensitive
+    expect(names(res1)).toEqual(['4k Display', 'On Display']);
 
     // icontains
     const res2 = await request(app)

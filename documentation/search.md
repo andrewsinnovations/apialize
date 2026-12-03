@@ -662,11 +662,14 @@ See [Filtering](filtering.md) for comprehensive documentation on all filter oper
 | Operator        | Description           | Example                              |
 | --------------- | --------------------- | ------------------------------------ |
 | (none/equality) | Exact match           | `{ "category": "electronics" }`      |
+| `ieq`           | Equal, ignoring case  | `{ "category": { "ieq": "Books" } }` |
 | `neq`           | Not equal             | `{ "status": { "neq": "deleted" } }` |
 | `gt`            | Greater than          | `{ "price": { "gt": 100 } }`         |
 | `gte`           | Greater than or equal | `{ "price": { "gte": 100 } }`        |
 | `lt`            | Less than             | `{ "price": { "lt": 500 } }`         |
 | `lte`           | Less than or equal    | `{ "price": { "lte": 500 } }`        |
+
+Values are matched exactly: equality is case-sensitive, `_` and `%` are literal, and an unknown operator is a `400`. See [How Values Are Matched](filtering.md#how-values-are-matched).
 
 ### List Operators
 
@@ -683,10 +686,10 @@ See [Filtering](filtering.md) for comprehensive documentation on all filter oper
 | `icontains`     | Contains substring (case-insensitive) | `{ "name": { "icontains": "phone" } }`    |
 | `notContains`   | Does not contain (case-sensitive)     | `{ "name": { "notContains": "Test" } }`   |
 | `notIcontains`  | Does not contain (case-insensitive)   | `{ "name": { "notIcontains": "test" } }`  |
-| `startsWith`    | Starts with                           | `{ "name": { "startsWith": "Pro" } }`     |
-| `endsWith`      | Ends with                             | `{ "name": { "endsWith": "Phone" } }`     |
-| `notStartsWith` | Does not start with                   | `{ "name": { "notStartsWith": "Test" } }` |
-| `notEndsWith`   | Does not end with                     | `{ "name": { "notEndsWith": "Draft" } }`  |
+| `startsWith`    | Starts with (case-sensitive)          | `{ "name": { "startsWith": "Pro" } }`     |
+| `endsWith`      | Ends with (case-sensitive)            | `{ "name": { "endsWith": "Phone" } }`     |
+| `notStartsWith` | Does not start with (case-sensitive)  | `{ "name": { "notStartsWith": "Test" } }` |
+| `notEndsWith`   | Does not end with (case-sensitive)    | `{ "name": { "notEndsWith": "Draft" } }`  |
 
 ### Boolean Operators
 

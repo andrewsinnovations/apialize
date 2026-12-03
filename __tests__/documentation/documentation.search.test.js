@@ -875,7 +875,45 @@ describe('Documentation Examples: search.md', () => {
   });
 
   describe('Filter Operators: String', () => {
-    // Documentation: contains (case-sensitive in most databases, case-insensitive in SQLite)
+    // Documentation: ieq - Equal, ignoring case
+    test('ieq operator', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'A', category: 'Books' },
+        { name: 'B', category: 'books' },
+        { name: 'C', category: 'Bookshelves' },
+      ]);
+
+      const res = await request(app)
+        .post('/items/search')
+        .send({ filtering: { category: { ieq: 'Books' } } });
+      expect(res.status).toBe(200);
+      expect(names(res)).toEqual(['A', 'B']);
+    });
+
+    // Documentation: values are matched exactly: equality is case-sensitive,
+    // `_` and `%` are literal, and an unknown operator is a `400`.
+    test('values are matched exactly', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+
+      await seed(Item, [
+        { name: 'AB_1', category: 'electronics' },
+        { name: 'ABX1', category: 'Electronics' },
+      ]);
+
+      const search = filtering => request(app).post('/items/search').send({ filtering });
+      expect(names(await search({ category: 'electronics' }))).toEqual(['AB_1']);
+      expect(names(await search({ name: 'AB_1' }))).toEqual(['AB_1']);
+      expect(names(await search({ name: { startsWith: 'AB_' } }))).toEqual(['AB_1']);
+      expect((await search({ name: { greaterThan: 'A' } })).status).toBe(400);
+    });
+
+    // Documentation: contains (case-sensitive)
     test('contains operator for substring search', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
@@ -883,19 +921,15 @@ describe('Documentation Examples: search.md', () => {
 
       await seed(Item, [
         { name: 'iPhone 15', category: 'electronics', price: 999 },
-        { name: 'Android Phone', category: 'electronics', price: 599 },
+        { name: 'Android phone', category: 'electronics', price: 599 },
         { name: 'Laptop', category: 'electronics', price: 1299 },
       ]);
 
-      // contains with exact case
       const containsRes = await request(app)
         .post('/items/search')
         .send({ filtering: { name: { contains: 'Phone' } } });
       expect(containsRes.status).toBe(200);
-      // Note: SQLite's LIKE is case-insensitive, so both Phone matches appear
-      // In production databases like PostgreSQL, this would be case-sensitive
-      expect(containsRes.body.data.length).toBeGreaterThanOrEqual(1);
-      expect(containsRes.body.data.some(d => d.name.includes('Phone'))).toBe(true);
+      expect(names(containsRes)).toEqual(['iPhone 15']);
     });
 
     // Documentation: icontains (case-insensitive)
@@ -928,8 +962,10 @@ describe('Documentation Examples: search.md', () => {
         { name: 'Product Alpha', category: 'A' },
         { name: 'Product Beta', category: 'A' },
         { name: 'Alpha Product', category: 'A' },
+        { name: 'product alpha', category: 'A' },
       ]);
 
+      // Both are case-sensitive.
       const startsRes = await request(app)
         .post('/items/search')
         .send({ filtering: { name: { startsWith: 'Product' } } });

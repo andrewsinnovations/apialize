@@ -382,11 +382,14 @@ function buildFieldPredicate(
         const opKey = opKeys[i];
         const opValue = rawVal[opKey];
 
-        if (Object.prototype.hasOwnProperty.call(operatorMapping, opKey)) {
-          const sequelizeOp = operatorMapping[opKey];
-          const transformedValue = transformOperatorValue(opKey, opValue);
-          externalIdWhere[sequelizeOp] = transformedValue;
+        if (!Object.prototype.hasOwnProperty.call(operatorMapping, opKey)) {
+          return {
+            error: `Unknown operator '${sanitizeForError(opKey)}' on '${sanitizeForError(key)}'`,
+          };
         }
+        const sequelizeOp = operatorMapping[opKey];
+        const transformedValue = transformOperatorValue(opKey, opValue);
+        externalIdWhere[sequelizeOp] = transformedValue;
       }
 
       if (
@@ -458,15 +461,7 @@ function buildFieldPredicate(
     );
   }
 
-  return buildEqualityPredicate(
-    rawVal,
-    key,
-    outKey,
-    validateModel,
-    validateColumn,
-    attribute,
-    operators,
-  );
+  return buildEqualityPredicate(rawVal, key, outKey, validateModel, validateColumn);
 }
 
 /**
@@ -581,9 +576,32 @@ function buildObjectPredicate(
 
   const operatorMapping = getOperatorMapping(Op, operators);
   const sequelizeOperators = {};
+  // Conditions on an expression of the column (LOWER(col), instr(col, ...)),
+  // which cannot sit under the column's key; they are ANDed in.
+  const expressions = [];
+  const dialect = getDatabaseDialect(validateModel);
 
   for (const operatorKey of Object.keys(rawVal)) {
     const value = rawVal[operatorKey];
+
+    if (operatorKey === 'ieq') {
+      expressions.push(buildIeqExpression(validateModel, outKey, attribute, validateColumn, value));
+      continue;
+    }
+
+    if (dialect === 'sqlite' && SQLITE_LIKE_OPERATORS.indexOf(operatorKey) !== -1) {
+      expressions.push(
+        buildSqliteMatchExpression(
+          validateModel,
+          outKey,
+          attribute,
+          validateColumn,
+          operatorKey,
+          value,
+        ),
+      );
+      continue;
+    }
 
     if (operatorKey === 'isEmpty' || operatorKey === 'notEmpty') {
       if (!isStringType(attribute)) {
@@ -600,7 +618,11 @@ function buildObjectPredicate(
     }
 
     if (!Object.prototype.hasOwnProperty.call(operatorMapping, operatorKey)) {
-      continue;
+      // An operator that was silently skipped made the filter match more than
+      // the client asked for (?views:greaterThan=10 returned every row).
+      return {
+        error: `Unknown operator '${sanitizeForError(operatorKey)}' on '${sanitizeForError(key)}'`,
+      };
     }
 
     const sequelizeOp = operatorMapping[operatorKey];
@@ -608,7 +630,8 @@ function buildObjectPredicate(
     sequelizeOperators[sequelizeOp] = transformedValue;
   }
 
-  if (Reflect.ownKeys(sequelizeOperators).length === 0) {
+  const hasOperators = Reflect.ownKeys(sequelizeOperators).length > 0;
+  if (!hasOperators && expressions.length === 0) {
     return {};
   }
 
@@ -619,7 +642,103 @@ function buildObjectPredicate(
     }
   }
 
-  return { [outKey]: sequelizeOperators };
+  const predicate = {};
+  if (hasOperators) {
+    predicate[outKey] = sequelizeOperators;
+  }
+  if (expressions.length > 0) {
+    predicate[Op.and] = expressions;
+  }
+  return predicate;
+}
+
+/**
+ * Operators matched with LIKE. SQLite's LIKE has no default escape character,
+ * so `_` and `%` in the value could not be matched literally (an escaped
+ * pattern matched nothing) and it ignores case; on SQLite these are built with
+ * instr / substr instead.
+ */
+const SQLITE_LIKE_OPERATORS = [
+  'contains',
+  'notContains',
+  'icontains',
+  'notIcontains',
+  'startsWith',
+  'notStartsWith',
+  'endsWith',
+  'notEndsWith',
+];
+
+/**
+ * The Sequelize class the model was defined with, for fn / col / where.
+ *
+ * @param {Object} model - Sequelize model
+ * @returns {Object} The Sequelize class
+ */
+function sequelizeStatics(model) {
+  const ctor = model && model.sequelize && model.sequelize.constructor;
+  if (ctor && typeof ctor.fn === 'function' && typeof ctor.where === 'function') {
+    return ctor;
+  }
+  return require('sequelize');
+}
+
+/**
+ * A column reference for an expression: `$alias.column$` keys (included
+ * models) name their table already; a root column is qualified with the
+ * model's name, the alias Sequelize gives the root table, since an included
+ * model may have a column of the same name.
+ *
+ * @param {Object} S - The Sequelize class
+ * @param {Object} model - The model the column belongs to
+ * @param {string} outKey - The where key buildWhere would use
+ * @param {Object} attribute - The column's attribute definition
+ * @param {string} column - The attribute name
+ * @returns {Object} A Sequelize col()
+ */
+function columnExpression(S, model, outKey, attribute, column) {
+  const included = /^\$(.+)\$$/.exec(outKey);
+  if (included) {
+    return S.col(included[1]);
+  }
+  const field = (attribute && attribute.field) || column;
+  return S.col(`${model.name}.${field}`);
+}
+
+/**
+ * `ieq`: LOWER(column) = LOWER(value), an exact case-insensitive match.
+ * It used to be a LIKE, where `_` and `%` in the value were wildcards.
+ */
+function buildIeqExpression(model, outKey, attribute, column, value) {
+  const S = sequelizeStatics(model);
+  const col = columnExpression(S, model, outKey, attribute, column);
+  return S.where(S.fn('lower', col), S.fn('lower', String(value)));
+}
+
+/**
+ * The LIKE operators on SQLite, built without LIKE: case-sensitive (except the
+ * `i` forms) and matching `_` and `%` literally.
+ */
+function buildSqliteMatchExpression(model, outKey, attribute, column, operatorKey, value) {
+  const S = sequelizeStatics(model);
+  const Op = getSequelizeOp(model);
+  const text = String(value);
+  const length = Array.from(text).length;
+  const negate = /^not/.test(operatorKey);
+  const base = negate ? operatorKey.charAt(3).toLowerCase() + operatorKey.slice(4) : operatorKey;
+  const col = columnExpression(S, model, outKey, attribute, column);
+  const eq = negate ? Op.ne : Op.eq;
+
+  if (base === 'contains' || base === 'icontains' || length === 0) {
+    const haystack = base === 'icontains' ? S.fn('lower', col) : col;
+    const needle = base === 'icontains' ? S.fn('lower', text) : text;
+    return S.where(S.fn('instr', haystack, needle), negate ? { [Op.eq]: 0 } : { [Op.gt]: 0 });
+  }
+  if (base === 'startsWith') {
+    return S.where(S.fn('substr', col, 1, length), { [eq]: text });
+  }
+  // endsWith
+  return S.where(S.fn('substr', col, -length), { [eq]: text });
 }
 
 /**
@@ -642,26 +761,16 @@ function isStringType(attribute) {
 
 /**
  * Builds an equality predicate for simple (non-object) filter values.
- * For string fields, uses case-insensitive LIKE matching.
+ * An exact match, for string fields too.
  *
  * @param {*} rawVal - The raw filter value
  * @param {string} key - The original field key
  * @param {string} outKey - The output column key
  * @param {Object} validateModel - The model to validate against
  * @param {string} validateColumn - The column to validate
- * @param {Object} attribute - The Sequelize attribute definition
- * @param {Object} operators - Case-insensitive operators
  * @returns {Object} The built predicate or error object
  */
-function buildEqualityPredicate(
-  rawVal,
-  key,
-  outKey,
-  validateModel,
-  validateColumn,
-  attribute,
-  operators,
-) {
+function buildEqualityPredicate(rawVal, key, outKey, validateModel, validateColumn) {
   if (!validateColumnExists(validateModel, validateColumn)) {
     return { error: `Invalid column '${sanitizeForError(key)}'` };
   }
@@ -670,10 +779,8 @@ function buildEqualityPredicate(
     return { error: `Invalid value for '${sanitizeForError(key)}'` };
   }
 
-  if (isStringType(attribute)) {
-    return { [outKey]: { [operators.like]: rawVal } };
-  }
-
+  // An exact match. String columns used to be matched with a case-insensitive
+  // LIKE, where `_` and `%` in the value were wildcards.
   return { [outKey]: rawVal };
 }
 
@@ -689,7 +796,9 @@ function mergeObjectProperties(target, source) {
   const allKeys = [...stringKeys, ...symbolKeys];
 
   for (const key of allKeys) {
-    if (target[key] && typeof target[key] === 'object' && typeof source[key] === 'object') {
+    if (Array.isArray(target[key]) && Array.isArray(source[key])) {
+      target[key] = target[key].concat(source[key]);
+    } else if (target[key] && typeof target[key] === 'object' && typeof source[key] === 'object') {
       target[key] = Object.assign({}, target[key], source[key]);
     } else {
       target[key] = source[key];
@@ -1670,4 +1779,6 @@ async function processSearchRequest(context, config, req, _res) {
 
 module.exports = {
   processSearchRequest,
+  buildWhere,
+  getSequelizeOp,
 };

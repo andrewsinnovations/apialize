@@ -255,3 +255,37 @@ void autoSpec.paths;
 
 void spec.paths;
 void spec.components.schemas;
+
+// context.where is read-only: reading it compiles, assigning it does not
+// (at runtime the assignment throws).
+const readOnlyWhereHook = (ctx: ApializeContext) => {
+  const where: Record<string | symbol, unknown> | undefined = ctx.where;
+  void where;
+  // @ts-expect-error context.where cannot be assigned
+  ctx.where = { tenant_id: 1 };
+};
+void readOnlyWhereHook;
+
+// applyWhere takes an optional mode.
+const applyWhereModes = (ctx: ApializeContext) => {
+  ctx.applyWhere?.({ tenant_id: 1 });
+  ctx.applyWhere?.({ tenant_id: 1 }, { mode: 'and' });
+  ctx.applyWhere?.({ status: 'active' }, { mode: 'fallback' });
+  ctx.applyMultipleWhere?.([{ a: 1 }, { b: 2 }], { mode: 'fallback' });
+  // @ts-expect-error there is no 'replace' mode
+  ctx.applyWhere?.({ tenant_id: 1 }, { mode: 'replace' });
+  // @ts-expect-error unknown mode
+  ctx.applyWhere?.({ tenant_id: 1 }, { mode: 'force' });
+  // @ts-expect-error applyWhereIfNotExists was removed
+  ctx.applyWhereIfNotExists?.({ tenant_id: 1 });
+};
+void applyWhereModes;
+
+// Query-parameter filter lists on single and destroy only.
+app.use('/filtered', single(Item, { blockFilteringOn: ['secret'], allowFilteringOn: ['status'] }));
+// @ts-expect-error update and patch take no query-parameter conditions.
+app.use('/filtered', update(Item, { allowFilteringOn: ['status'] }));
+// @ts-expect-error update and patch take no query-parameter conditions.
+app.use('/filtered', patch(Item, { blockFilteringOn: ['secret'] }));
+const filteredDestroy: DestroyOptions = { blockFilteringOn: ['organization_id'] };
+app.use('/filtered', destroy(Item, filteredDestroy));

@@ -25,6 +25,14 @@ Both operations support the same filtering capabilities, just with different syn
 | Less than                 | `?field:lt=value`  | `{ "field": { "lt": value } }`    | Less than                      |
 | Less or equal             | `?field:lte=value` | `{ "field": { "lte": value } }`   | Less than or equal             |
 
+### How Values Are Matched
+
+- Every value is matched literally. `_` and `%` have no special meaning, in equality and in the text operators alike: `?sku=AB_1` matches `AB_1` only, and `?name:contains=50%` matches names containing `50%`.
+- Equality, `contains`, `startsWith` and `endsWith` (and their `not` forms) are case-sensitive. `ieq`, `icontains` and `notIcontains` ignore case.
+- An unknown operator, such as a misspelled `?price:greaterThan=10`, is a **400 Bad Request**. It is never ignored.
+
+Case-sensitivity of equality follows the database's collation: MySQL's default collations, for example, compare text without regard to case, so there `?field=value` and `contains` ignore case too.
+
 ### String Matching
 
 | Operator                        | List Syntax                  | Search Syntax                               | Description                           |
@@ -207,7 +215,7 @@ app.use(
 
 ### `blockFilteringOn`
 
-Blacklist specific fields from filtering. Takes precedence over `allowFilteringOn`:
+Blacklist specific fields from filtering. Takes precedence over `allowFilteringOn`. Both lists also apply to query parameters on single and delete (see [below](#query-parameter-filters-on-single-and-delete)):
 
 ```javascript
 app.use(
@@ -262,6 +270,43 @@ Response:
   }
 }
 ```
+
+## Query Parameter Filters on Single and Delete
+
+On `single` and `destroy`, including `GET` / `DELETE` member routes, each query parameter (other than reserved `api:*` ones) adds an equality condition to the record lookup. (Related bulk delete reads the full list syntax instead; see [Bulk Delete](singleRelatedModels.md#choosing-what-to-delete).)
+
+```http
+GET /items/1?status=draft       -> WHERE id = 1 AND status = 'draft' (404 if not a draft)
+DELETE /items/1?status=draft    -> deletes record 1 only if it is still a draft
+```
+
+**These are conditions the client chooses.** Use them for preconditions, never for access control: a client can send any value. Add ownership and tenant filters on the server with [`applyWhere`](contextHelpers.md#applyWhere), which a query parameter can only narrow.
+
+They are checked like list and search filters:
+
+- A column that does not exist is a `400`.
+- `allowFilteringOn` and `blockFilteringOn` decide which columns a client may use; any other is a `400` (`INVALID_QUERY`).
+- A column is matched by any of its names: attribute name, database column (`field`) or [alias](aliasing.md). Blocking `organizationId` also blocks `?organization_id=` and `?org=`.
+- They narrow `modelOptions.where`; they never replace it.
+
+```javascript
+app.use('/items', single(Item, { blockFilteringOn: ['secret_key'] }));
+app.use('/items', destroy(Item, { allowFilteringOn: ['status'] }));
+
+// GET /items/1?secret_key=abc   -> 400
+// DELETE /items/1?status=draft  -> deletes item 1 only if it is a draft
+// DELETE /items/1?owner_id=5    -> 400 (owner_id is not in allowFilteringOn)
+```
+
+To apply a list to every operation, set it as a default through [`createApialize`](createApialize.md):
+
+```javascript
+const apialize = createApialize({ default: { blockFilteringOn: ['organization_id'] } });
+app.use('/items', apialize.crud(Item));
+// GET /items?organization_id=5, GET /items/1?organization_id=5 and DELETE /items/1?organization_id=5 -> 400
+```
+
+`POST`, `PUT` and `PATCH` never read query parameters as conditions; they are ignored, and the lists do not apply. See [update](update.md#query-parameters-are-ignored) and [patch](patch.md#query-parameters-are-ignored).
 
 ## Examples
 

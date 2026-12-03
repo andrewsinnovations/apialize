@@ -39,7 +39,7 @@ function names(res) {
   return res.body.data.map(r => r.name);
 }
 
-describe('case-insensitive equality for list and search operations', () => {
+describe('search equality: exact by default, ieq for case-insensitive', () => {
   let sequelize;
 
   afterEach(async () => {
@@ -50,7 +50,7 @@ describe('case-insensitive equality for list and search operations', () => {
   });
 
   describe('search operation', () => {
-    test('default equality on string is case-insensitive', async () => {
+    test('default equality on string is exact and case-sensitive', async () => {
       const ctx = await buildAppAndModel();
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;
@@ -60,7 +60,7 @@ describe('case-insensitive equality for list and search operations', () => {
         .post('/items/search')
         .send({ filtering: { name: 'alpha' }, ordering: { orderBy: 'id' } });
       expect(res.status).toBe(200);
-      expect(names(res)).toEqual(['Alpha', 'alpha']);
+      expect(names(res)).toEqual(['alpha']);
     });
 
     test('ieq operator performs case-insensitive equality', async () => {
