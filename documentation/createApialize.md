@@ -73,6 +73,14 @@ const apialize = createApialize({
 Unknown top-level keys and non-object blocks throw immediately, so typos like
 `serach` are caught at startup.
 
+Field lists set here (`allowedFields`, `blockedFields`, `allowFilteringOn`,
+`blockFilteringOn`, `allowOrderingOn`, `blockOrderingOn`), `aliases` and
+`flattening` are not checked against each model, since they are shared by every
+model: `default: { blockFilteringOn: ['organization_id'] }` is fine on a model
+without that column. The same options set on a model or at the call site must
+name fields of that model, or setup throws (see
+[Names Must Be Fields of the Model](filtering.md#names-must-be-fields-of-the-model)).
+
 ## Precedence
 
 Options are resolved from lowest to highest precedence:

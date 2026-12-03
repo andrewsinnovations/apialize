@@ -31,6 +31,9 @@ const { processSingleRequest } = require('./operations/singleProcessor');
 
 const { assertQueryFiltersAllowed, buildListStyleFilterWhere } = require('./queryFilters');
 const { validateLimitOptions } = require('./filterLimits');
+const { assertFieldListsKnown, CHECKED_OPTIONS } = require('./fieldAliasUtils');
+
+const INHERITED_FIELD_LISTS = Symbol('apialize.inheritedFieldLists');
 
 /**
  * Operations whose where clause takes query parameters (copied in by
@@ -321,6 +324,16 @@ function buildOperationConfig(model, options = {}, operationType, instanceConfig
   // equivalent by the merge, so the config object below is camelCase throughout.
   const config = { ...defaults, ...mergedOptions };
 
+  // Field lists, aliases and flattening inherited from createApialize defaults
+  // are shared by every model, so they may name columns this model lacks; only
+  // the model's own and the call site's are checked against it.
+  const inheritedLists = new Set(
+    CHECKED_OPTIONS.filter(
+      name => config[name] !== undefined && config[name] === instanceOptions[name],
+    ),
+  );
+  Object.defineProperty(config, INHERITED_FIELD_LISTS, { value: inheritedLists });
+
   config.relationIdMapping = normalizeRelationIdMapping(config.relationIdMapping);
 
   const shouldAutoGenerateMapping =
@@ -395,6 +408,7 @@ function validateOperationConfig(config, operationType, model) {
   }
 
   validateLimitOptions(config, operationType);
+  assertFieldListsKnown(model, config, operationType, config[INHERITED_FIELD_LISTS]);
 
   if (config.pre && typeof config.pre !== 'function' && !Array.isArray(config.pre)) {
     throw new Error(`[${operationType}] pre hook must be a function or array of functions`);

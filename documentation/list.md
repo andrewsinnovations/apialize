@@ -186,7 +186,7 @@ list(model, options, modelOptions);
 
 #### Filtering Options
 
-See [Filtering](filtering.md) for detailed information on filter operators and syntax.
+See [Filtering](filtering.md) for detailed information on filter operators and syntax. Every name in the filtering and ordering lists must be a field of the model, or setup throws; see [Names Must Be Fields of the Model](filtering.md#names-must-be-fields-of-the-model).
 
 ##### `allowFilteringOn`
 

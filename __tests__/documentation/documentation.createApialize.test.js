@@ -548,4 +548,33 @@ describe('Documentation: createApialize', () => {
       expect(got.body.record).toEqual({ id: 1, label: 'Q1' });
     });
   });
+
+  describe('Field lists', () => {
+    test('documented: a default list may name a column the model lacks', () => {
+      sequelize = createTestDb();
+      const Item = defineItem();
+      const apialize = createApialize({ default: { blockFilteringOn: ['organization_id'] } });
+
+      expect(() => apialize.list(Item)).not.toThrow();
+      expect(() => apialize.single(Item)).not.toThrow();
+    });
+
+    test('documented: the same list at the call site must name fields of the model', () => {
+      sequelize = createTestDb();
+      const Item = defineItem();
+      const apialize = createApialize({ default: { blockFilteringOn: ['organization_id'] } });
+
+      expect(() => apialize.list(Item, { blockFilteringOn: ['organization_id'] })).toThrow(
+        /blockFilteringOn names 'organization_id', which is not a field of Item/,
+      );
+    });
+
+    test('documented: the same list on the model must name fields of the model', () => {
+      sequelize = createTestDb();
+      const Item = defineItem();
+      Item.options.apialize = { list: { default: { blockFilteringOn: ['organization_id'] } } };
+
+      expect(() => list(Item)).toThrow(/blockFilteringOn names 'organization_id'/);
+    });
+  });
 });

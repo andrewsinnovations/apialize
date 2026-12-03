@@ -642,6 +642,7 @@ describe('Documentation - Model Configuration Examples', () => {
           },
           slug: { type: DataTypes.STRING(100), unique: true },
           title: { type: DataTypes.STRING(200) },
+          content: { type: DataTypes.TEXT },
           status: { type: DataTypes.STRING(20) },
           published_at: { type: DataTypes.DATE },
           category: { type: DataTypes.STRING(50) },

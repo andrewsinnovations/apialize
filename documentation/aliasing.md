@@ -125,6 +125,15 @@ app.use(
 );
 ```
 
+Each alias must map to a field of the model (an attribute or its database column), a [flattened](flattening.md) field or a related model path. A misspelled target throws when the route is set up:
+
+```javascript
+list(Item, { aliases: { name: 'itme_name' } });
+// throws: [list] aliases maps 'name' to 'itme_name', which is not a field of Item
+```
+
+Aliases set as [`createApialize`](createApialize.md) defaults are not checked. See [Names Must Be Fields of the Model](filtering.md#names-must-be-fields-of-the-model).
+
 ## Use Cases
 
 ### 1. Cleaner API Names

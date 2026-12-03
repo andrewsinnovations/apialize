@@ -152,6 +152,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     more than 1000 values in one `in` / `notIn` list or repeated parameter;
   - create: a bulk create of more than 1000 records (`BULK_TOO_LARGE`).
 
+- **Allow and block lists must name fields of the model.** `allowedFields`,
+  `blockedFields`, `allowFilteringOn`, `blockFilteringOn`, `allowOrderingOn`
+  and `blockOrderingOn` are checked when the route is set up, and a name that
+  is not an attribute, database column or alias of the model (or, for
+  filtering and ordering lists, a related model path or flattened field)
+  throws. A misspelled entry such as `blockedFields: ['pasword']` used to block
+  nothing without any warning. A flattened field counts only under the name
+  clients see (`surname` for `['last_name', 'surname']`), since listing the
+  original name blocked nothing. Each alias must also map to a field of the
+  model (or a flattened field or related model path), and each flattened
+  attribute must be a field of the flattened model. Related model paths are
+  not checked. Lists, aliases and flattening set as `createApialize` defaults
+  are not checked, since they are shared by every model. See
+  [Names Must Be Fields of the Model](documentation/filtering.md#names-must-be-fields-of-the-model).
+
 ### Changed
 
 - **camelCase is now the canonical spelling of every apialize option.** Apialize

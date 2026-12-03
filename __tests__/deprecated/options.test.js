@@ -314,6 +314,13 @@ describe('deprecated write options', () => {
     expect(warned(seen)).toContain('blocked_fields');
   });
 
+  test('blocked_fields must name fields of the model', async () => {
+    captureWarnings();
+    await expect(mountItems({ blocked_fields: ['internal_nte'] })).rejects.toThrow(
+      "blockedFields names 'internal_nte', which is not a field of Item",
+    );
+  });
+
   test('allow_bulk_create opens the collection route to arrays', async () => {
     const seen = captureWarnings();
     const { app } = await mountItems({ allow_bulk_create: true });

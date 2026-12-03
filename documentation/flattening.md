@@ -466,6 +466,28 @@ GET /persons?surname:in=Doe,Smith
 GET /persons?first_name=John&login=john.doe@example.com
 ```
 
+### Allow and Block Lists
+
+A flattened field is filtered and ordered by the name clients see, so `allowFilteringOn`, `blockFilteringOn`, `allowOrderingOn` and `blockOrderingOn` must name it that way. With `['last_name', 'surname']`, list `surname`; listing `last_name` throws when the route is set up, because it would block nothing:
+
+```javascript
+list(Person, {
+  flattening: { model: PersonNames, as: 'Names', attributes: [['last_name', 'surname']] },
+  blockFilteringOn: ['surname'], // blocks ?surname=
+});
+```
+
+Each name in `attributes` must also be a field of the flattened model, or setup throws:
+
+```javascript
+list(Person, {
+  flattening: { model: PersonNames, as: 'Names', attributes: ['frist_name'] },
+});
+// throws: [list] flattening names 'frist_name', which is not a field of PersonNames
+```
+
+See [Names Must Be Fields of the Model](filtering.md#names-must-be-fields-of-the-model).
+
 See [Filtering](filtering.md) for the full list of filter operators.
 
 ## Ordering on Flattened Fields

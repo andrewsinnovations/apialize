@@ -226,6 +226,32 @@ app.use(
 );
 ```
 
+### Names Must Be Fields of the Model
+
+Every name in `allowFilteringOn`, `blockFilteringOn`, `allowOrderingOn` and `blockOrderingOn` must be a field of the model: an attribute, its database column, an [alias](aliasing.md), a [flattened](flattening.md) field or a related model path (`Author.name`). Anything else throws when the route is set up, so a misspelled entry cannot silently block nothing:
+
+```javascript
+list(Item, { blockFilteringOn: ['pasword'] });
+// throws: [list] blockFilteringOn names 'pasword', which is not a field of Item
+```
+
+A flattened field counts under the name clients see. With `attributes: [['last_name', 'surname']]`, clients filter by `surname`, so the lists must name `surname`; `last_name` throws, because blocking it would block nothing.
+
+Related model paths are accepted without being checked: associations are often defined after the routes are set up.
+
+The same check applies to:
+
+- [`allowedFields` / `blockedFields`](create.md#field-control-options) on create, update and patch, which accept attributes, columns and aliases;
+- [`aliases`](aliasing.md#aliases): each alias must map to an attribute, a database column, a flattened field or a related model path;
+- [`flattening`](flattening.md#attributes): each attribute must be a field of the flattened model.
+
+```javascript
+list(Item, { aliases: { title: 'nmae' } });
+// throws: [list] aliases maps 'title' to 'nmae', which is not a field of Item
+```
+
+Lists, aliases and flattening set as [`createApialize`](createApialize.md) defaults are not checked, since they are shared by every model and may name a column only some models have.
+
 ### `allowFiltering`
 
 Disable all filtering entirely:

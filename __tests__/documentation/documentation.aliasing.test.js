@@ -925,4 +925,38 @@ describe('Documentation Examples: aliasing.md', () => {
       expect([put.status, patched.status]).toEqual([200, 200]);
     });
   });
+
+  describe('Configuration: alias targets', () => {
+    function defineItem() {
+      sequelize = createTestDb();
+      return sequelize.define(
+        'Item',
+        {
+          id: { type: DataTypes.INTEGER, primaryKey: true },
+          item_name: DataTypes.STRING,
+          item_category: DataTypes.STRING,
+          unit_price: DataTypes.DECIMAL(10, 2),
+        },
+        { tableName: 'doc_aliasing_targets', timestamps: false },
+      );
+    }
+
+    test('documented example: a misspelled target throws', () => {
+      const Item = defineItem();
+
+      expect(() => list(Item, { aliases: { name: 'itme_name' } })).toThrow(
+        "[list] aliases maps 'name' to 'itme_name', which is not a field of Item",
+      );
+    });
+
+    test('documented example: the configuration example is accepted', () => {
+      const Item = defineItem();
+
+      expect(() =>
+        list(Item, {
+          aliases: { name: 'item_name', category: 'item_category', price: 'unit_price' },
+        }),
+      ).not.toThrow();
+    });
+  });
 });

@@ -241,6 +241,19 @@ describe('Documentation Examples: create.md', () => {
       expect(blockedRes.status).toBe(400);
       expect(blockedRes.body.error).toContain('cost');
     });
+
+    // Documentation: every name must be a field of the model
+    test('a name that is not a field of the model throws at setup', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+
+      expect(() => create(ctx.Item, { blockedFields: ['pasword'] })).toThrow(
+        "[create] blockedFields names 'pasword', which is not a field of Item",
+      );
+      expect(() =>
+        create(ctx.Item, { aliases: { title: 'name' }, allowedFields: ['title', 'price'] }),
+      ).not.toThrow();
+    });
   });
 
   describe('Configuration Options: Validation', () => {

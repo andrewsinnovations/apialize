@@ -154,6 +154,15 @@ app.use(
 );
 ```
 
+Every name in `allowedFields` and `blockedFields` must be a field of the model: an attribute, its database column or an [alias](aliasing.md). Anything else throws when the route is set up, so a misspelled entry cannot silently block nothing:
+
+```javascript
+update(Item, { blockedFields: ['pasword'] });
+// throws: [update] blockedFields names 'pasword', which is not a field of Item
+```
+
+Lists set as [`createApialize`](createApialize.md) defaults are not checked; see [Names Must Be Fields of the Model](filtering.md#names-must-be-fields-of-the-model).
+
 #### Validation Options
 
 ##### `validate`

@@ -1744,4 +1744,64 @@ describe('Documentation Examples: filtering.md', () => {
       expect(search201.status).toBe(400);
     });
   });
+
+  describe('Names Must Be Fields of the Model', () => {
+    test('documented example: a misspelled name throws at setup', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+
+      expect(() => list(ctx.Item, { blockFilteringOn: ['pasword'] })).toThrow(
+        "[list] blockFilteringOn names 'pasword', which is not a field of Item",
+      );
+      expect(() => search(ctx.Item, { allowOrderingOn: ['nmae'] })).toThrow(
+        /allowOrderingOn names 'nmae'/,
+      );
+      expect(() => single(ctx.Item, { blockFilteringOn: ['pasword'] })).toThrow(
+        /blockFilteringOn names 'pasword'/,
+      );
+      expect(() => destroy(ctx.Item, { allowFilteringOn: ['nmae'] })).toThrow(
+        /allowFilteringOn names 'nmae'/,
+      );
+    });
+
+    test('documented: attributes, aliases and related model paths are accepted', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+
+      expect(() =>
+        list(ctx.Item, {
+          aliases: { label: 'name' },
+          allowFilteringOn: ['name', 'label', 'Author.name'],
+          allowOrderingOn: ['price', 'Author.name'],
+        }),
+      ).not.toThrow();
+    });
+
+    test('documented: createApialize defaults are not checked', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const apialize = createApialize({ default: { blockFilteringOn: ['organization_id'] } });
+
+      expect(() => apialize.crud(ctx.Item)).not.toThrow();
+    });
+  });
+
+  describe('Names Must Be Fields of the Model: aliases and flattening', () => {
+    test('documented example: an alias to a misspelled field throws', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+
+      expect(() => list(ctx.Item, { aliases: { title: 'nmae' } })).toThrow(
+        "[list] aliases maps 'title' to 'nmae', which is not a field of Item",
+      );
+    });
+
+    test('documented: createApialize default aliases are not checked', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const apialize = createApialize({ default: { aliases: { org: 'organization_id' } } });
+
+      expect(() => apialize.list(ctx.Item)).not.toThrow();
+    });
+  });
 });

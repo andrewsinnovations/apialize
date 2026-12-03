@@ -1105,4 +1105,43 @@ describe('Documentation Examples: flattening.md', () => {
       expect(res.body.data[0].first_name).toBe('John');
     });
   });
+
+  describe('Filtering on Flattened Fields: Allow and Block Lists', () => {
+    test('documented example: blockFilteringOn by the name clients see', async () => {
+      const { Person, PersonNames, app } = await buildPersonApp();
+      await seedPersonData(Person, PersonNames);
+
+      app.use(
+        '/persons',
+        list(Person, {
+          flattening: { model: PersonNames, as: 'Names', attributes: [['last_name', 'surname']] },
+          blockFilteringOn: ['surname'], // blocks ?surname=
+        }),
+      );
+
+      expect((await request(app).get('/persons?surname=Doe')).status).toBe(400);
+      expect((await request(app).get('/persons?login:contains=doe')).status).toBe(200);
+    });
+
+    test('documented: the original name of a renamed field throws', async () => {
+      const { Person, PersonNames } = await buildPersonApp();
+
+      expect(() =>
+        list(Person, {
+          flattening: { model: PersonNames, as: 'Names', attributes: [['last_name', 'surname']] },
+          blockFilteringOn: ['last_name'],
+        }),
+      ).toThrow("[list] blockFilteringOn names 'last_name', which is not a field of Person");
+    });
+
+    test('documented example: an attribute missing from the flattened model throws', async () => {
+      const { Person, PersonNames } = await buildPersonApp();
+
+      expect(() =>
+        list(Person, {
+          flattening: { model: PersonNames, as: 'Names', attributes: ['frist_name'] },
+        }),
+      ).toThrow("[list] flattening names 'frist_name', which is not a field of PersonNames");
+    });
+  });
 });

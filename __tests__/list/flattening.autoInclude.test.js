@@ -348,8 +348,10 @@ describe('Response Flattening - Auto Include Creation', () => {
       await seedData(Person, PersonNames);
 
       // Create a different model for testing
+      // first_name exists on it, so only the include check fails
       const OtherModel = sequelize.define('OtherModel', {
         name: DataTypes.STRING,
+        first_name: DataTypes.STRING,
       });
 
       app.use(

@@ -752,8 +752,10 @@ describe('Response Flattening', () => {
       await seedData(Person, PersonNames);
 
       // Create a dummy model for testing
+      // first_name exists on it, so only the include check fails
       const DummyModel = sequelize.define('Dummy', {
         name: DataTypes.STRING,
+        first_name: DataTypes.STRING,
       });
 
       app.use(

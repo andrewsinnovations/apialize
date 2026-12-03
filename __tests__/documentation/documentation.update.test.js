@@ -252,6 +252,19 @@ describe('Documentation Examples: update.md', () => {
         .send({ name: 'New Name', price: 75.0 });
       expect(allowed.status).toBe(200);
     });
+
+    // Documentation: every name must be a field of the model
+    test('a name that is not a field of the model throws at setup', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+
+      expect(() => update(ctx.Item, { blockedFields: ['pasword'] })).toThrow(
+        "[update] blockedFields names 'pasword', which is not a field of Item",
+      );
+      expect(() =>
+        update(ctx.Item, { aliases: { title: 'name' }, allowedFields: ['title', 'price'] }),
+      ).not.toThrow();
+    });
   });
 
   describe('Configuration Options: Validation', () => {

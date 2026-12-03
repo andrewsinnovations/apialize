@@ -270,7 +270,7 @@ describe('Documentation Examples: search.md', () => {
     // Documentation: blockOrderingOn blacklist
     test('blockOrderingOn prevents ordering on specific fields', async () => {
       const ctx = await buildAppAndModel({
-        searchOptions: { blockOrderingOn: ['password', 'internal_score'] },
+        searchOptions: { blockOrderingOn: ['password', 'secret_key'] },
       });
       sequelize = ctx.sequelize;
       const { Item, app } = ctx;

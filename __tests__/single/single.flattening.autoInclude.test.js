@@ -378,7 +378,7 @@ describe('Single Operation - Flattening Auto Include Creation', () => {
             flattening: {
               model: Address, // Wrong model
               as: 'Name',
-              attributes: ['first_name'],
+              attributes: ['city'], // a field of Address, so only the include check fails
             },
           },
           {
