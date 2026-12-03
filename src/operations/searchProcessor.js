@@ -1,11 +1,13 @@
-const { ERROR_CODES } = require('../errorResponses');
+const { ValidationError } = require('../errorResponses');
 const {
   mergeReqOptionsIntoModelOptions,
   sanitizeForError,
   isParanoidModel,
   shouldIncludeDeleted,
+  getIncludesFromContext,
+  logBadRequest,
 } = require('../utils');
-const { normalizeRowsWithForeignKeys } = require('../operationUtils');
+const { normalizeRowsWithForeignKeys, findRelationMapping } = require('../operationUtils');
 const {
   validateColumnExists,
   validateDataType,
@@ -19,22 +21,6 @@ const { resolveAliasToInternal, checkFieldAllowed } = require('../fieldAliasUtil
 const { runRecordProvider } = require('./recordProvider');
 const { normalizeSearchBody } = require('../requestAliases');
 const { checkFilterLimits } = require('../filterLimits');
-
-class ValidationError extends Error {
-  /**
-   * @param {String} message - The client-facing error message
-   * @param {String} [reason] - The specific problem, given to `formatError`
-   */
-  constructor(message, reason) {
-    super(message);
-    this.name = 'ValidationError';
-    this.statusCode = 400;
-    this.apializeCode = ERROR_CODES.INVALID_QUERY;
-    if (reason) {
-      this.apializeReason = String(reason);
-    }
-  }
-}
 
 /**
  * Retrieves the Sequelize Operators object from a model instance.
@@ -90,37 +76,6 @@ function getCaseInsensitiveOperators(dialect, Op) {
     like: caseInsensitiveLike,
     notLike: caseInsensitiveNotLike,
   };
-}
-
-/**
- * Finds a relation mapping entry that matches the provided model.
- * Matches are performed by reference, name, or tableName.
- *
- * @param {Array} relationIdMapping - Array of relation mapping configurations
- * @param {Object} foundModel - The Sequelize model to find
- * @returns {Object|null} The matching relation mapping or null
- */
-function findRelationMapping(relationIdMapping, foundModel) {
-  if (!Array.isArray(relationIdMapping)) {
-    return null;
-  }
-
-  return relationIdMapping.find(mapping => {
-    if (mapping.model === foundModel) {
-      return true;
-    }
-
-    if (mapping.model && foundModel) {
-      if (mapping.model.name === foundModel.name) {
-        return true;
-      }
-      if (mapping.model.tableName === foundModel.tableName) {
-        return true;
-      }
-    }
-
-    return false;
-  });
 }
 
 /**
@@ -1407,49 +1362,6 @@ function processPaging(paging, defaultPageSize, maxPageSize) {
 }
 
 /**
- * Gets includes from the request context, merging with model scope includes.
- *
- * @param {Object} req - The Express request object
- * @param {Object} model - The Sequelize model
- * @returns {Array} Array of include configurations
- */
-function getIncludesFromContext(req, model) {
-  let includes = req.apialize.options.include || [];
-
-  if (model && model._scope && model._scope.include) {
-    const scopeIncludes = Array.isArray(model._scope.include)
-      ? model._scope.include
-      : [model._scope.include];
-
-    if (Array.isArray(includes)) {
-      includes = [...includes, ...scopeIncludes];
-    } else {
-      includes = [...scopeIncludes, includes];
-    }
-  }
-
-  return includes;
-}
-
-/**
- * Logs bad request details in development environment.
- *
- * @param {string} message - The warning message
- * @param {Error} error - The error object
- * @param {Object} body - The request body
- * @param {Object} req - The Express request object
- */
-function logBadRequest(message, error, body, req) {
-  if (process.env.NODE_ENV === 'development') {
-    console.warn(
-      `[Apialize] ${message}: ${error}. Body:`,
-      JSON.stringify(body, null, 2),
-      `URL: ${req.originalUrl}`,
-    );
-  }
-}
-
-/**
  * Checks if any filters reference included/related model fields.
  *
  * @param {Object} filters - The filters object
@@ -1596,7 +1508,7 @@ async function processSearchRequest(context, config, req, _res) {
     const validation = validateFlatteningConfig(config.flattening, context.model, includes);
 
     if (!validation.isValid) {
-      logBadRequest('Flattening validation failed', validation.error, body, req);
+      logBadRequest('Flattening validation failed', validation.error, req, body);
       throw new ValidationError('Bad request', validation.error);
     }
 
@@ -1636,7 +1548,7 @@ async function processSearchRequest(context, config, req, _res) {
   }
 
   if (whereTree && whereTree.__error) {
-    logBadRequest('Search bad request', whereTree.__error, body, req);
+    logBadRequest('Search bad request', whereTree.__error, req, body);
     throw new ValidationError('Bad request', whereTree.__error);
   }
 
@@ -1749,7 +1661,7 @@ async function processSearchRequest(context, config, req, _res) {
     );
 
     if (orderArray && orderArray.error) {
-      logBadRequest('Search bad request', orderArray.error, body, req);
+      logBadRequest('Search bad request', orderArray.error, req, body);
       throw new ValidationError('Bad request', orderArray.error);
     }
 

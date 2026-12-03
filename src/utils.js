@@ -274,6 +274,71 @@ function getOwnershipWhere(req) {
   return {};
 }
 
+/**
+ * Gets the includes for a query: those added to `req.apialize.options`, then
+ * the endpoint's `modelOptions.include` (when given), then the model scope's.
+ *
+ * @param {Object} req - Express request object.
+ * @param {Object} model - Sequelize model.
+ * @param {Object} [modelOptions] - Endpoint model options.
+ * @returns {Array} Combined include array from all sources.
+ */
+function getIncludesFromContext(req, model, modelOptions) {
+  if (!req.apialize) {
+    req.apialize = {};
+  }
+  if (!req.apialize.options) {
+    req.apialize.options = {};
+  }
+
+  let includes = req.apialize.options.include || [];
+
+  if (modelOptions && modelOptions.include) {
+    const modelOptionsIncludes = Array.isArray(modelOptions.include)
+      ? modelOptions.include
+      : [modelOptions.include];
+
+    if (Array.isArray(includes)) {
+      includes = [...includes, ...modelOptionsIncludes];
+    } else {
+      includes = [...modelOptionsIncludes, includes];
+    }
+  }
+
+  if (model && model._scope && model._scope.include) {
+    const scopeIncludes = Array.isArray(model._scope.include)
+      ? model._scope.include
+      : [model._scope.include];
+
+    if (Array.isArray(includes)) {
+      includes = [...includes, ...scopeIncludes];
+    } else {
+      includes = [...scopeIncludes, includes];
+    }
+  }
+
+  return includes;
+}
+
+/**
+ * Logs why a request was rejected, in the development environment only.
+ * @param {String} label - What rejected it, e.g. `'Search bad request'`
+ * @param {*} reason - The problem
+ * @param {Object} req - The Express request
+ * @param {*} [body] - The request body, logged when given
+ */
+function logBadRequest(label, reason, req, body) {
+  if (process.env.NODE_ENV !== 'development') {
+    return;
+  }
+  const url = `URL: ${req && req.originalUrl}`;
+  if (body === undefined) {
+    console.warn(`[Apialize] ${label}: ${reason}. ${url}`);
+    return;
+  }
+  console.warn(`[Apialize] ${label}: ${reason}. Body:`, JSON.stringify(body, null, 2), url);
+}
+
 function getProvidedValues(req) {
   if (req && req.apialize) {
     if (req.apialize.values && typeof req.apialize.values === 'object') {
@@ -463,6 +528,8 @@ function sanitizeForError(value) {
 module.exports.filterMiddlewareFns = filterMiddlewareFns;
 module.exports.buildHandlers = buildHandlers;
 module.exports.getOwnershipWhere = getOwnershipWhere;
+module.exports.getIncludesFromContext = getIncludesFromContext;
+module.exports.logBadRequest = logBadRequest;
 module.exports.getProvidedValues = getProvidedValues;
 module.exports.getIdFromInstance = getIdFromInstance;
 module.exports.mergeReqOptionsIntoModelOptions = mergeReqOptionsIntoModelOptions;

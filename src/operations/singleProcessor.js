@@ -1,5 +1,11 @@
 const { ERROR_CODES } = require('../errorResponses');
-const { buildWhereClause, isParanoidModel, shouldIncludeDeleted } = require('../utils');
+const {
+  buildWhereClause,
+  isParanoidModel,
+  shouldIncludeDeleted,
+  getOwnershipWhere,
+  getIncludesFromContext,
+} = require('../utils');
 const {
   optionsWithTransaction,
   notFoundWithRollback,
@@ -58,67 +64,6 @@ function buildQueryOptions(req, model, modelOptions, ownershipWhere, idMapping, 
   baseOptions.where = fullWhere;
 
   return baseOptions;
-}
-
-/**
- * Gets ownership filtering criteria from the request.
- *
- * @param {Object} req - Express request object.
- * @returns {Object} Ownership where clause, or empty object if none.
- */
-function getOwnershipWhere(req) {
-  const hasApializeOptions = req.apialize && req.apialize.options && req.apialize.options.where;
-
-  if (hasApializeOptions) {
-    return req.apialize.options.where;
-  }
-
-  return {};
-}
-
-/**
- * Gets includes from request context, model options, and model scope.
- *
- * @param {Object} req - Express request object.
- * @param {Object} model - Sequelize model.
- * @param {Object} modelOptions - Model-specific options.
- * @returns {Array} Combined include array from all sources.
- */
-function getIncludesFromContext(req, model, modelOptions) {
-  if (!req.apialize) {
-    req.apialize = {};
-  }
-  if (!req.apialize.options) {
-    req.apialize.options = {};
-  }
-
-  let includes = req.apialize.options.include || [];
-
-  if (modelOptions && modelOptions.include) {
-    const modelOptionsIncludes = Array.isArray(modelOptions.include)
-      ? modelOptions.include
-      : [modelOptions.include];
-
-    if (Array.isArray(includes)) {
-      includes = [...includes, ...modelOptionsIncludes];
-    } else {
-      includes = [...modelOptionsIncludes, includes];
-    }
-  }
-
-  if (model && model._scope && model._scope.include) {
-    const scopeIncludes = Array.isArray(model._scope.include)
-      ? model._scope.include
-      : [model._scope.include];
-
-    if (Array.isArray(includes)) {
-      includes = [...includes, ...scopeIncludes];
-    } else {
-      includes = [...scopeIncludes, includes];
-    }
-  }
-
-  return includes;
 }
 
 /**

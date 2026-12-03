@@ -327,7 +327,28 @@ function sendThrownError(params, error, defaultBodyExtras, defaults) {
   return sendErrorResponse(Object.assign({}, params, described, { body }));
 }
 
+/**
+ * A rejected request. The operation handlers recognize the `ValidationError`
+ * name (and the `statusCode`) and answer with a 400 instead of a 500.
+ */
+class ValidationError extends Error {
+  /**
+   * @param {String} message - The client-facing error message
+   * @param {String} [reason] - The specific problem, given to `formatError`
+   */
+  constructor(message, reason) {
+    super(message);
+    this.name = 'ValidationError';
+    this.statusCode = 400;
+    this.apializeCode = ERROR_CODES.INVALID_QUERY;
+    if (reason) {
+      this.apializeReason = String(reason);
+    }
+  }
+}
+
 module.exports = {
+  ValidationError,
   ERROR_CODES,
   tagError,
   sendErrorResponse,

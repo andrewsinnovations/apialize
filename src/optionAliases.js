@@ -13,7 +13,8 @@
  * documented form is the one that takes effect.
  */
 
-const { warnOnce, resetWarnings } = require('./logger');
+const { resetWarnings } = require('./logger');
+const { hasOwn, reportDeprecated } = require('./requestAliases');
 
 /**
  * Options accepted wherever operation options are read: at the call site, in a
@@ -70,30 +71,6 @@ const RELATION_ID_MAPPING_ALIASES = {
 };
 
 /**
- * Whether `obj` owns `key` directly.
- * @param {Object} obj - The object to test
- * @param {String} key - The key to test
- * @returns {Boolean} True when the object owns the key
- */
-function hasOwn(obj, key) {
-  return Object.prototype.hasOwnProperty.call(obj, key);
-}
-
-/**
- * Reports a deprecated option name through `warnOnce`, which de-duplicates by
- * name so a model or instance default read on every request produces one line.
- * @param {String} legacy - The snake_case name the caller used
- * @param {String} canonical - The camelCase name that replaces it
- */
-function reportDeprecated(legacy, canonical) {
-  warnOnce(
-    `option:${legacy}`,
-    `[Apialize] The '${legacy}' option is deprecated, use '${canonical}' instead. ` +
-      'Snake_case option names will stop being read in a future release.',
-  );
-}
-
-/**
  * Returns `source` with every deprecated key renamed to its camelCase
  * equivalent. The caller's object is never mutated: a copy is made the first
  * time a deprecated key is found, and the deprecated key is dropped from that
@@ -133,7 +110,7 @@ function normalizeOptions(source, aliases = OPTION_ALIASES) {
     }
     delete normalized[legacy];
 
-    reportDeprecated(legacy, canonical);
+    reportDeprecated('option', legacy, canonical, 'option');
   }
 
   return normalized || source;

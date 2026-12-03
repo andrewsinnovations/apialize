@@ -1225,7 +1225,11 @@ async function withHooksOnly(config, run) {
 }
 
 /**
- * Finds the relationIdMapping configuration for a given model
+ * Finds the relationIdMapping entry for a model, matched by reference, model
+ * name or table name.
+ * @param {Array} relationIdMapping - The relation id mapping entries
+ * @param {Object} targetModel - The Sequelize model to find
+ * @returns {Object|undefined} The matching entry
  */
 function findRelationMapping(relationIdMapping, targetModel) {
   if (!Array.isArray(relationIdMapping)) {

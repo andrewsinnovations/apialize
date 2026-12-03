@@ -100,16 +100,18 @@ function isPlainObject(value) {
 }
 
 /**
- * Reports a deprecated request name once per process.
- * @param {String} kind - What the name is, e.g. `'query parameter'`
- * @param {String} legacy - The snake_case name the client sent
+ * Reports a deprecated name once per process (`warnOnce` de-duplicates by
+ * kind and name, so a name read on every request produces one line).
+ * @param {String} kind - What the name is, e.g. `'query parameter'` or `'option'`
+ * @param {String} legacy - The snake_case name that was used
  * @param {String} canonical - The camelCase name that replaces it
+ * @param {String} [family='request'] - Which names stop being read, for the message
  */
-function reportDeprecated(kind, legacy, canonical) {
+function reportDeprecated(kind, legacy, canonical, family = 'request') {
   warnOnce(
     `${kind}:${legacy}`,
     `[Apialize] The '${legacy}' ${kind} is deprecated, use '${canonical}' instead. ` +
-      'Snake_case request names will stop being read in a future release.',
+      `Snake_case ${family} names will stop being read in a future release.`,
   );
 }
 
@@ -295,4 +297,6 @@ module.exports = {
   normalizeOrdering,
   normalizeSearchBody,
   defineDeprecatedProperty,
+  hasOwn,
+  reportDeprecated,
 };

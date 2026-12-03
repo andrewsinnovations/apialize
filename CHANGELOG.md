@@ -563,6 +563,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Development
 
+- **Duplicated helpers consolidated.** `ValidationError`, `findRelationMapping`,
+  `getOwnershipWhere`, `getIncludesFromContext`, `logBadRequest`, `hasOwn` and
+  the deprecation warning each have one shared implementation. The records
+  function's field checks are renamed `checkProviderFiltering` /
+  `checkProviderOrdering`, since they did a different job from the request
+  name normalizers they shared a name with. No behavior change.
+
 - **`npm test` runs the type smoke check first** (`npm run test:types`, which is
   `tsc --project typeTests/tsconfig.json`), then the Jest suite. The fixture no
   longer has its own `package.json`; it uses the root `typescript`,

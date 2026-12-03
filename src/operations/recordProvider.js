@@ -6,9 +6,10 @@
  * (id mapping, flattening, aliases, serializers, post hooks) unchanged.
  */
 
-const { ERROR_CODES } = require('../errorResponses');
+const { ValidationError } = require('../errorResponses');
 
 const { buildResponse } = require('../listUtils');
+const { logBadRequest } = require('../utils');
 const { normalizeRowsWithForeignKeys } = require('../operationUtils');
 const { resolveAliasToInternal, checkFieldAllowed } = require('../fieldAliasUtils');
 const { defineDeprecatedProperty } = require('../requestAliases');
@@ -24,37 +25,6 @@ function orderingItem(orderBy, direction) {
   const item = { orderBy: orderBy, direction: direction };
   defineDeprecatedProperty(item, 'order_by', 'orderBy', 'ordering key');
   return item;
-}
-
-/**
- * A rejected request. The operation handlers recognize the `ValidationError`
- * name (and the `statusCode`) and answer with a 400 instead of a 500.
- */
-class ValidationError extends Error {
-  /**
-   * @param {String} message - The client-facing error message
-   * @param {String} [reason] - The specific problem, given to `formatError`
-   */
-  constructor(message, reason) {
-    super(message);
-    this.name = 'ValidationError';
-    this.statusCode = 400;
-    this.apializeCode = ERROR_CODES.INVALID_QUERY;
-    if (reason) {
-      this.apializeReason = String(reason);
-    }
-  }
-}
-
-/**
- * Logs bad request details in development environment.
- * @param {string} reason - Why the request was rejected
- * @param {Object} req - The Express request object
- */
-function logBadRequest(reason, req) {
-  if (process.env.NODE_ENV === 'development') {
-    console.warn(`[Apialize] Records function bad request: ${reason}. URL: ${req.originalUrl}`);
-  }
 }
 
 /**
@@ -82,7 +52,7 @@ function resolveIdColumn(column, idMapping) {
  * @param {Object} [config.aliases] - Field alias mappings
  * @returns {Object} `{ filtering }` or `{ error }`
  */
-function normalizeFiltering(filters, config) {
+function checkProviderFiltering(filters, config) {
   if (!filters || typeof filters !== 'object') {
     return { filtering: {} };
   }
@@ -98,7 +68,7 @@ function normalizeFiltering(filters, config) {
     if (isCombinator) {
       const branch = [];
       for (let j = 0; j < value.length; j++) {
-        const result = normalizeFiltering(value[j], config);
+        const result = checkProviderFiltering(value[j], config);
         if (result.error) {
           return result;
         }
@@ -138,7 +108,7 @@ function normalizeFiltering(filters, config) {
  * @param {String} [config.idMapping] - The id mapping `id` resolves to
  * @returns {Object} `{ ordering }` or `{ error }`
  */
-function normalizeOrdering(ordering, config) {
+function checkProviderOrdering(ordering, config) {
   let items = [];
   if (Array.isArray(ordering)) {
     items = ordering;
@@ -293,15 +263,15 @@ function normalizeProviderResult(value) {
  *   the records function sent its own response
  */
 async function runRecordProvider(context, config, req, request) {
-  const filteringResult = normalizeFiltering(request.filters, config);
+  const filteringResult = checkProviderFiltering(request.filters, config);
   if (filteringResult.error) {
-    logBadRequest(filteringResult.error, req);
+    logBadRequest('Records function bad request', filteringResult.error, req);
     throw new ValidationError('Bad request', filteringResult.error);
   }
 
-  const orderingResult = normalizeOrdering(request.ordering, config);
+  const orderingResult = checkProviderOrdering(request.ordering, config);
   if (orderingResult.error) {
-    logBadRequest(orderingResult.error, req);
+    logBadRequest('Records function bad request', orderingResult.error, req);
     throw new ValidationError('Bad request', orderingResult.error);
   }
 
