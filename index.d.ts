@@ -506,6 +506,11 @@ export interface CreateOptions<
    * `BULK_TOO_LARGE`. `0` means no limit.
    */
   maxBulkCreate?: number;
+  /**
+   * Key fields (the primary key or the `idMapping` field) clients may set.
+   * Any other key field in the body is a 400 `FIELD_NOT_ALLOWED`. Default `[]`.
+   */
+  allowedClientKeys?: string[];
   allowedFields?: string[];
   /** @deprecated Use `allowedFields` instead. Snake_case names are still accepted. */
   allowed_fields?: string[];

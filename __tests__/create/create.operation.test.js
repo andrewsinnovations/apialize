@@ -74,7 +74,7 @@ describe('create operation: comprehensive options coverage', () => {
 
   test('custom idMapping external_id returns external id', async () => {
     const { sequelize: s, app } = await build({
-      createOptions: { idMapping: 'external_id' },
+      createOptions: { idMapping: 'external_id', allowedClientKeys: ['external_id'] },
     });
     sequelize = s;
 

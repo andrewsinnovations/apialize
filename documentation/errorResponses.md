@@ -186,7 +186,7 @@ errors apialize detects. On member routes it is `req.apialize`. It is
 | -------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `NOT_FOUND`          | 404    | The record, an action's record, or a related route's parent looked up through the single's `idMapping` is missing                    |
 | `FORBIDDEN`          | 403    | `authorize` returned a falsy value                                                                                                   |
-| `FIELD_NOT_ALLOWED`  | 400    | A body field is excluded by `allowedFields` / `blockedFields`                                                                        |
+| `FIELD_NOT_ALLOWED`  | 400    | A body field is excluded by `allowedFields` / `blockedFields`, or a create sets a key field `allowedClientKeys` does not name        |
 | `RELATION_NOT_FOUND` | 400    | A foreign key value matches no related record (see `relationNotFound`)                                                               |
 | `VALIDATION_FAILED`  | 400    | [Data type checks](dataTypeValidation.md) or Sequelize model validation failed                                                       |
 | `EMPTY_BODY`         | 400    | The request body is missing or empty                                                                                                 |

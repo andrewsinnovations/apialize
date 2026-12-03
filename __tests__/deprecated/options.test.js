@@ -277,7 +277,7 @@ describe('deprecated write options', () => {
 
   test('id_mapping identifies records by an external column', async () => {
     const seen = captureWarnings();
-    const { app } = await mountItems({ id_mapping: 'uuid' });
+    const { app } = await mountItems({ id_mapping: 'uuid', allowedClientKeys: ['uuid'] });
 
     const created = await request(app).post('/items').send({ uuid: 'u-1', name: 'One' });
     expect(created.status).toBe(201);

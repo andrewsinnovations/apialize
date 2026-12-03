@@ -78,6 +78,7 @@ const createOpts: CreateOptions = {
   validate: true,
   allowBulkCreate: false,
   maxBulkCreate: 250,
+  allowedClientKeys: ['external_id'],
   allowedFields: ['name'],
   blockedFields: ['internal'],
 };

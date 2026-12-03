@@ -98,7 +98,7 @@ describe('Model-based apialize modelOptions in context', () => {
 
   describe('modelOptions in single context', () => {
     test('should apply scopes from modelOptions in single featured context', async () => {
-      app.use('/items', create(TestModel));
+      app.use('/items', create(TestModel, { allowedClientKeys: ['external_id'] }));
       app.use('/items', single(TestModel));
       app.use('/featured-items', single(TestModel, { apializeContext: 'featured' }));
 

@@ -88,7 +88,11 @@ describe('create operation: batch array body', () => {
 
   test('respects idMapping in batch response by mirroring mapped value into id', async () => {
     const { sequelize: s, app } = await build({
-      createOptions: { idMapping: 'external_id', allowBulkCreate: true },
+      createOptions: {
+        idMapping: 'external_id',
+        allowBulkCreate: true,
+        allowedClientKeys: ['external_id'],
+      },
     });
     sequelize = s;
 

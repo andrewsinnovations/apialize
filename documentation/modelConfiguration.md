@@ -86,6 +86,12 @@ const Product = sequelize.define(
           console.log('Operation complete');
         },
       },
+      create: {
+        default: {
+          // Clients supply the sku when creating a product
+          allowedClientKeys: ['sku'],
+        },
+      },
     },
   },
 );
@@ -125,6 +131,7 @@ const Product = sequelize.define(
         default: {
           validate: true,
           allowedFields: ['name', 'sku', 'status'],
+          allowedClientKeys: ['sku'],
         },
       },
       update: {
@@ -316,6 +323,7 @@ These options can be set in `default` or any operation:
 
 - `validate` - Enable/disable validation
 - `allowedFields` - Array of fields that can be set
+- `allowedClientKeys` - Key fields (the primary key or `idMapping` field) clients may set on create
 - `blockedFields` - Array of fields that cannot be set
 
 ## Complete Examples
@@ -359,6 +367,7 @@ const Order = sequelize.define(
       create: {
         default: {
           allowedFields: ['order_number', 'total'],
+          allowedClientKeys: ['order_number'],
           pre: async context => {
             context.setMultipleValues({
               tenant_id: context.req.user.tenant_id,
@@ -419,6 +428,7 @@ const Article = sequelize.define(
       create: {
         admin: {
           allowedFields: ['title', 'slug', 'content', 'status'],
+          allowedClientKeys: ['slug'],
           post: async context => {
             // Auto-publish if status is 'published'
             if (context.payload.status === 'published') {

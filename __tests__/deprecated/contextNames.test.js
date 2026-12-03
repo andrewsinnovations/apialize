@@ -70,7 +70,7 @@ describe('context.id_mapping and context.model_options', () => {
 
   test.each(operations)(
     '%s: readable in pre and post hooks, equal to the camelCase properties',
-    async (_name, builder, method, path, body) => {
+    async (name, builder, method, path, body) => {
       const seen = [];
       const capture = hook => context => {
         seen.push({
@@ -89,7 +89,12 @@ describe('context.id_mapping and context.model_options', () => {
         '/items',
         builder(
           Item,
-          { idMapping: 'external_id', pre: capture('pre'), post: capture('post') },
+          {
+            idMapping: 'external_id',
+            ...(name === 'create' ? { allowedClientKeys: ['external_id'] } : {}),
+            pre: capture('pre'),
+            post: capture('post'),
+          },
           modelOptions,
         ),
       );
@@ -137,7 +142,12 @@ describe('context.id_mapping and context.model_options', () => {
     app.use(bodyParser.json());
     app.use(
       '/items',
-      create(Item, { idMapping: 'external_id', pre: [capture, capture], post: [capture, capture] }),
+      create(Item, {
+        idMapping: 'external_id',
+        allowedClientKeys: ['external_id'],
+        pre: [capture, capture],
+        post: [capture, capture],
+      }),
     );
 
     await request(app).post('/items').send({ external_id: 'e9', name: 'Nine' });

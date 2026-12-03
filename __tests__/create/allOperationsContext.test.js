@@ -126,6 +126,7 @@ describe('All operations with apializeContext', () => {
     app.use(
       '/items',
       create(TestModel, {
+        allowedClientKeys: ['external_id'],
         post: () => {
           hooksCalled.default = true;
         },
@@ -137,6 +138,7 @@ describe('All operations with apializeContext', () => {
       '/admin-items',
       create(TestModel, {
         apializeContext: 'admin',
+        allowedClientKeys: ['external_id'],
         post: () => {
           hooksCalled.admin = true;
         },

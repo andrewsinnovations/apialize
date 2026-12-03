@@ -100,7 +100,7 @@ describe('Model-based apialize modelOptions in context', () => {
     test('should apply scopes from modelOptions in list activeOnly context', async () => {
       const testApp = express();
       testApp.use(bodyParser.json());
-      testApp.use('/items', create(TestModel));
+      testApp.use('/items', create(TestModel, { allowedClientKeys: ['external_id'] }));
       testApp.use('/items', list(TestModel));
       testApp.use('/items-active', list(TestModel, { apializeContext: 'activeOnly' }));
 
@@ -134,7 +134,7 @@ describe('Model-based apialize modelOptions in context', () => {
     test('should allow user-provided modelOptions to override context modelOptions', async () => {
       const testApp = express();
       testApp.use(bodyParser.json());
-      testApp.use('/items', create(TestModel));
+      testApp.use('/items', create(TestModel, { allowedClientKeys: ['external_id'] }));
       // List endpoint with user-provided modelOptions that overrides context
       testApp.use(
         '/items-override',
@@ -224,7 +224,7 @@ describe('Model-based apialize modelOptions in context', () => {
       const mergedApp = express();
       mergedApp.use(bodyParser.json());
 
-      mergedApp.use('/items', create(MergedModel));
+      mergedApp.use('/items', create(MergedModel, { allowedClientKeys: ['external_id'] }));
       mergedApp.use('/items', list(MergedModel));
 
       // Create test records

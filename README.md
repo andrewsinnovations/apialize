@@ -92,20 +92,21 @@ Apialize accepts two types of configuration: **Apialize Options** and **Model Op
 
 Configure Apialize-specific behaviors:
 
-| Option                | Type   | Description                                       | Applies To                        |
-| --------------------- | ------ | ------------------------------------------------- | --------------------------------- |
-| `idMapping`           | string | Use a different field as the resource identifier  | single, update, patch, destroy    |
-| `middleware`          | array  | Custom middleware functions for hooks             | All operations                    |
-| `defaultPageSize`     | number | Default number of records per page                | list, search                      |
-| `maxFilterDepth`      | number | Maximum `and` / `or` nesting (default 10)         | search                            |
-| `maxFilterConditions` | number | Maximum filter comparisons (default 500)          | list, search, related bulk delete |
-| `maxInListSize`       | number | Maximum values in one `in` list (default 1000)    | list, search, related bulk delete |
-| `maxBulkCreate`       | number | Maximum records in one bulk create (default 1000) | create                            |
-| `allowFilteringOn`    | array  | Fields that can be used in filters                | list, search, single, destroy     |
-| `blockFilteringOn`    | array  | Fields that cannot be used in filters             | list, search, single, destroy     |
-| `allowOrderingOn`     | array  | Fields that can be used for sorting               | list, search                      |
-| `relationIdMapping`   | object | Map relationship IDs to custom fields             | create, update, patch             |
-| `aliases`             | object | Map external field names to database columns      | All operations                    |
+| Option                | Type   | Description                                      | Default             | Applies To                        |
+| --------------------- | ------ | ------------------------------------------------ | ------------------- | --------------------------------- |
+| `idMapping`           | string | Use a different field as the resource identifier | `'id'`              | single, update, patch, destroy    |
+| `middleware`          | array  | Custom middleware functions for hooks            | `[]`                | All operations                    |
+| `defaultPageSize`     | number | Default number of records per page               | `100`               | list, search                      |
+| `maxFilterDepth`      | number | Maximum `and` / `or` nesting                     | `10`                | search                            |
+| `maxFilterConditions` | number | Maximum filter comparisons                       | `500`               | list, search, related bulk delete |
+| `maxInListSize`       | number | Maximum values in one `in` list                  | `1000`              | list, search, related bulk delete |
+| `maxBulkCreate`       | number | Maximum records in one bulk create               | `1000`              | create                            |
+| `allowedClientKeys`   | array  | Key fields clients may set                       | `[]` (none)         | create                            |
+| `allowFilteringOn`    | array  | Fields that can be used in filters               | `null` (all fields) | list, search, single, destroy     |
+| `blockFilteringOn`    | array  | Fields that cannot be used in filters            | `null` (none)       | list, search, single, destroy     |
+| `allowOrderingOn`     | array  | Fields that can be used for sorting              | `null` (all fields) | list, search                      |
+| `relationIdMapping`   | object | Map relationship IDs to custom fields            | `null`              | create, update, patch             |
+| `aliases`             | object | Map external field names to database columns     | `null`              | All operations                    |
 
 ### Model Options
 

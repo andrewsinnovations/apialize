@@ -539,7 +539,10 @@ describe('action — default record envelope & lock', () => {
 
     const app = express();
     app.use(bodyParser.json());
-    app.use('/widgets', create(Widget, { idMapping: 'external_id' }));
+    app.use(
+      '/widgets',
+      create(Widget, { idMapping: 'external_id', allowedClientKeys: ['external_id'] }),
+    );
     app.use(
       '/widgets',
       single(Widget, {

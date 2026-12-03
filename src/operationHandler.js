@@ -36,6 +36,47 @@ const { assertFieldListsKnown, CHECKED_OPTIONS } = require('./fieldAliasUtils');
 const INHERITED_FIELD_LISTS = Symbol('apialize.inheritedFieldLists');
 
 /**
+ * Checks create's allowedClientKeys: each name must be a key field (the
+ * primary key or the idMapping field). A key named in allowedFields but not in
+ * allowedClientKeys throws too, so the config does not look like it works.
+ */
+function assertClientKeysConfig(model, config, operationType) {
+  const list = config.allowedClientKeys;
+  if (!Array.isArray(list) || list.some(name => typeof name !== 'string')) {
+    throw new Error(`[${operationType}] allowedClientKeys must be an array of field names`);
+  }
+  if (!model || !model.rawAttributes) {
+    return;
+  }
+  const { keyFieldNames } = require('./operations/createProcessor');
+  const names = keyFieldNames(model, config);
+
+  if (!config[INHERITED_FIELD_LISTS].has('allowedClientKeys')) {
+    const unknown = list.filter(name => !names.has(name));
+    if (unknown.length > 0) {
+      throw new Error(
+        `[${operationType}] allowedClientKeys names '${unknown.join("', '")}', which ` +
+          `${unknown.length === 1 ? 'is not a key field' : 'are not key fields'} of ${model.name} ` +
+          '(its primary key or idMapping field)',
+      );
+    }
+  }
+
+  if (Array.isArray(config.allowedFields)) {
+    const allowed = new Set(list.map(name => names.get(name)));
+    const listed = config.allowedFields.find(
+      name => names.has(name) && !allowed.has(names.get(name)),
+    );
+    if (listed) {
+      throw new Error(
+        `[${operationType}] allowedFields names the key field '${listed}', which clients ` +
+          'cannot set on create unless allowedClientKeys names it',
+      );
+    }
+  }
+}
+
+/**
  * Operations whose where clause takes query parameters (copied in by
  * apializeContext): these check them against allowFilteringOn /
  * blockFilteringOn. list and search build their filters themselves; create,
@@ -57,6 +98,7 @@ const OPERATION_DEFAULTS = {
   [OPERATION_TYPES.CREATE]: {
     validate: true,
     allowBulkCreate: false,
+    allowedClientKeys: [],
     maxBulkCreate: 1000,
     allowedFields: null,
     blockedFields: null,
@@ -328,7 +370,7 @@ function buildOperationConfig(model, options = {}, operationType, instanceConfig
   // are shared by every model, so they may name columns this model lacks; only
   // the model's own and the call site's are checked against it.
   const inheritedLists = new Set(
-    CHECKED_OPTIONS.filter(
+    CHECKED_OPTIONS.concat(['allowedClientKeys']).filter(
       name => config[name] !== undefined && config[name] === instanceOptions[name],
     ),
   );
@@ -425,6 +467,7 @@ function validateOperationConfig(config, operationType, model) {
     if (typeof config.allowBulkCreate !== 'boolean') {
       throw new Error(`[${operationType}] allowBulkCreate must be a boolean`);
     }
+    assertClientKeysConfig(model, config, operationType);
   }
 
   const isListOrSearch =

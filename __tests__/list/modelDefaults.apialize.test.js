@@ -74,7 +74,7 @@ describe('Model-based apialize configuration', () => {
 
   describe('operation-specific configuration', () => {
     test('should use defaultPageSize from model config for list operation', async () => {
-      app.use('/items', create(TestModel));
+      app.use('/items', create(TestModel, { allowedClientKeys: ['external_id'] }));
       app.use('/items', list(TestModel));
 
       // Create multiple test records
@@ -93,7 +93,7 @@ describe('Model-based apialize configuration', () => {
     });
 
     test('should use defaultOrderBy from model config for list operation', async () => {
-      app.use('/items', create(TestModel));
+      app.use('/items', create(TestModel, { allowedClientKeys: ['external_id'] }));
       app.use('/items', list(TestModel));
 
       // Create test records in random order
@@ -113,7 +113,7 @@ describe('Model-based apialize configuration', () => {
 
   describe('user options override model configuration', () => {
     test('should allow user to override defaultPageSize from model config', async () => {
-      app.use('/items', create(TestModel));
+      app.use('/items', create(TestModel, { allowedClientKeys: ['external_id'] }));
       // Override model config with explicit defaultPageSize: 10
       app.use('/items', list(TestModel, { defaultPageSize: 10 }));
 

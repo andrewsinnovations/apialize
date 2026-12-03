@@ -144,6 +144,11 @@ describe('Documentation - Model Configuration Examples', () => {
                 hooksRan.push('post');
               },
             },
+            create: {
+              default: {
+                allowedClientKeys: ['sku'],
+              },
+            },
           },
         },
       );
@@ -212,6 +217,7 @@ describe('Documentation - Model Configuration Examples', () => {
               default: {
                 validate: true,
                 allowedFields: ['name', 'sku', 'status'],
+                allowedClientKeys: ['sku'],
               },
             },
             update: {
@@ -564,6 +570,7 @@ describe('Documentation - Model Configuration Examples', () => {
             create: {
               default: {
                 allowedFields: ['order_number', 'total'],
+                allowedClientKeys: ['order_number'],
                 pre: async context => {
                   context.setMultipleValues({
                     tenant_id: context.req.user.tenant_id,
@@ -692,6 +699,7 @@ describe('Documentation - Model Configuration Examples', () => {
         create: {
           admin: {
             allowedFields: ['title', 'slug', 'content', 'status'],
+            allowedClientKeys: ['slug'],
             post: async context => {
               // Auto-publish if status is 'published'
               if (context.payload.status === 'published') {

@@ -254,6 +254,108 @@ describe('Documentation Examples: create.md', () => {
         create(ctx.Item, { aliases: { title: 'name' }, allowedFields: ['title', 'price'] }),
       ).not.toThrow();
     });
+
+    // Documentation: allowedClientKeys
+    test('clients cannot set a key field unless allowedClientKeys names it', async () => {
+      const ctx = await buildAppAndModel({
+        createOptions: { idMapping: 'external_id', allowedClientKeys: ['external_id'] },
+      });
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+
+      const allowed = await request(app)
+        .post('/items')
+        .send({ external_id: 'item-1', name: 'Product' });
+      expect(allowed.status).toBe(201);
+      expect(allowed.body.id).toBe('item-1');
+
+      const blocked = await request(app).post('/items').send({ id: 999, name: 'Product' });
+      expect(blocked.status).toBe(400);
+      expect(blocked.body).toMatchObject({ success: false });
+      expect(blocked.body.error).toBe("Field 'id' cannot be set when creating a record");
+      expect(await Item.count()).toBe(1);
+    });
+
+    test('by default no key field can be set, even without allowedFields', async () => {
+      const ctx = await buildAppAndModel({ createOptions: { idMapping: 'external_id' } });
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+
+      const byId = await request(app).post('/items').send({ id: 999, name: 'Product' });
+      const byExternalId = await request(app)
+        .post('/items')
+        .send({ external_id: 'item-1', name: 'Product' });
+
+      expect(byId.status).toBe(400);
+      expect(byExternalId.status).toBe(400);
+      expect(byExternalId.body.error).toContain('external_id');
+      expect(await Item.count()).toBe(0);
+    });
+
+    test('a bulk create is refused when any item sets a key field', async () => {
+      const ctx = await buildAppAndModel({ createOptions: { allowBulkCreate: true } });
+      sequelize = ctx.sequelize;
+      const { app, Item } = ctx;
+
+      const res = await request(app)
+        .post('/items')
+        .send([{ name: 'A' }, { id: 5, name: 'B' }]);
+
+      expect(res.status).toBe(400);
+      expect(await Item.count()).toBe(0);
+    });
+
+    test('a key field may be named by an alias', async () => {
+      const ctx = await buildAppAndModel({
+        createOptions: {
+          idMapping: 'external_id',
+          aliases: { ref: 'external_id' },
+          allowedClientKeys: ['ref'],
+        },
+      });
+      sequelize = ctx.sequelize;
+
+      const res = await request(ctx.app).post('/items').send({ ref: 'item-1', name: 'Product' });
+
+      expect(res.status).toBe(201);
+      expect(res.body.id).toBe('item-1');
+    });
+
+    test('hooks can still set key fields', async () => {
+      const ctx = await buildAppAndModel({
+        createOptions: {
+          idMapping: 'external_id',
+          pre: context => context.setValue('external_id', 'generated-1'),
+        },
+      });
+      sequelize = ctx.sequelize;
+
+      const res = await request(ctx.app).post('/items').send({ name: 'Product' });
+
+      expect(res.status).toBe(201);
+      expect(res.body.id).toBe('generated-1');
+    });
+
+    test('allowedClientKeys must name key fields, and allowedFields cannot name one alone', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+
+      expect(() => create(ctx.Item, { allowedClientKeys: ['name'] })).toThrow(
+        "[create] allowedClientKeys names 'name', which is not a key field of Item",
+      );
+      expect(() =>
+        create(ctx.Item, { idMapping: 'external_id', allowedFields: ['external_id', 'name'] }),
+      ).toThrow(
+        "[create] allowedFields names the key field 'external_id', which clients cannot set on create unless allowedClientKeys names it",
+      );
+      expect(() =>
+        create(ctx.Item, {
+          idMapping: 'external_id',
+          allowedFields: ['external_id', 'name'],
+          allowedClientKeys: ['external_id'],
+        }),
+      ).not.toThrow();
+    });
   });
 
   describe('Configuration Options: Validation', () => {
@@ -466,7 +568,7 @@ describe('Documentation Examples: create.md', () => {
     // Documentation: idMapping: 'external_id' returns external id
     test('idMapping returns specified field as id in response', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { idMapping: 'external_id' },
+        createOptions: { idMapping: 'external_id', allowedClientKeys: ['external_id'] },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -487,7 +589,11 @@ describe('Documentation Examples: create.md', () => {
     // Documentation: Bulk create with idMapping returns mapped ids
     test('bulk create with idMapping returns mapped ids', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { idMapping: 'external_id', allowBulkCreate: true },
+        createOptions: {
+          idMapping: 'external_id',
+          allowBulkCreate: true,
+          allowedClientKeys: ['external_id'],
+        },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -789,7 +895,7 @@ describe('Documentation Examples: create.md', () => {
     // Documentation: With custom ID mapping response
     test('custom idMapping response uses mapped field value', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { idMapping: 'external_id' },
+        createOptions: { idMapping: 'external_id', allowedClientKeys: ['external_id'] },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;
@@ -1002,7 +1108,7 @@ describe('Documentation Examples: create.md', () => {
     // Documentation: Custom ID Mapping with UUID example
     test('Custom ID Mapping with UUID example', async () => {
       const ctx = await buildAppAndModel({
-        createOptions: { idMapping: 'external_id' },
+        createOptions: { idMapping: 'external_id', allowedClientKeys: ['external_id'] },
       });
       sequelize = ctx.sequelize;
       const { app } = ctx;

@@ -74,7 +74,7 @@ describe('Model-based apialize configuration', () => {
 
   describe('search operation with model config', () => {
     test('should use idMapping from model config for search operation', async () => {
-      app.use('/items', create(TestModel));
+      app.use('/items', create(TestModel, { allowedClientKeys: ['external_id'] }));
       app.use('/', search(TestModel, { path: '/search' }));
 
       // Create test records

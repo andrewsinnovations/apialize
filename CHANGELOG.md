@@ -167,6 +167,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are not checked, since they are shared by every model. See
   [Names Must Be Fields of the Model](documentation/filtering.md#names-must-be-fields-of-the-model).
 
+- **Clients cannot set key fields on create.** A create body that sets the
+  primary key or the `idMapping` field is a 400 `FIELD_NOT_ALLOWED`, and nothing
+  is created, so a client cannot pick a record's id or claim an external id.
+  This applies with or without `allowedFields`. To let clients supply a key,
+  name it in the new `allowedClientKeys` option
+  (`create(Item, { idMapping: 'external_id', allowedClientKeys: ['external_id'] })`).
+  Each name must be a key field of the model, and a key named in
+  `allowedFields` without `allowedClientKeys` throws at setup. Hooks can still
+  set key fields. See [`allowedClientKeys`](documentation/create.md#allowedclientkeys).
+
 ### Changed
 
 - **camelCase is now the canonical spelling of every apialize option.** Apialize

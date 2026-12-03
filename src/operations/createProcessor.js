@@ -5,12 +5,74 @@ const {
   ensureFn,
   extractRequestBody,
   handleValidationError,
+  sanitizeForError,
 } = require('../utils');
 const { validateData } = require('../validationMiddleware');
 const { optionsWithTransaction } = require('../operationUtils');
 const { respondWithError, prepareWriteRequest } = require('./validateAndMapFields');
 const { ERROR_CODES } = require('../errorResponses');
 const { checkBulkCreateLimit } = require('../filterLimits');
+
+/**
+ * The names a client could send a key field under: the primary key and the
+ * `idMapping` field, by attribute name, database column or alias. Clients may
+ * set a key on create only when `allowedClientKeys` names it.
+ * @param {Object} model - Sequelize model
+ * @param {Object} config - Create config (idMapping, aliases)
+ * @returns {Map<String, String>} Name -> key attribute
+ */
+function keyFieldNames(model, config) {
+  const names = new Map();
+  const attributes = (model && model.rawAttributes) || {};
+  const keys = new Set(
+    Array.isArray(model && model.primaryKeyAttributes) ? model.primaryKeyAttributes : [],
+  );
+  if (config.idMapping && Object.prototype.hasOwnProperty.call(attributes, config.idMapping)) {
+    keys.add(config.idMapping);
+  }
+  keys.forEach(key => {
+    names.set(key, key);
+    if (attributes[key] && attributes[key].field) {
+      names.set(attributes[key].field, key);
+    }
+  });
+  Object.keys(config.aliases || {}).forEach(external => {
+    const key = names.get(config.aliases[external]);
+    if (key) {
+      names.set(external, key);
+    }
+  });
+  return names;
+}
+
+/**
+ * Finds a key field the client sent that `allowedClientKeys` does not name.
+ * @param {Array|Object} body - The client's request body
+ * @param {Object} model - Sequelize model
+ * @param {Object} config - Create config
+ * @returns {String|null} The field as the client named it, or null
+ */
+function findClientKey(body, model, config) {
+  const names = keyFieldNames(model, config);
+  if (names.size === 0) {
+    return null;
+  }
+  const allowed = new Set((config.allowedClientKeys || []).map(name => names.get(name)));
+
+  const items = Array.isArray(body) ? body : [body];
+  for (const item of items) {
+    if (!item || typeof item !== 'object') {
+      continue;
+    }
+    const found = Object.keys(item).find(
+      field => names.has(field) && !allowed.has(names.get(field)),
+    );
+    if (found) {
+      return found;
+    }
+  }
+  return null;
+}
 
 /**
  * Validates that bulk create is allowed when an array is provided.
@@ -223,6 +285,18 @@ async function processCreateRequest(context, config, req, _res) {
     return;
   }
 
+  const clientKey = findClientKey(rawBody, context.model, config);
+  if (clientKey) {
+    await respondWithError(
+      context,
+      400,
+      `Field '${sanitizeForError(clientKey)}' cannot be set when creating a record`,
+      ERROR_CODES.FIELD_NOT_ALLOWED,
+      { field: clientKey },
+    );
+    return;
+  }
+
   const prepared = await prepareWriteRequest(req, context, config, rawBody);
   if (!prepared) {
     return;
@@ -257,4 +331,5 @@ async function processCreateRequest(context, config, req, _res) {
 
 module.exports = {
   processCreateRequest,
+  keyFieldNames,
 };

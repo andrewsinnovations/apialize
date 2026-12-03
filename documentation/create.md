@@ -74,6 +74,7 @@ create(model, options, modelOptions);
 | ----------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------ |
 | `allowedFields`         | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be set during create                                    |
 | `blockedFields`         | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be set during create                                 |
+| `allowedClientKeys`     | `Array<string>`                 | `[]`    | Key fields (primary key, `idMapping` field) clients may set. Others are refused      |
 | `validate`              | `boolean`                       | `true`  | Enable/disable Sequelize model validation                                            |
 | `allowBulkCreate`       | `boolean`                       | `false` | Enable/disable bulk insert with array body                                           |
 | `maxBulkCreate`         | `number`                        | `1000`  | Maximum records in one bulk create. `0` means no limit                               |
@@ -147,6 +148,35 @@ create(Item, { blockedFields: ['pasword'] });
 
 Lists set as [`createApialize`](createApialize.md) defaults are not checked; see [Names Must Be Fields of the Model](filtering.md#names-must-be-fields-of-the-model).
 
+##### `allowedClientKeys`
+
+- **Type:** `Array<string>`
+- **Default:** `[]` (clients cannot set key fields)
+- **Description:** Key fields clients may set when creating a record. The key fields are the primary key and the `idMapping` field. A request that sets any other key field is a `400` with the code `FIELD_NOT_ALLOWED`, and nothing is created. This applies even when `allowedFields` is not set, so a client cannot choose a record's id or take over an existing record's external id.
+
+```javascript
+app.use(
+  '/items',
+  create(Item, {
+    idMapping: 'external_id',
+    allowedClientKeys: ['external_id'],
+  }),
+);
+
+// Allowed: POST /items with { "external_id": "item-1", "name": "Product" }
+// Blocked: POST /items with { "id": 999, "name": "Product" } (returns 400)
+```
+
+A key field can be named by its attribute, its database column or an alias. Each name must be a key field of the model; anything else throws when the route is set up. Naming a key field in `allowedFields` is not enough on its own, so that throws too unless `allowedClientKeys` also names it:
+
+```javascript
+create(Item, { idMapping: 'external_id', allowedFields: ['external_id', 'name'] });
+// throws: [create] allowedFields names the key field 'external_id', which clients
+//         cannot set on create unless allowedClientKeys names it
+```
+
+Hooks can still set key fields, for example with `context.setValue('external_id', uuid())`.
+
 #### Validation Options
 
 ##### `validate`
@@ -218,6 +248,7 @@ app.use(
   '/items',
   create(Item, {
     idMapping: 'external_id',
+    allowedClientKeys: ['external_id'], // clients supply the external id
   }),
 );
 
@@ -590,6 +621,7 @@ app.use(
   '/items',
   create(Item, {
     idMapping: 'external_id',
+    allowedClientKeys: ['external_id'],
   }),
 );
 

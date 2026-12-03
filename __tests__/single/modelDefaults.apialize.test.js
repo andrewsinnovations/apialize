@@ -77,7 +77,7 @@ describe('Model-based apialize configuration', () => {
 
   describe('default configuration (applied to all operations)', () => {
     test('should use idMapping from model default for single operation', async () => {
-      app.use('/items', create(TestModel));
+      app.use('/items', create(TestModel, { allowedClientKeys: ['external_id'] }));
       app.use('/items', single(TestModel));
 
       // Create a test record
@@ -100,7 +100,7 @@ describe('Model-based apialize configuration', () => {
 
   describe('operation-specific configuration', () => {
     test('should use paramName from model config for single operation', async () => {
-      app.use('/items', create(TestModel));
+      app.use('/items', create(TestModel, { allowedClientKeys: ['external_id'] }));
       app.use('/items', single(TestModel));
 
       // Create a test record

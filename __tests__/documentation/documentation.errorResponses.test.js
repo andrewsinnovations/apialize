@@ -933,7 +933,7 @@ describe('Documentation Examples: errorResponses.md (Error Handling)', () => {
       );
     });
 
-    test('FIELD_NOT_ALLOWED (400): allowedFields and blockedFields', async () => {
+    test('FIELD_NOT_ALLOWED (400): allowedFields, blockedFields and allowedClientKeys', async () => {
       await expectCode(
         (app, formatError) =>
           app.use('/items', create(Item, { allowedFields: ['name'], formatError })),
@@ -945,6 +945,13 @@ describe('Documentation Examples: errorResponses.md (Error Handling)', () => {
         (app, formatError) =>
           app.use('/items', create(Item, { blockedFields: ['qty'], formatError })),
         agent => agent.post('/items').send({ name: 'a', qty: 1 }),
+        'FIELD_NOT_ALLOWED',
+        400,
+      );
+      // A create that sets a key field allowedClientKeys does not name
+      await expectCode(
+        (app, formatError) => app.use('/items', create(Item, { formatError })),
+        agent => agent.post('/items').send({ id: 99, name: 'a' }),
         'FIELD_NOT_ALLOWED',
         400,
       );
