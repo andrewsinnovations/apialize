@@ -295,3 +295,20 @@ app.use('/filtered', update(Item, { allowFilteringOn: ['status'] }));
 app.use('/filtered', patch(Item, { blockFilteringOn: ['secret'] }));
 const filteredDestroy: DestroyOptions = { blockFilteringOn: ['organization_id'] };
 app.use('/filtered', destroy(Item, filteredDestroy));
+
+// relationIdMapping is an array of { model, idField } entries.
+app.use('/mapped', list(Item, { relationIdMapping: [{ model: Item, idField: 'uuid' }] }));
+// @ts-expect-error the object form was never read and now throws at setup.
+app.use('/mapped', create(Item, { relationIdMapping: { category: 'external_id' } }));
+
+// Instance-wide middleware and per-operation options in createApialize.
+const securedConfig: CreateApializeConfig = {
+  default: { middleware: [(req, res, next) => next()] },
+  create: { allowedClientKeys: ['external_id'], maxBulkCreate: 100 },
+};
+void createApialize(securedConfig);
+const badMiddleware: CreateApializeConfig = {
+  // @ts-expect-error middleware is an array of Express handlers.
+  default: { middleware: 'auth' },
+};
+void badMiddleware;

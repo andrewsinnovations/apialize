@@ -77,7 +77,7 @@ single(model, options, modelOptions);
 | `related`               | `Array<Object>`                 | `[]`        | Configuration for related model endpoints. See [Related Models](singleRelatedModels.md)                                                              |
 | `memberRoutes`          | `Array<Object>`                 | `[]`        | Custom routes on the single resource. See [Member Routes](singleMemberRoutes.md)                                                                     |
 | `flattening`            | `Object`                        | `null`      | Configuration for flattening nested relationships. See [Flattening](flattening.md)                                                                   |
-| `relationIdMapping`     | `Object` \| `Array`             | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)                                                             |
+| `relationIdMapping`     | `Array`                         | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)                                                             |
 | `autoRelationIdMapping` | `boolean`                       | `true`      | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md)                                                          |
 | `aliases`               | `Object`                        | `null`      | Map external field names to internal column names. See [Field Aliasing](aliasing.md)                                                                 |
 | `allowFilteringOn`      | `Array<string>` \| `null`       | `null`      | Columns a client may use as query-parameter conditions. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete)     |
@@ -249,28 +249,9 @@ app.use(
 
 ##### `relationIdMapping`
 
-- **Type:** `Object` or `Array`
+- **Type:** `Array` of `{ model, idField }`
 - **Default:** `null`
-- **Description:** Configure ID mapping for related/included models. When using associations with custom ID fields, this ensures nested objects and foreign keys use the correct ID mapping. See [Relation ID Mapping](relationIdMapping.md) for comprehensive documentation.
-
-```javascript
-app.use(
-  '/users',
-  single(
-    User,
-    {
-      relationIdMapping: {
-        category: 'external_id',
-      },
-    },
-    {
-      include: [{ model: Category, as: 'category' }],
-    },
-  ),
-);
-```
-
-With array format for multiple mappings:
+- **Description:** Configure ID mapping for related/included models. When using associations with custom ID fields, this ensures nested objects and foreign keys use the correct ID mapping. Each entry names a related model and its id field. See [Relation ID Mapping](relationIdMapping.md) for comprehensive documentation.
 
 ```javascript
 app.use(

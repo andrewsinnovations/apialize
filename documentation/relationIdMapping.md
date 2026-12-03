@@ -4,10 +4,10 @@ Relation ID mapping allows you to use external identifiers (like UUIDs or custom
 
 ## Quick Reference
 
-| Option                                            | Type                | Default | Description                                           |
-| ------------------------------------------------- | ------------------- | ------- | ----------------------------------------------------- |
-| [`relationIdMapping`](#relationIdMapping)         | `Object` \| `Array` | `null`  | Explicit mapping of related models to their ID fields |
-| [`autoRelationIdMapping`](#autoRelationIdMapping) | `boolean`           | `true`  | Automatically detect and apply ID mappings            |
+| Option                                            | Type      | Default | Description                                           |
+| ------------------------------------------------- | --------- | ------- | ----------------------------------------------------- |
+| [`relationIdMapping`](#relationIdMapping)         | `Array`   | `null`  | Explicit mapping of related models to their ID fields |
+| [`autoRelationIdMapping`](#autoRelationIdMapping) | `boolean` | `true`  | Automatically detect and apply ID mappings            |
 
 ## Supported Operations
 
@@ -395,26 +395,16 @@ GET /songs?artist.id=1
 
 ### relationIdMapping
 
-**Type:** `Object` | `Array`  
+**Type:** `Array`  
 **Default:** `null`
 
-Explicit configuration for mapping related model IDs.
-
-**Object format:**
-
-```javascript
-relationIdMapping: {
-  'association_alias': '<id column name>'
-}
-```
-
-**Array format:**
+Explicit configuration for mapping related model IDs: one entry per related model, naming the model and the field used as its id.
 
 ```javascript
 relationIdMapping: [{ model: ModelReference, idField: 'field_name' }];
 ```
 
-When provided, this takes precedence over automatic mapping.
+When provided, this replaces automatic mapping. A value that is not an array of `{ model, idField }` entries throws when the route is set up.
 
 ### autoRelationIdMapping
 

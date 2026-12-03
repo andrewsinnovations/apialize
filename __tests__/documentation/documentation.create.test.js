@@ -1400,3 +1400,64 @@ describe('Documentation Examples: create.md - relationNotFound', () => {
     expect(saved.owner_id).toBe(owner.id);
   });
 });
+
+describe('Documentation Examples: create.md - relationIdMapping', () => {
+  let sequelize;
+  let Item;
+  let Category;
+
+  beforeAll(async () => {
+    sequelize = createTestDb();
+    Category = sequelize.define(
+      'Category',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        external_id: DataTypes.STRING,
+      },
+      { tableName: 'doc_create_rim_categories', timestamps: false },
+    );
+    Item = sequelize.define(
+      'Item',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        name: DataTypes.STRING,
+        category_id: DataTypes.INTEGER,
+      },
+      { tableName: 'doc_create_rim_items', timestamps: false },
+    );
+    Item.belongsTo(Category, { as: 'category', foreignKey: 'category_id' });
+    await sequelize.sync({ force: true });
+    await Category.create({ id: 7, external_id: 'cat-uuid-123' });
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+
+  // Documentation: the request body can use the category's external_id
+  test('a foreign key is sent as the related model idField', async () => {
+    const app = express();
+    app.use(bodyParser.json());
+    app.use(
+      '/items',
+      create(Item, {
+        relationIdMapping: [{ model: Category, idField: 'external_id' }],
+      }),
+    );
+
+    const res = await request(app)
+      .post('/items')
+      .send({ name: 'Product', category_id: 'cat-uuid-123' });
+
+    expect(res.status).toBe(201);
+    const saved = await Item.findByPk(res.body.id);
+    expect(saved.category_id).toBe(7);
+  });
+
+  // Documentation: a value that is not an array throws at setup
+  test('a value that is not an array throws at setup', () => {
+    expect(() => create(Item, { relationIdMapping: { category: 'external_id' } })).toThrow(
+      '[create] relationIdMapping must be an array of { model, idField } entries',
+    );
+  });
+});

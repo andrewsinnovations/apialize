@@ -77,6 +77,28 @@ function assertClientKeysConfig(model, config, operationType) {
 }
 
 /**
+ * Throws unless `relationIdMapping` is unset or an array of `{ model, idField }`
+ * entry objects. Any other value would be ignored, and setting it also turns off
+ * autoRelationIdMapping, so foreign keys would silently stop being mapped.
+ * @param {*} mapping - The configured relationIdMapping
+ * @param {String} operationType - For the error message
+ */
+function assertRelationIdMappingShape(mapping, operationType) {
+  if (mapping === null || mapping === undefined) {
+    return;
+  }
+  // An entry whose model is missing is skipped, not refused.
+  const valid =
+    Array.isArray(mapping) && mapping.every(entry => entry && typeof entry === 'object');
+  if (!valid) {
+    throw new Error(
+      `[${operationType}] relationIdMapping must be an array of { model, idField } entries, ` +
+        "for example [{ model: Category, idField: 'external_id' }]",
+    );
+  }
+}
+
+/**
  * Operations whose where clause takes query parameters (copied in by
  * apializeContext): these check them against allowFilteringOn /
  * blockFilteringOn. list and search build their filters themselves; create,
@@ -392,6 +414,8 @@ function buildOperationConfig(model, options = {}, operationType, instanceConfig
 }
 
 function validateOperationConfig(config, operationType, model) {
+  assertRelationIdMappingShape(config.relationIdMapping, operationType);
+
   if (config.middleware && !Array.isArray(config.middleware)) {
     throw new Error(`[${operationType}] middleware must be an array`);
   }

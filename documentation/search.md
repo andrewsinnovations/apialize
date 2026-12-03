@@ -196,7 +196,7 @@ search(model, options, modelOptions);
 | `pre`                   | `Function` \| `Array<Function>` | `null`      | Hook(s) called before query execution. See [Hooks](hooks.md)                                |
 | `post`                  | `Function` \| `Array<Function>` | `null`      | Hook(s) called after query execution                                                        |
 | `aliases`               | `Object`                        | `null`      | Map external field names to internal column names. See [Field Aliasing](aliasing.md)        |
-| `relationIdMapping`     | `Object` \| `Array`             | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)    |
+| `relationIdMapping`     | `Array`                         | `null`      | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)    |
 | `autoRelationIdMapping` | `boolean`                       | `true`      | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md) |
 | `flattening`            | `Object`                        | `null`      | Configuration for flattening nested relationships. See [Response Flattening](flattening.md) |
 | `path`                  | `string`                        | `'/search'` | Custom mount path for the search endpoint                                                   |

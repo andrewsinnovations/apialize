@@ -189,6 +189,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   specific level can no longer be removed at a more specific one. See
   [Middleware Accumulates](documentation/hooks.md#middleware-accumulates).
 
+- **`relationIdMapping` must be an array.** The docs and type definitions
+  also described an object form (`{ category: 'external_id' }`), but it was
+  never read: foreign keys were not mapped, and because the option was set,
+  `autoRelationIdMapping` was switched off too. A value that is not an array of
+  `{ model, idField }` entries now throws when the route is set up, and the
+  object form is gone from the docs and types. Use
+  `[{ model: Category, idField: 'external_id' }]`.
+
 ### Changed
 
 - **camelCase is now the canonical spelling of every apialize option.** Apialize

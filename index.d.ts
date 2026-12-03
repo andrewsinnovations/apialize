@@ -284,7 +284,12 @@ export type ApializeAuthorize<TModel extends ApializeModel = ApializeModel> = (
 // ---------------------------------------------------------------------------
 
 export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeModel> {
-  /** Express middleware run before the operation handler. */
+  /**
+   * Express middleware run before this operation, after `req.apialize` is set
+   * up and before `authorize` and the hooks. Accumulates across configuration
+   * levels: `createApialize` defaults, then model configuration, then the call
+   * site all run, in that order.
+   */
   middleware?: RequestHandler[];
   /**
    * Called when the operation throws. Defaults to a pino-backed logger that
@@ -335,9 +340,9 @@ export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeMode
    * exactly one of `idField` / `id_field` (and, optionally, one of `pkField` /
    * `pk_field`); the snake_case spellings are the deprecated form.
    */
-  relationIdMapping?: RelationIdMappingEntry[] | Record<string, string>;
+  relationIdMapping?: RelationIdMappingEntry[];
   /** @deprecated Use `relationIdMapping` instead. Snake_case names are still accepted. */
-  relation_id_mapping?: RelationIdMappingEntry[] | Record<string, string>;
+  relation_id_mapping?: RelationIdMappingEntry[];
   /**
    * Error message returned (400) when a foreign key value does not resolve to a
    * related record, keyed by field name: the database column or its external
@@ -832,6 +837,8 @@ export function apializeContext(req: Request, res: Response, next: NextFunction)
  * optional `model_options` block applied to that operation.
  */
 export type InstanceOperationConfig = Record<string, unknown> & {
+  /** Runs before the model's and the call site's middleware; it is never replaced. */
+  middleware?: RequestHandler[];
   modelOptions?: ModelOptions;
   /** @deprecated Use `modelOptions` instead. Snake_case names are still accepted. */
   model_options?: ModelOptions;
@@ -850,6 +857,9 @@ export type InstanceOperationConfig = Record<string, unknown> & {
  * operation only. Resolution precedence, lowest to highest:
  *
  *   built-in defaults < instance defaults < model apialize config < call-site options
+ *
+ * `middleware` is the exception: it accumulates in that order instead of being
+ * overridden.
  */
 export interface CreateApializeConfig {
   /**

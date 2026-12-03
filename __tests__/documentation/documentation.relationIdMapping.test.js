@@ -854,6 +854,24 @@ describe('Documentation Examples: relationIdMapping.md', () => {
   });
 });
 
+describe('Documentation Examples: relationIdMapping.md - option shape', () => {
+  // Documentation: a value that is not an array of entries throws at setup
+  test.each([
+    ['list', list],
+    ['search', search],
+    ['single', single],
+    ['create', create],
+    ['patch', patch],
+  ])('%s: an object instead of an array throws', (name, build) => {
+    const sequelize = createTestDb();
+    const Thing = sequelize.define('Thing', { name: DataTypes.STRING }, { timestamps: false });
+
+    expect(() => build(Thing, { relationIdMapping: { artist: 'external_id' } })).toThrow(
+      `[${name}] relationIdMapping must be an array of { model, idField } entries`,
+    );
+  });
+});
+
 describe('Documentation Examples: relationIdMapping.md - relationNotFound', () => {
   let sequelize;
 

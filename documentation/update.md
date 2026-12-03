@@ -94,7 +94,7 @@ update(model, options, modelOptions);
 | `blockedFields`         | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be set during update                                 |
 | `validate`              | `boolean`                       | `true`  | Enable/disable Sequelize model validation                                            |
 | `idMapping`             | `string`                        | `'id'`  | Field to use as the resource identifier                                              |
-| `relationIdMapping`     | `Object`                        | `null`  | Configure ID mapping for related models                                              |
+| `relationIdMapping`     | `Array`                         | `null`  | Configure ID mapping for related models                                              |
 | `autoRelationIdMapping` | `boolean`                       | `true`  | Automatically map foreign key IDs based on related model idMapping                   |
 | `relationNotFound`      | `Object`                        | `null`  | Custom error message per foreign key field when the related record is not found      |
 | `middleware`            | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                             |

@@ -79,7 +79,7 @@ create(model, options, modelOptions);
 | `allowBulkCreate`       | `boolean`                       | `false` | Enable/disable bulk insert with array body                                           |
 | `maxBulkCreate`         | `number`                        | `1000`  | Maximum records in one bulk create. `0` means no limit                               |
 | `idMapping`             | `string`                        | `'id'`  | Field to use as the resource identifier in response                                  |
-| `relationIdMapping`     | `Object`                        | `null`  | Configure ID mapping for related models                                              |
+| `relationIdMapping`     | `Array`                         | `null`  | Configure ID mapping for related models                                              |
 | `autoRelationIdMapping` | `boolean`                       | `true`  | Automatically map foreign key IDs based on related model idMapping                   |
 | `relationNotFound`      | `Object`                        | `null`  | Custom error message per foreign key field when the related record is not found      |
 | `middleware`            | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                             |
@@ -259,23 +259,23 @@ app.use(
 
 ##### `relationIdMapping`
 
-- **Type:** `Object`
+- **Type:** `Array` of `{ model, idField }`
 - **Default:** `null`
-- **Description:** Configure ID mapping for related models when setting foreign keys.
+- **Description:** Configure ID mapping for related models when setting foreign keys. Each entry names a related model and the field clients use as its id. See [Relation ID Mapping](relationIdMapping.md).
 
 ```javascript
 app.use(
   '/items',
   create(Item, {
-    relationIdMapping: {
-      category: 'external_id',
-    },
+    relationIdMapping: [{ model: Category, idField: 'external_id' }],
   }),
 );
 
-// Request body can use external_id for category:
+// Request body can use the category's external_id:
 // { "name": "Product", "category_id": "cat-uuid-123" }
 ```
+
+Setting `relationIdMapping` turns off [`autoRelationIdMapping`](#autorelationidmapping). A value that is not an array throws when the route is set up.
 
 ##### `autoRelationIdMapping`
 

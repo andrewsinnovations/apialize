@@ -179,7 +179,7 @@ list(model, options, modelOptions);
 | `pre`                             | `Function` \| `Array<Function>` | `null`  | Hook(s) called before query execution. See [Hooks](hooks.md)                                    |
 | `post`                            | `Function` \| `Array<Function>` | `null`  | Hook(s) called after query execution                                                            |
 | `aliases`                         | `Object`                        | `null`  | Map external field names to internal column names. See [Field Aliasing](aliasing.md)            |
-| `relationIdMapping`               | `Object` \| `Array`             | `null`  | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)        |
+| `relationIdMapping`               | `Array`                         | `null`  | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)        |
 | `autoRelationIdMapping`           | `boolean`                       | `true`  | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md)     |
 | `flattening`                      | `Object`                        | `null`  | Configuration for flattening nested relationships. See [Flattening](flattening.md)              |
 | `disableSubqueryOnIncludeRequest` | `boolean`                       | `true`  | Disable subQuery for Sequelize include operations                                               |
@@ -538,17 +538,15 @@ app.use(
 
 ##### `relationIdMapping`
 
-- **Type:** `Object` or `Array`
+- **Type:** `Array` of `{ model, idField }`
 - **Default:** `null`
-- **Description:** Configure ID mapping for related models when filtering, ordering, or in responses. See [Relation ID Mapping](relationIdMapping.md) for comprehensive documentation.
+- **Description:** Configure ID mapping for related models when filtering, ordering, or in responses. Each entry names a related model and its id field. See [Relation ID Mapping](relationIdMapping.md) for comprehensive documentation.
 
 ```javascript
 app.use(
   '/items',
   list(Item, {
-    relationIdMapping: {
-      category: 'external_id',
-    },
+    relationIdMapping: [{ model: Category, idField: 'external_id' }],
   }),
 );
 ```
