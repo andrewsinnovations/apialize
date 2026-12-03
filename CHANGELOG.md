@@ -484,6 +484,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A failed parent lookup on a related route was treated as a missing
+  parent.** With a parent `idMapping`, a database error while looking up the
+  parent answered a related list with an empty 200 and made a related bulk
+  delete delete nothing, hiding the failure. It is now a 500.
+
+- **String length limits counted UTF-16 units.** An emoji counted as two
+  characters, so `STRING(5)` refused five emoji. Length is now counted in
+  characters, as the database counts it.
+
+- **`list` left `req.body` rewritten when its query failed.** It is now
+  restored on every path, so error handlers see the original body.
+
+- **Development logging printed the request body.** With
+  `NODE_ENV=development`, a rejected search logged the whole body, which can
+  carry passwords or tokens. Only the reason and URL are logged now.
+
+- **A `"__proto__"` key in a JSON body replaced the prototype of
+  `req.apialize.values`.** `__proto__`, `constructor` and `prototype` keys are
+  no longer copied into the values.
+
 - **Related routes ignored `createApialize` defaults.** Routes from a
   `single`'s `related` entries were built without the instance configuration,
   so `apialize.single(User, { related: [...] })` ran none of the instance's

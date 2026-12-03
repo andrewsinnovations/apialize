@@ -165,6 +165,11 @@ describe('Documentation Examples: dataTypeValidation.md', () => {
       await expectRejected('char_col', 'abcd', 'must be at most 3 characters');
     });
 
+    test('an emoji counts as one character', async () => {
+      await expectAccepted('short_col', '😀😀😀😀😀', '😀😀😀😀😀');
+      await expectRejected('short_col', '😀😀😀😀😀😀', 'must be at most 5 characters');
+    });
+
     test('DATE: ISO 8601 dates, date-times and millisecond timestamps', async () => {
       for (const value of [
         '2026-12-02',

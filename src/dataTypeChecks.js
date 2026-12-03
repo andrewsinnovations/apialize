@@ -183,6 +183,27 @@ function checkBoolean(value) {
  * @param {*} value - The value written
  * @returns {Object} `{ value }` or `{ error }`
  */
+/**
+ * Counts the characters (code points) in `text`, stopping once the count
+ * passes `limit`, so an oversized string is not walked to the end.
+ * @param {String} text - The string to count
+ * @param {Number} limit - The largest count that matters
+ * @returns {Number} The count, or `limit + 1` when it is over
+ */
+function characterCount(text, limit) {
+  if (text.length <= limit) {
+    return text.length;
+  }
+  let count = 0;
+  for (const _char of text) {
+    count++;
+    if (count > limit) {
+      break;
+    }
+  }
+  return count;
+}
+
 function checkString(key, type, value) {
   let text;
   if (typeof value === 'string') {
@@ -195,7 +216,9 @@ function checkString(key, type, value) {
 
   if (LENGTH_LIMITED_STRING_TYPES.has(key)) {
     const maxLength = type && type._length;
-    if (typeof maxLength === 'number' && text.length > maxLength) {
+    // Counted in characters (code points), as databases count them, not
+    // UTF-16 units: an emoji is one character, not two.
+    if (typeof maxLength === 'number' && characterCount(text, maxLength) > maxLength) {
       return { error: `must be at most ${maxLength} characters` };
     }
   }

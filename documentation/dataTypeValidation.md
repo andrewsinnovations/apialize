@@ -50,6 +50,8 @@ be `null` is checked by Sequelize's `allowNull`.
   `"Infinity"` are rejected.
 - **String length** is the declared length: `STRING(50)` allows 50 characters,
   and a plain `STRING` allows 255, the database default it is created with.
+  Characters are counted as the database counts them, so an emoji is one
+  character.
   `TEXT` and `CITEXT` have no length limit here.
 - **Dates** must be real calendar dates in ISO 8601 form, such as `2026-12-02`,
   `2026-12-02T10:00:00Z` or `2026-12-02 10:00:00+01:00`. `2026-02-30` and

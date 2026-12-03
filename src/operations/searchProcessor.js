@@ -1508,7 +1508,7 @@ async function processSearchRequest(context, config, req, _res) {
     const validation = validateFlatteningConfig(config.flattening, context.model, includes);
 
     if (!validation.isValid) {
-      logBadRequest('Flattening validation failed', validation.error, req, body);
+      logBadRequest('Flattening validation failed', validation.error, req);
       throw new ValidationError('Bad request', validation.error);
     }
 
@@ -1548,7 +1548,7 @@ async function processSearchRequest(context, config, req, _res) {
   }
 
   if (whereTree && whereTree.__error) {
-    logBadRequest('Search bad request', whereTree.__error, req, body);
+    logBadRequest('Search bad request', whereTree.__error, req);
     throw new ValidationError('Bad request', whereTree.__error);
   }
 
@@ -1661,7 +1661,7 @@ async function processSearchRequest(context, config, req, _res) {
     );
 
     if (orderArray && orderArray.error) {
-      logBadRequest('Search bad request', orderArray.error, req, body);
+      logBadRequest('Search bad request', orderArray.error, req);
       throw new ValidationError('Bad request', orderArray.error);
     }
 

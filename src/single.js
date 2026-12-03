@@ -303,22 +303,19 @@ function setupRelatedEndpoints(
         parentModelOptions || {},
       );
 
-      try {
-        const effectiveParentModel = applyEndpointConfiguration(parentModel, parentModelOptions);
+      // A failed query is an error, not a missing parent: treating it as "not
+      // found" would answer a database outage with an empty list (and a bulk
+      // delete that deletes nothing) instead of a 500.
+      const effectiveParentModel = applyEndpointConfiguration(parentModel, parentModelOptions);
 
-        const parent = await effectiveParentModel.findOne(queryOptions);
-        const hasParent = parent;
-        if (!hasParent) {
-          return null;
-        }
-
-        const hasGetMethod = parent.get;
-        const rawId = hasGetMethod ? parent.get('id') : parent.id;
-
-        return coerceToFieldType(rawId, parentModel, 'id');
-      } catch (_error) {
+      const parent = await effectiveParentModel.findOne(queryOptions);
+      if (!parent) {
         return null;
       }
+
+      const rawId = parent.get ? parent.get('id') : parent.id;
+
+      return coerceToFieldType(rawId, parentModel, 'id');
     };
 
     const resolveParentInternalId = async function (req, currentParamName, preferStored) {

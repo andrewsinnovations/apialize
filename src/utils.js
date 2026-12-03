@@ -96,6 +96,27 @@ function isBodyMethod(req) {
   return BODY_METHODS.indexOf(method) !== -1;
 }
 
+/** Keys that would change an object's prototype rather than set a field. */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * Copies `source`'s own fields onto `target`, skipping `__proto__`,
+ * `constructor` and `prototype`. `JSON.parse` turns a `"__proto__"` key into an
+ * own property, and copying that with Object.assign would replace the target's
+ * prototype instead of setting a field.
+ * @param {Object} target - The object to copy onto (modified)
+ * @param {Object} source - The object to copy from
+ * @returns {Object} target
+ */
+function copyOwnFields(target, source) {
+  Object.keys(source).forEach(key => {
+    if (!UNSAFE_KEYS.has(key)) {
+      target[key] = source[key];
+    }
+  });
+  return target;
+}
+
 function apializeContext(req, res, next) {
   const existing = safeGetObject(req && req.apialize);
   const existingOptions = safeGetObject(existing.options);
@@ -150,7 +171,7 @@ function apializeContext(req, res, next) {
     return next();
   }
 
-  Object.assign(values, body);
+  copyOwnFields(values, body);
 
   const apialize = {};
   for (const key in existing) {
@@ -325,18 +346,14 @@ function getIncludesFromContext(req, model, modelOptions) {
  * @param {String} label - What rejected it, e.g. `'Search bad request'`
  * @param {*} reason - The problem
  * @param {Object} req - The Express request
- * @param {*} [body] - The request body, logged when given
+ *
+ * The request body is never logged: it can carry passwords and tokens.
  */
-function logBadRequest(label, reason, req, body) {
+function logBadRequest(label, reason, req) {
   if (process.env.NODE_ENV !== 'development') {
     return;
   }
-  const url = `URL: ${req && req.originalUrl}`;
-  if (body === undefined) {
-    console.warn(`[Apialize] ${label}: ${reason}. ${url}`);
-    return;
-  }
-  console.warn(`[Apialize] ${label}: ${reason}. Body:`, JSON.stringify(body, null, 2), url);
+  console.warn(`[Apialize] ${label}: ${reason}. URL: ${req && req.originalUrl}`);
 }
 
 function getProvidedValues(req) {

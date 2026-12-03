@@ -512,9 +512,12 @@ async function processListRequest(context, config, req, res) {
   const originalBody = req.body;
   req.body = searchBody;
 
-  const payload = await processSearchRequest(context, searchConfig, req, res);
-
-  req.body = originalBody;
+  let payload;
+  try {
+    payload = await processSearchRequest(context, searchConfig, req, res);
+  } finally {
+    req.body = originalBody;
+  }
 
   if (payload) {
     addListMetaFilters(payload, searchBody, config.metaShowFilters, config.allowFiltering);
