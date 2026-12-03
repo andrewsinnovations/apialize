@@ -28,35 +28,36 @@ Apialize creates production-ready REST API endpoints directly from your Sequeliz
 ```javascript
 const express = require('express');
 const { Sequelize, DataTypes } = require('sequelize');
-const { list, single, create, update, patch, destroy } = require('apialize');
+const { crud } = require('apialize');
 
-const sequelize = new Sequelize('sqlite::memory:');
+const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:' });
 const User = sequelize.define('User', {
-  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
   name: { type: DataTypes.STRING, allowNull: false },
-  email: { type: DataTypes.STRING, allowNull: false },
+  email: DataTypes.STRING,
 });
-
-await sequelize.sync();
 
 const app = express();
 app.use(express.json());
+app.use('/users', crud(User));
+// GET    /users          List users: ?name=Ada filters, ?api:orderBy=-name orders, ?api:page=2 pages
+// POST   /users/search   Search with a JSON filter: { "filtering": { "name": { "startsWith": "A" } } }
+// GET    /users/:id      Get one user
+// HEAD   /users/:id      Check that a user exists
+// POST   /users          Create a user
+// PUT    /users/:id      Replace a user
+// PATCH  /users/:id      Change some of a user's fields
+// DELETE /users/:id      Delete a user
 
-// Mount individual operations with full control
-app.use('/users', list(User));
-app.use('/users', single(User));
-app.use('/users', create(User));
-app.use('/users', patch(User));
-app.use('/users', destroy(User));
-
-app.listen(3000);
+sequelize.sync().then(() => app.listen(3000));
 ```
 
-Each operation gives you precise control over your API endpoints!
+> **This is a minimal example, not a production setup.** It has no authentication or authorization and no data security: anyone who can reach the server can read, change and delete every user. Before exposing an API, add authentication, gate each call with [`authorize`](./documentation/authorization.md), scope queries to what the caller may see (see [Hooks vs Middleware](./documentation/hooks.md#hooks-vs-middleware)), and limit writable fields with `allowedFields` / `blockedFields` (see [create](./documentation/create.md#field-control-options)).
+
+To mount only some endpoints, use the individual operations (`list`, `single`, `create`, ...) instead of `crud`. For application-wide defaults, start from the [Quick Start guide](./documentation/index.md#quick-start), which uses [`createApialize`](./documentation/createApialize.md).
 
 ## Available Operations & Endpoints
 
-Apialize provides individual operation functions that give you precise control over which endpoints to expose.
+Each operation is a function that takes a model and returns an Express router, so you mount only the endpoints you need. [`crud`](./documentation/crud.md) mounts all of them at once.
 
 | Operation   | HTTP Method & Endpoint    | Description                                              | Documentation                                       |
 | ----------- | ------------------------- | -------------------------------------------------------- | --------------------------------------------------- |
@@ -69,156 +70,49 @@ Apialize provides individual operation functions that give you precise control o
 | **search**  | `POST /resource/search`   | Advanced search with complex filters                     | [Search Documentation](./documentation/search.md)   |
 | **action**  | `POST /resource/:id/verb` | Custom domain verb sharing the full CRUD lifecycle       | [Actions Documentation](./documentation/actions.md) |
 
-### Using Individual Operations
-
-```javascript
-const { list, single, create, update, patch, destroy, search } = require('apialize');
-
-// Mount only the operations you need
-app.use('/users', list(User)); // GET /users
-app.use('/users', single(User)); // GET /users/:id
-app.use('/users', create(User)); // POST /users
-app.use('/users', update(User)); // PUT /users/:id
-app.use('/users', patch(User)); // PATCH /users/:id
-app.use('/users', destroy(User)); // DELETE /users/:id
-app.use('/users', search(User)); // POST /users/search
-```
-
 ## Configuration Options
 
-Apialize accepts two types of configuration: **Apialize Options** and **Model Options**.
+Every operation takes three arguments: the model, **apialize options** and **model options**. Options can also be set once for the whole application with [`createApialize`](./documentation/createApialize.md) or per model with [model configuration](./documentation/modelConfiguration.md). Each operation's documentation lists all of its options.
 
 ### Apialize Options
 
-Configure Apialize-specific behaviors:
+Commonly used options:
 
-| Option                | Type   | Description                                                                 | Default             | Applies To                        |
-| --------------------- | ------ | --------------------------------------------------------------------------- | ------------------- | --------------------------------- |
-| `idMapping`           | string | Use a different field as the resource identifier                            | `'id'`              | single, update, patch, destroy    |
-| `middleware`          | array  | Express middleware run before this operation, with `req.apialize` available | `[]`                | All operations                    |
-| `defaultPageSize`     | number | Default number of records per page                                          | `100`               | list, search                      |
-| `maxFilterDepth`      | number | Maximum `and` / `or` nesting                                                | `10`                | search                            |
-| `maxFilterConditions` | number | Maximum filter comparisons                                                  | `500`               | list, search, related bulk delete |
-| `maxInListSize`       | number | Maximum values in one `in` list                                             | `1000`              | list, search, related bulk delete |
-| `maxBulkCreate`       | number | Maximum records in one bulk create                                          | `1000`              | create                            |
-| `allowedClientKeys`   | array  | Key fields clients may set                                                  | `[]` (none)         | create                            |
-| `allowFilteringOn`    | array  | Fields that can be used in filters                                          | `null` (all fields) | list, search, single, destroy     |
-| `blockFilteringOn`    | array  | Fields that cannot be used in filters                                       | `null` (none)       | list, search, single, destroy     |
-| `allowOrderingOn`     | array  | Fields that can be used for sorting                                         | `null` (all fields) | list, search                      |
-| `relationIdMapping`   | object | Map relationship IDs to custom fields                                       | `null`              | create, update, patch             |
-| `aliases`             | object | Map external field names to database columns                                | `null`              | All operations                    |
+| Option                | Type   | Description                                                                 | Default             | Applies To                                  |
+| --------------------- | ------ | --------------------------------------------------------------------------- | ------------------- | ------------------------------------------- |
+| `idMapping`           | string | Use a different field as the resource identifier                            | `'id'`              | All operations                              |
+| `middleware`          | array  | Express middleware run before this operation, with `req.apialize` available | `[]`                | All operations                              |
+| `defaultPageSize`     | number | Default number of records per page                                          | `100`               | list, search                                |
+| `maxFilterDepth`      | number | Maximum `and` / `or` nesting                                                | `10`                | search                                      |
+| `maxFilterConditions` | number | Maximum filter comparisons                                                  | `500`               | list, search, related bulk delete           |
+| `maxInListSize`       | number | Maximum values in one `in` list                                             | `1000`              | list, search, related bulk delete           |
+| `maxBulkCreate`       | number | Maximum records in one bulk create                                          | `1000`              | create                                      |
+| `allowedClientKeys`   | array  | Key fields clients may set                                                  | `[]` (none)         | create                                      |
+| `allowFilteringOn`    | array  | Fields that can be used in filters                                          | `null` (all fields) | list, search, single, destroy               |
+| `blockFilteringOn`    | array  | Fields that cannot be used in filters                                       | `null` (none)       | list, search, single, destroy               |
+| `allowOrderingOn`     | array  | Fields that can be used for sorting                                         | `null` (all fields) | list, search                                |
+| `relationIdMapping`   | array  | Use a related model's own id field for its foreign keys                     | `null`              | list, search, single, create, update, patch |
+| `aliases`             | object | Map external field names to database columns                                | `null`              | All operations                              |
 
 ### Model Options
 
-Standard Sequelize query options:
+Sequelize query options applied to the operation's query:
 
-| Option       | Type   | Description                       | Applies To            |
-| ------------ | ------ | --------------------------------- | --------------------- |
-| `attributes` | array  | Control which fields are returned | list, single, search  |
-| `fields`     | array  | Control which fields can be set   | create, update, patch |
-| `include`    | array  | Include related models            | list, single, search  |
-| `where`      | object | Apply fixed filters               | All except create     |
-| `scope`      | string | Use a Sequelize scope             | All operations        |
-
-### Example: Combined Configuration
-
-```javascript
-app.use(
-  '/items',
-  list(
-    Item,
-    // Apialize options
-    {
-      middleware: [authMiddleware],
-      defaultPageSize: 25,
-      allowFilteringOn: ['category', 'status'],
-      allowOrderingOn: ['created_at', 'name'],
-    },
-    // Model options
-    {
-      attributes: ['id', 'name', 'category', 'status'],
-      include: [{ model: User, as: 'owner' }],
-    },
-  ),
-);
-```
+| Option       | Type   | Description                         | Applies To            |
+| ------------ | ------ | ----------------------------------- | --------------------- |
+| `attributes` | array  | Control which fields are returned   | list, single, search  |
+| `fields`     | array  | Control which fields can be set     | create, update, patch |
+| `include`    | array  | Include related models              | list, single, search  |
+| `where`      | object | Apply fixed filters                 | All except create     |
+| `scopes`     | array  | Apply Sequelize scopes to the model | All operations        |
 
 ## Common Use Cases
 
-### Authentication & Scoping
-
-Automatically scope queries to the current user:
-
-```javascript
-const scopeToUser = (req, res, next) => {
-  req.apialize.applyWhere({ user_id: req.user.id });
-  next();
-};
-
-app.use('/items', list(Item, { middleware: [scopeToUser] }));
-```
-
-### Custom ID Fields
-
-Use UUIDs or external IDs instead of auto-increment IDs:
-
-```javascript
-app.use('/users', single(User, { idMapping: 'external_id' }));
-// Access: GET /users/uuid-abc-123
-```
-
-### Field Aliases
-
-Map external API field names to database columns:
-
-```javascript
-app.use(
-  '/users',
-  list(User, {
-    aliases: {
-      external_name: 'name',
-      user_email: 'email',
-    },
-  }),
-);
-// Query: GET /users?external_name=John
-```
-
-### Including Relationships
-
-Automatically include related models:
-
-```javascript
-app.use(
-  '/posts',
-  list(
-    Post,
-    {},
-    {
-      include: [
-        { model: User, as: 'author' },
-        { model: Comment, as: 'comments' },
-      ],
-    },
-  ),
-);
-```
-
-### Relationship ID Mapping
-
-Allow setting relationships by custom ID fields:
-
-```javascript
-app.use(
-  '/posts',
-  create(Post, {
-    relationIdMapping: {
-      author: 'external_id',
-    },
-  }),
-);
-// POST /posts { "author_id": "uuid-123", ... }
-```
+- **Scoping to the current user:** add a where condition in [`middleware`](./documentation/hooks.md#hooks-vs-middleware) or a `pre` hook with [`applyWhere`](./documentation/contextHelpers.md#applywhere), so every query only sees that user's records.
+- **Custom ID fields:** identify records by a UUID or external id instead of the primary key with [`idMapping`](./documentation/single.md).
+- **Field aliases:** expose different field names than your database columns, in requests, responses and filters, with [`aliases`](./documentation/aliasing.md).
+- **Including relationships:** return related records with the `include` [model option](./documentation/list.md#model-options-parameter), or expose them as routes with [related models](./documentation/singleRelatedModels.md).
+- **Relationship ID mapping:** let clients send and receive a related record's external id in its foreign key with [`relationIdMapping`](./documentation/relationIdMapping.md).
 
 ## Advanced Features
 
