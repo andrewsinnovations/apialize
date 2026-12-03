@@ -1616,4 +1616,132 @@ describe('Documentation Examples: filtering.md', () => {
       expect(res.status).toBe(400);
     });
   });
+
+  describe('Size Limits', () => {
+    const nest = (levels, leaf) => {
+      let filter = leaf;
+      for (let i = 0; i < levels; i++) {
+        filter = { and: [filter] };
+      }
+      return filter;
+    };
+    const ids = n => Array.from({ length: n }, (_v, i) => i + 1);
+
+    test('documented example: search with maxFilterDepth 4 and maxInListSize 200', async () => {
+      const ctx = await buildAppAndModel({}, { maxFilterDepth: 4, maxInListSize: 200 });
+      sequelize = ctx.sequelize;
+      await seed(ctx.Item, [{ name: 'One' }]);
+      const searchFor = filtering => request(ctx.app).post('/items/search').send({ filtering });
+
+      // 201 ids -> 400
+      const tooMany = await searchFor({ id: { in: ids(201) } });
+      expect(tooMany.status).toBe(400);
+      expect(tooMany.body).toMatchObject({ success: false });
+      expect((await searchFor({ id: { in: ids(200) } })).status).toBe(200);
+      // 5 levels -> 400; 4 pass
+      expect((await searchFor(nest(5, { id: 1 }))).status).toBe(400);
+      const four = await searchFor(nest(4, { id: 1 }));
+      expect(four.status).toBe(200);
+      expect(names(four)).toEqual(['One']);
+    });
+
+    test('documented defaults: 10 levels, 500 comparisons, 1000 values', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const searchFor = filtering => request(ctx.app).post('/items/search').send({ filtering });
+
+      expect((await searchFor(nest(10, { id: 1 }))).status).toBe(200);
+      expect((await searchFor(nest(11, { id: 1 }))).status).toBe(400);
+      const comparisons = n => ({ or: ids(n).map(id => ({ id })) });
+      expect((await searchFor(comparisons(500))).status).toBe(200);
+      expect((await searchFor(comparisons(501))).status).toBe(400);
+      expect((await searchFor({ id: { in: ids(1000) } })).status).toBe(200);
+      expect((await searchFor({ id: { notIn: ids(1001) } })).status).toBe(400);
+    });
+
+    test('documented: price: { gt, lt } is two comparisons', async () => {
+      const ctx = await buildAppAndModel({ maxFilterConditions: 2 }, { maxFilterConditions: 2 });
+      sequelize = ctx.sequelize;
+
+      expect((await request(ctx.app).get('/items?price:gt=1&price:lt=5')).status).toBe(200);
+      expect((await request(ctx.app).get('/items?price:gt=1&price:lt=5&name=x')).status).toBe(400);
+      const res = await request(ctx.app)
+        .post('/items/search')
+        .send({ filtering: { name: 'x', price: { gt: 1, lt: 5 } } });
+      expect(res.status).toBe(400);
+    });
+
+    test('documented: a repeated query parameter is a list', async () => {
+      const ctx = await buildAppAndModel({ maxInListSize: 2 });
+      sequelize = ctx.sequelize;
+
+      expect((await request(ctx.app).get('/items?id:in=1,2')).status).toBe(200);
+      expect((await request(ctx.app).get('/items?id:in=1,2,3')).status).toBe(400);
+    });
+
+    test('documented: the error code is INVALID_QUERY', async () => {
+      let seen;
+      const ctx = await buildAppAndModel(
+        {},
+        {
+          formatError: error => {
+            seen = error;
+            return undefined;
+          },
+        },
+      );
+      sequelize = ctx.sequelize;
+
+      await request(ctx.app)
+        .post('/items/search')
+        .send({ filtering: nest(11, { id: 1 }) });
+
+      expect(seen).toMatchObject({ code: 'INVALID_QUERY' });
+    });
+
+    test('documented: 0 turns a limit off', async () => {
+      const ctx = await buildAppAndModel({}, { maxFilterDepth: 0, maxInListSize: 0 });
+      sequelize = ctx.sequelize;
+      const searchFor = filtering => request(ctx.app).post('/items/search').send({ filtering });
+
+      expect((await searchFor(nest(30, { id: 1 }))).status).toBe(200);
+      expect((await searchFor({ id: { in: ids(1500) } })).status).toBe(200);
+    });
+
+    test('documented: maxFilterDepth counts objects nested inside a value', async () => {
+      const ctx = await buildAppAndModel({}, { maxFilterDepth: 2 });
+      sequelize = ctx.sequelize;
+
+      const res = await request(ctx.app)
+        .post('/items/search')
+        .send({ filtering: { name: { contains: { a: { b: { c: 'x' } } } } } });
+
+      expect(res.status).toBe(400);
+    });
+
+    test('documented example: a createApialize default', async () => {
+      sequelize = createTestDb();
+      const Item = sequelize.define(
+        'Item',
+        { id: { type: DataTypes.INTEGER, primaryKey: true } },
+        { tableName: 'doc_filtering_limits', timestamps: false },
+      );
+      await sequelize.sync({ force: true });
+      // --- documentation example ---
+      const apialize = createApialize({ default: { maxInListSize: 200 } });
+      // --- end example ---
+      const app = express();
+      app.use(express.json());
+      app.use('/items', apialize.list(Item));
+      app.use('/items', apialize.search(Item));
+
+      const list201 = await request(app).get(`/items?id:in=${ids(201).join(',')}`);
+      const search201 = await request(app)
+        .post('/items/search')
+        .send({ filtering: { id: { in: ids(201) } } });
+
+      expect(list201.status).toBe(400);
+      expect(search201.status).toBe(400);
+    });
+  });
 });

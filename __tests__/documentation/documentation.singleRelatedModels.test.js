@@ -1313,6 +1313,33 @@ describe('Documentation: singleRelatedModels.md examples', () => {
       expect((await request(app).delete('/users/1/posts?views:lt=10')).status).toBe(400);
     });
 
+    test('documented: the filters are size-limited', async () => {
+      const { Post, app } = await buildPostsApp({
+        allowBulkDelete: true,
+        maxFilterConditions: 2,
+        maxInListSize: 2,
+      });
+
+      const tooManyIds = await request(app).delete('/users/1/posts?confirm=true&id:in=1,2,3');
+      const tooManyConditions = await request(app).delete(
+        '/users/1/posts?confirm=true&status=draft&views:lt=10&title=x',
+      );
+      const ok = await request(app).delete('/users/1/posts?id:in=1,2&status=draft');
+
+      expect(tooManyIds.status).toBe(400);
+      expect(tooManyConditions.status).toBe(400);
+      expect(ok.status).toBe(200);
+      expect(await Post.count()).toBe(10);
+    });
+
+    test('documented: the size limits default to 500 comparisons and 1000 values', async () => {
+      const { app } = await buildPostsApp();
+      const ids = n => Array.from({ length: n }, (_v, i) => i + 1).join(',');
+
+      expect((await request(app).delete(`/users/1/posts?id:in=${ids(1000)}`)).status).toBe(200);
+      expect((await request(app).delete(`/users/1/posts?id:in=${ids(1001)}`)).status).toBe(400);
+    });
+
     test('documented: the filters cannot widen the parent filter', async () => {
       const { Post, app } = await buildPostsApp();
 

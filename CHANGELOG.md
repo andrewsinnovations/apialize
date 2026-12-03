@@ -144,6 +144,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   delete `pre`/`post` hooks also run for `DELETE /parent/:id/<related>`,
   including the dry run; see Fixed.
 
+- **Filters and bulk creates are size-limited by default.** A request over a
+  limit is now a 400 where it used to run. Raise a limit, or set it to `0` to
+  turn it off, if your clients send larger requests (see Added):
+  - search: `and` / `or` nesting deeper than 10 levels;
+  - list, search and related bulk delete: more than 500 field comparisons, or
+    more than 1000 values in one `in` / `notIn` list or repeated parameter;
+  - create: a bulk create of more than 1000 records (`BULK_TOO_LARGE`).
+
 ### Changed
 
 - **camelCase is now the canonical spelling of every apialize option.** Apialize
@@ -339,6 +347,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Size limits on filters and bulk creates**, set per operation or as a
+  `createApialize` default. `0` turns a limit off. See
+  [Size Limits](documentation/filtering.md#size-limits).
+
+  | Option                | Default | Applies to                        | Over the limit       |
+  | --------------------- | ------- | --------------------------------- | -------------------- |
+  | `maxFilterDepth`      | `10`    | search                            | 400 `INVALID_QUERY`  |
+  | `maxFilterConditions` | `500`   | list, search, related bulk delete | 400 `INVALID_QUERY`  |
+  | `maxInListSize`       | `1000`  | list, search, related bulk delete | 400 `INVALID_QUERY`  |
+  | `maxBulkCreate`       | `1000`  | create                            | 400 `BULK_TOO_LARGE` |
+
+  A setting that is not a non-negative integer throws at setup.
+
 - **`applyWhere(where, { mode })`** with two modes. `applyMultipleWhere` takes
   the same options.
 
@@ -454,6 +475,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changing the filtered column in the body. See Breaking.
 
 - **`HEAD` answered 500 for a bad query parameter.** It now answers 400.
+
+- **A deeply nested search filter answered 500.** The filter was read
+  recursively, so a body of a few thousand nested `and` groups (about 30 KB)
+  overflowed the stack. It is now checked first, without recursion, and
+  answers 400 (see `maxFilterDepth`).
 
 - **Written values are checked against every common column type, and converted
   where the intent is clear.** Create, update and patch only checked `INTEGER`,

@@ -415,6 +415,38 @@ describe('Documentation Examples: create.md', () => {
         error: 'Cannot insert multiple records.',
       });
     });
+
+    // Documentation: maxBulkCreate: 100
+    test('maxBulkCreate: 100 records pass, 101 are a 400 and nothing is created', async () => {
+      const ctx = await buildAppAndModel({
+        createOptions: { allowBulkCreate: true, maxBulkCreate: 100 },
+      });
+      sequelize = ctx.sequelize;
+      const { Item, app } = ctx;
+      const rows = n => Array.from({ length: n }, (_v, i) => ({ name: `Item ${i}` }));
+
+      // POST /items with 100 records → 201
+      expect((await request(app).post('/items').send(rows(100))).status).toBe(201);
+      // POST /items with 101 records → 400 BULK_TOO_LARGE
+      const res = await request(app).post('/items').send(rows(101));
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ success: false, error: 'Bulk create is limited to 100 records' });
+      expect(await Item.count()).toBe(100);
+    });
+
+    // Documentation: maxBulkCreate default 1000; 0 turns it off
+    test('maxBulkCreate defaults to 1000, and 0 turns it off', async () => {
+      const ctx = await buildAppAndModel({ createOptions: { allowBulkCreate: true } });
+      sequelize = ctx.sequelize;
+      const rows = n => Array.from({ length: n }, (_v, i) => ({ name: `Item ${i}` }));
+      const big = express();
+      big.use(bodyParser.json({ limit: '1mb' }));
+      big.use('/items', create(ctx.Item, { allowBulkCreate: true }));
+      big.use('/unlimited', create(ctx.Item, { allowBulkCreate: true, maxBulkCreate: 0 }));
+
+      expect((await request(big).post('/items').send(rows(1001))).status).toBe(400);
+      expect((await request(big).post('/unlimited').send(rows(1001))).status).toBe(201);
+    });
   });
 
   describe('Configuration Options: ID Mapping', () => {

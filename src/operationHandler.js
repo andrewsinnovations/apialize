@@ -30,6 +30,7 @@ const { processSearchRequest } = require('./operations/searchProcessor');
 const { processSingleRequest } = require('./operations/singleProcessor');
 
 const { assertQueryFiltersAllowed, buildListStyleFilterWhere } = require('./queryFilters');
+const { validateLimitOptions } = require('./filterLimits');
 
 /**
  * Operations whose where clause takes query parameters (copied in by
@@ -53,6 +54,7 @@ const OPERATION_DEFAULTS = {
   [OPERATION_TYPES.CREATE]: {
     validate: true,
     allowBulkCreate: false,
+    maxBulkCreate: 1000,
     allowedFields: null,
     blockedFields: null,
     idMapping: 'id',
@@ -103,6 +105,8 @@ const OPERATION_DEFAULTS = {
     post: null,
     allowForceDestroy: false,
     aliases: null,
+    maxFilterConditions: 500,
+    maxInListSize: 1000,
   },
   [OPERATION_TYPES.LIST]: {
     middleware: [],
@@ -117,6 +121,8 @@ const OPERATION_DEFAULTS = {
     metaShowOrdering: false,
     defaultPageSize: 100,
     maxPageSize: 1000,
+    maxFilterConditions: 500,
+    maxInListSize: 1000,
     defaultOrderBy: 'id',
     defaultOrderDir: 'ASC',
     pre: null,
@@ -147,6 +153,9 @@ const OPERATION_DEFAULTS = {
     flattening: null,
     defaultPageSize: 100,
     maxPageSize: 1000,
+    maxFilterDepth: 10,
+    maxFilterConditions: 500,
+    maxInListSize: 1000,
     defaultOrderBy: 'id',
     defaultOrderDir: 'ASC',
     aliases: null,
@@ -384,6 +393,8 @@ function validateOperationConfig(config, operationType, model) {
       }
     }
   }
+
+  validateLimitOptions(config, operationType);
 
   if (config.pre && typeof config.pre !== 'function' && !Array.isArray(config.pre)) {
     throw new Error(`[${operationType}] pre hook must be a function or array of functions`);

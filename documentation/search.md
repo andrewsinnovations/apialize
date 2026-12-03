@@ -187,6 +187,9 @@ search(model, options, modelOptions);
 | `defaultOrderDir`       | `'ASC'` \| `'DESC'`             | `'ASC'`     | Default sort direction                                                                      |
 | `defaultPageSize`       | `number`                        | `100`       | Default number of records per page                                                          |
 | `maxPageSize`           | `number`                        | `1000`      | Maximum allowed page size                                                                   |
+| `maxFilterDepth`        | `number`                        | `10`        | Maximum nesting of `and` / `or` groups. See [Size Limits](filtering.md#size-limits)         |
+| `maxFilterConditions`   | `number`                        | `500`       | Maximum field comparisons in one filter. See [Size Limits](filtering.md#size-limits)        |
+| `maxInListSize`         | `number`                        | `1000`      | Maximum values in one `in` / `notIn` list. See [Size Limits](filtering.md#size-limits)      |
 | `idMapping`             | `string`                        | `'id'`      | Field to use as the resource identifier                                                     |
 | `metaShowOrdering`      | `boolean`                       | `false`     | Include ordering info in response metadata                                                  |
 | `middleware`            | `Array<Function>`               | `[]`        | Express middleware functions to run before the operation                                    |
@@ -332,6 +335,42 @@ app.use(
   }),
 );
 ```
+
+#### Filter Size Limits
+
+##### `maxFilterDepth`
+
+- **Type:** `number`
+- **Default:** `10`
+- **Description:** Maximum nesting of `and` / `or` groups in `filtering`. `{ "and": [{ "or": [...] }] }` is two levels. Deeper is a `400` (`INVALID_QUERY`). Objects nested inside a condition's value count too. `0` turns the limit off, but leave it on: the filter is read recursively, so a deep enough one would otherwise fail with a 500.
+
+##### `maxFilterConditions`
+
+- **Type:** `number`
+- **Default:** `500`
+- **Description:** Maximum number of field comparisons in `filtering`, across all groups. `{ "price": { "gte": 10, "lte": 50 } }` is two. More is a `400` (`INVALID_QUERY`). `0` turns the limit off.
+
+##### `maxInListSize`
+
+- **Type:** `number`
+- **Default:** `1000`
+- **Description:** Maximum number of values in one `in` or `notIn` list (or any other array in a filter). More is a `400` (`INVALID_QUERY`). `0` turns the limit off.
+
+```javascript
+app.use(
+  '/items',
+  search(Item, {
+    maxFilterDepth: 3,
+    maxInListSize: 100,
+  }),
+);
+
+// { "filtering": { "and": [{ "or": [{ "and": [{ "id": 1 }] }] }] } }          → 200 (3 levels)
+// { "filtering": { "and": [{ "or": [{ "and": [{ "or": [{ "id": 1 }] }] }] }] } } → 400 (4 levels)
+// { "filtering": { "id": { "in": [/* 101 ids */] } } }                        → 400
+```
+
+See [Size Limits](filtering.md#size-limits).
 
 #### Metadata Options
 

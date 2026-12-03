@@ -308,6 +308,31 @@ app.use('/items', apialize.crud(Item));
 
 `POST`, `PUT` and `PATCH` never read query parameters as conditions; they are ignored, and the lists do not apply. See [update](update.md#query-parameters-are-ignored) and [patch](patch.md#query-parameters-are-ignored).
 
+## Size Limits
+
+Filters are size-limited, so a client cannot crash a request with a deeply nested filter or build a huge query with a wide one. A filter over a limit is a **400 Bad Request** with the code `INVALID_QUERY`, and the query does not run.
+
+| Option                | Default | Applies to                        | Limits                                                                                |
+| --------------------- | ------- | --------------------------------- | ------------------------------------------------------------------------------------- |
+| `maxFilterDepth`      | `10`    | search                            | How deeply `and` / `or` groups nest                                                   |
+| `maxFilterConditions` | `500`   | list, search, related bulk delete | Field comparisons in one filter: `name: 'x'` is one, `price: { gt: 1, lt: 5 }` is two |
+| `maxInListSize`       | `1000`  | list, search, related bulk delete | Values in one list: an `in` / `notIn` list, or a repeated query parameter             |
+
+Set a limit per operation, or for every operation through [`createApialize`](createApialize.md). `0` turns a limit off. Leave `maxFilterDepth` on: the filter is read recursively, so without it a deep enough filter fails with a 500.
+
+```javascript
+app.use('/items', search(Item, { maxFilterDepth: 4, maxInListSize: 200 }));
+
+// POST /items/search { "filtering": { "id": { "in": [/* 201 ids */] } } }  -> 400
+// POST /items/search { "filtering": { "and": [{ "and": [{ "and": [{ "and": [{ "and": [{ "id": 1 }] }] }] }] }] } } -> 400 (5 levels)
+
+const apialize = createApialize({ default: { maxInListSize: 200 } });
+```
+
+`maxFilterDepth` also counts any object nested inside a condition's value, such as `{ "name": { "contains": { "a": { ... } } } }`.
+
+These limits do not cap the size of the request itself. Express's JSON body parser does that (`express.json()` accepts 100 KB by default); set its `limit` to suit your API. Bulk create has its own limit, [`maxBulkCreate`](create.md#maxbulkcreate).
+
 ## Examples
 
 ### Price Range Filter

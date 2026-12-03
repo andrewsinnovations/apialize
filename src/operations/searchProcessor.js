@@ -18,6 +18,7 @@ const {
 const { resolveAliasToInternal, checkFieldAllowed } = require('../fieldAliasUtils');
 const { runRecordProvider } = require('./recordProvider');
 const { normalizeSearchBody } = require('../requestAliases');
+const { checkFilterLimits } = require('../filterLimits');
 
 class ValidationError extends Error {
   /**
@@ -1548,9 +1549,17 @@ function configureSubqueryOptions(config, filters, ordering, req) {
  * @throws {ValidationError} If the request is invalid
  */
 async function processSearchRequest(context, config, req, _res) {
+  // Checked before anything walks the filter: the readers below recurse, so a
+  // deep enough filter would overflow the stack.
+  const rawBody = (req && req.body) || {};
+  const limitError = checkFilterLimits(rawBody.filtering, config);
+  if (limitError) {
+    throw new ValidationError('Bad request', limitError);
+  }
+
   // Every deprecated snake_case request name is renamed here, so nothing below
   // reads one.
-  const body = normalizeSearchBody((req && req.body) || {}) || {};
+  const body = normalizeSearchBody(rawBody) || {};
   const { filters, ordering, paging } = extractSearchParameters(body);
 
   const mergedReqOptions = mergeReqOptionsIntoModelOptions(req, context.modelOptions);

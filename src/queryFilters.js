@@ -237,6 +237,12 @@ function buildListStyleFilterWhere(model, req, config, ignoreKeys) {
     }
   });
 
+  const { checkFilterLimits } = require('./filterLimits');
+  const limitError = checkFilterLimits(filters, config);
+  if (limitError) {
+    return { where: null, error: badQueryFilter(null, limitError) };
+  }
+
   const result = buildWhere(
     model,
     filters,

@@ -61,14 +61,16 @@ destroy(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option             | Type                            | Default | Description                                                                                                                                          |
-| ------------------ | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `idMapping`        | `string`                        | `'id'`  | Field to use as the resource identifier                                                                                                              |
-| `middleware`       | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                                                                                             |
-| `pre`              | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record deletion. See [Hooks](hooks.md)                                                                                         |
-| `post`             | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record deletion                                                                                                                 |
-| `allowFilteringOn` | `Array<string>` \| `null`       | `null`  | Columns a client may use as query-parameter conditions. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete)     |
-| `blockFilteringOn` | `Array<string>` \| `null`       | `null`  | Columns a client may not use as query-parameter conditions. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete) |
+| Option                | Type                            | Default | Description                                                                                                                                                                     |
+| --------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `idMapping`           | `string`                        | `'id'`  | Field to use as the resource identifier                                                                                                                                         |
+| `middleware`          | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                                                                                                                        |
+| `pre`                 | `Function` \| `Array<Function>` | `null`  | Hook(s) called before record deletion. See [Hooks](hooks.md)                                                                                                                    |
+| `post`                | `Function` \| `Array<Function>` | `null`  | Hook(s) called after record deletion                                                                                                                                            |
+| `allowFilteringOn`    | `Array<string>` \| `null`       | `null`  | Columns a client may use as query-parameter conditions. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete)                                |
+| `blockFilteringOn`    | `Array<string>` \| `null`       | `null`  | Columns a client may not use as query-parameter conditions. See [Query parameter filters](filtering.md#query-parameter-filters-on-single-and-delete)                            |
+| `maxFilterConditions` | `number`                        | `500`   | [Related bulk delete](singleRelatedModels.md#choosing-what-to-delete) only: maximum field comparisons in one request. See [Size Limits](filtering.md#size-limits)               |
+| `maxInListSize`       | `number`                        | `1000`  | [Related bulk delete](singleRelatedModels.md#choosing-what-to-delete) only: maximum values in one `:in` list or repeated parameter. See [Size Limits](filtering.md#size-limits) |
 
 #### ID Mapping
 

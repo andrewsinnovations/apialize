@@ -76,6 +76,7 @@ create(model, options, modelOptions);
 | `blockedFields`         | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be set during create                                 |
 | `validate`              | `boolean`                       | `true`  | Enable/disable Sequelize model validation                                            |
 | `allowBulkCreate`       | `boolean`                       | `false` | Enable/disable bulk insert with array body                                           |
+| `maxBulkCreate`         | `number`                        | `1000`  | Maximum records in one bulk create. `0` means no limit                               |
 | `idMapping`             | `string`                        | `'id'`  | Field to use as the resource identifier in response                                  |
 | `relationIdMapping`     | `Object`                        | `null`  | Configure ID mapping for related models                                              |
 | `autoRelationIdMapping` | `boolean`                       | `true`  | Automatically map foreign key IDs based on related model idMapping                   |
@@ -173,6 +174,27 @@ app.use(
 // POST /items with array body:
 // [{ "name": "Item 1" }, { "name": "Item 2" }]
 ```
+
+##### `maxBulkCreate`
+
+- **Type:** `number`
+- **Default:** `1000`
+- **Description:** Maximum number of records in one bulk create. A longer array is a `400` with the code `BULK_TOO_LARGE`, and nothing is created. `0` turns the limit off.
+
+```javascript
+app.use(
+  '/items',
+  create(Item, {
+    allowBulkCreate: true,
+    maxBulkCreate: 100,
+  }),
+);
+
+// POST /items with 100 records → 201
+// POST /items with 101 records → 400 BULK_TOO_LARGE
+```
+
+The request's size in bytes is limited by Express's JSON body parser (`express.json()` accepts 100 KB by default), not by apialize. Raise its `limit` if your bulk creates are larger.
 
 #### ID Mapping
 

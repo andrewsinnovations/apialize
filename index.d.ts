@@ -205,6 +205,7 @@ export type ApializeErrorCode =
   | 'EMPTY_BODY'
   | 'INVALID_BODY'
   | 'BULK_NOT_ALLOWED'
+  | 'BULK_TOO_LARGE'
   | 'INVALID_QUERY'
   | 'INVALID_STATE';
 
@@ -381,6 +382,16 @@ export interface ListOptions<
   maxPageSize?: number;
   /** @deprecated Use `maxPageSize` instead. Snake_case names are still accepted. */
   max_page_size?: number;
+  /**
+   * Maximum field comparisons in one request's filters (default 500). More is
+   * a 400 `INVALID_QUERY`. `0` means no limit.
+   */
+  maxFilterConditions?: number;
+  /**
+   * Maximum values in one `in` / `notIn` list (default 1000). More is a 400
+   * `INVALID_QUERY`. `0` means no limit.
+   */
+  maxInListSize?: number;
   defaultOrderBy?: string;
   /** @deprecated Use `defaultOrderBy` instead. Snake_case names are still accepted. */
   default_order_by?: string;
@@ -429,6 +440,11 @@ export interface SearchOptions<
 > extends ListOptions<TModel> {
   /** Mount path under the router (default `/search`). */
   path?: string;
+  /**
+   * Maximum nesting of `and` / `or` groups in `filtering` (default 10). Deeper
+   * is a 400 `INVALID_QUERY`. `0` means no limit.
+   */
+  maxFilterDepth?: number;
 }
 
 /**
@@ -485,6 +501,11 @@ export interface CreateOptions<
   allowBulkCreate?: boolean;
   /** @deprecated Use `allowBulkCreate` instead. Snake_case names are still accepted. */
   allow_bulk_create?: boolean;
+  /**
+   * Maximum records in one bulk create (default 1000). More is a 400
+   * `BULK_TOO_LARGE`. `0` means no limit.
+   */
+  maxBulkCreate?: number;
   allowedFields?: string[];
   /** @deprecated Use `allowedFields` instead. Snake_case names are still accepted. */
   allowed_fields?: string[];
@@ -524,6 +545,10 @@ export interface DestroyOptions<TModel extends ApializeModel = ApializeModel>
   allowForceDestroy?: boolean;
   /** @deprecated Use `allowForceDestroy` instead. Snake_case names are still accepted. */
   allow_force_destroy?: boolean;
+  /** Related bulk delete: maximum field comparisons in one request (default 500). */
+  maxFilterConditions?: number;
+  /** Related bulk delete: maximum values in one `in` list or repeated parameter (default 1000). */
+  maxInListSize?: number;
 }
 
 export interface ModelOptions {

@@ -20,6 +20,8 @@ const LIST_DEFAULTS = {
   metaShowOrdering: false,
   defaultPageSize: 100,
   maxPageSize: 1000,
+  maxFilterConditions: 500,
+  maxInListSize: 1000,
   defaultOrderBy: 'id',
   defaultOrderDir: 'ASC',
   pre: null,
@@ -424,6 +426,9 @@ function createSearchOptions(mergedOptions, idMapping) {
   searchOptions.blockOrderingOn = mergedOptions.blockOrderingOn;
   searchOptions.aliases = mergedOptions.aliases;
   searchOptions.allowIncludeDeleted = mergedOptions.allowIncludeDeleted;
+  searchOptions.maxFilterDepth = mergedOptions.maxFilterDepth;
+  searchOptions.maxFilterConditions = mergedOptions.maxFilterConditions;
+  searchOptions.maxInListSize = mergedOptions.maxInListSize;
 
   return searchOptions;
 }

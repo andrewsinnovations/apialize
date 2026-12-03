@@ -10,6 +10,7 @@ const { validateData } = require('../validationMiddleware');
 const { optionsWithTransaction } = require('../operationUtils');
 const { respondWithError, prepareWriteRequest } = require('./validateAndMapFields');
 const { ERROR_CODES } = require('../errorResponses');
+const { checkBulkCreateLimit } = require('../filterLimits');
 
 /**
  * Validates that bulk create is allowed when an array is provided.
@@ -191,6 +192,12 @@ async function processCreateRequest(context, config, req, _res) {
 
   const isValidRequest = await validateBulkCreateRequest(rawBody, config.allowBulkCreate, context);
   if (!isValidRequest) {
+    return;
+  }
+
+  const bulkLimitError = checkBulkCreateLimit(rawBody, config);
+  if (bulkLimitError) {
+    await respondWithError(context, 400, bulkLimitError, ERROR_CODES.BULK_TOO_LARGE);
     return;
   }
 

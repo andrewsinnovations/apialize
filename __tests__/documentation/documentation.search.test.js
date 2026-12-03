@@ -352,6 +352,66 @@ describe('Documentation Examples: search.md', () => {
     });
   });
 
+  describe('Configuration Options: Filter Size Limits', () => {
+    const range = n => Array.from({ length: n }, (_v, i) => i + 1);
+
+    // Documentation: maxFilterDepth: 3, maxInListSize: 100
+    test('documented example: 3 levels pass, 4 levels and 101 ids are a 400', async () => {
+      const ctx = await buildAppAndModel({
+        searchOptions: { maxFilterDepth: 3, maxInListSize: 100 },
+      });
+      sequelize = ctx.sequelize;
+      await seed(ctx.Item, [{ name: 'One', category: 'A' }]);
+      const searchFor = filtering => request(ctx.app).post('/items/search').send({ filtering });
+
+      const three = await searchFor({ and: [{ or: [{ and: [{ id: 1 }] }] }] });
+      expect(three.status).toBe(200);
+      expect(names(three)).toEqual(['One']);
+      expect((await searchFor({ and: [{ or: [{ and: [{ or: [{ id: 1 }] }] }] }] })).status).toBe(
+        400,
+      );
+      expect((await searchFor({ id: { in: range(101) } })).status).toBe(400);
+      expect((await searchFor({ id: { in: range(100) } })).status).toBe(200);
+    });
+
+    // Documentation: { "and": [{ "or": [...] }] } is two levels
+    test('maxFilterDepth: and inside or is two levels', async () => {
+      const ctx = await buildAppAndModel({ searchOptions: { maxFilterDepth: 1 } });
+      sequelize = ctx.sequelize;
+      const searchFor = filtering => request(ctx.app).post('/items/search').send({ filtering });
+
+      expect((await searchFor({ and: [{ id: 1 }] })).status).toBe(200);
+      expect((await searchFor({ and: [{ or: [{ id: 1 }] }] })).status).toBe(400);
+    });
+
+    // Documentation: maxFilterConditions — { price: { gte, lte } } is two, across all groups
+    test('maxFilterConditions counts comparisons across groups', async () => {
+      const ctx = await buildAppAndModel({ searchOptions: { maxFilterConditions: 2 } });
+      sequelize = ctx.sequelize;
+      const searchFor = filtering => request(ctx.app).post('/items/search').send({ filtering });
+
+      expect((await searchFor({ price: { gte: 10, lte: 50 } })).status).toBe(200);
+      expect((await searchFor({ or: [{ price: { gte: 10, lte: 50 } }, { id: 1 }] })).status).toBe(
+        400,
+      );
+    });
+
+    // Documentation: defaults 10 / 500 / 1000
+    test('the defaults', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+      const searchFor = filtering => request(ctx.app).post('/items/search').send({ filtering });
+      let deep = { id: 1 };
+      for (let i = 0; i < 11; i++) {
+        deep = { and: [deep] };
+      }
+
+      expect((await searchFor(deep)).status).toBe(400);
+      expect((await searchFor({ or: range(501).map(id => ({ id })) })).status).toBe(400);
+      expect((await searchFor({ id: { in: range(1001) } })).status).toBe(400);
+    });
+  });
+
   describe('Configuration Options: Metadata', () => {
     // Documentation: metaShowOrdering includes ordering in meta
     test('metaShowOrdering includes ordering info in response', async () => {

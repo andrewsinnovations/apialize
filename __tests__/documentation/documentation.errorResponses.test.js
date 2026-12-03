@@ -1014,6 +1014,25 @@ describe('Documentation Examples: errorResponses.md (Error Handling)', () => {
       );
     });
 
+    test('BULK_TOO_LARGE (400)', async () => {
+      await expectCode(
+        (app, formatError) =>
+          app.use('/items', create(Item, { allowBulkCreate: true, maxBulkCreate: 1, formatError })),
+        agent => agent.post('/items').send([{ name: 'a' }, { name: 'b' }]),
+        'BULK_TOO_LARGE',
+        400,
+      );
+    });
+
+    test('INVALID_QUERY (400): a filter over a size limit', async () => {
+      await expectCode(
+        (app, formatError) => app.use('/items', search(Item, { maxInListSize: 1, formatError })),
+        agent => agent.post('/items/search').send({ filtering: { id: { in: [1, 2] } } }),
+        'INVALID_QUERY',
+        400,
+      );
+    });
+
     test('INVALID_STATE (409)', async () => {
       const item = await Item.create({ name: 'a', status: 'approved' });
       await expectCode(

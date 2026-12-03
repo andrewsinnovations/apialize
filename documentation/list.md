@@ -158,29 +158,31 @@ list(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option                            | Type                            | Default | Description                                                                                 |
-| --------------------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `allowFilteringOn`                | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be filtered                                                    |
-| `blockFilteringOn`                | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be filtered                                                 |
-| `allowFiltering`                  | `boolean`                       | `true`  | Enable/disable all query string filtering                                                   |
-| `allowOrderingOn`                 | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be used for ordering                                           |
-| `blockOrderingOn`                 | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be used for ordering                                        |
-| `allowOrdering`                   | `boolean`                       | `true`  | Enable/disable query string ordering                                                        |
-| `defaultOrderBy`                  | `string`                        | `'id'`  | Default field to order by                                                                   |
-| `defaultOrderDir`                 | `'ASC'` \| `'DESC'`             | `'ASC'` | Default sort direction                                                                      |
-| `defaultPageSize`                 | `number`                        | `100`   | Default number of records per page                                                          |
-| `maxPageSize`                     | `number`                        | `1000`  | Maximum allowed page size                                                                   |
-| `idMapping`                       | `string`                        | `'id'`  | Field to use as the resource identifier                                                     |
-| `metaShowFilters`                 | `boolean`                       | `false` | Include applied filters in response metadata                                                |
-| `metaShowOrdering`                | `boolean`                       | `false` | Include ordering info in response metadata                                                  |
-| `middleware`                      | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                                    |
-| `pre`                             | `Function` \| `Array<Function>` | `null`  | Hook(s) called before query execution. See [Hooks](hooks.md)                                |
-| `post`                            | `Function` \| `Array<Function>` | `null`  | Hook(s) called after query execution                                                        |
-| `aliases`                         | `Object`                        | `null`  | Map external field names to internal column names. See [Field Aliasing](aliasing.md)        |
-| `relationIdMapping`               | `Object` \| `Array`             | `null`  | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)    |
-| `autoRelationIdMapping`           | `boolean`                       | `true`  | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md) |
-| `flattening`                      | `Object`                        | `null`  | Configuration for flattening nested relationships. See [Flattening](flattening.md)          |
-| `disableSubqueryOnIncludeRequest` | `boolean`                       | `true`  | Disable subQuery for Sequelize include operations                                           |
+| Option                            | Type                            | Default | Description                                                                                     |
+| --------------------------------- | ------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `allowFilteringOn`                | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be filtered                                                        |
+| `blockFilteringOn`                | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be filtered                                                     |
+| `allowFiltering`                  | `boolean`                       | `true`  | Enable/disable all query string filtering                                                       |
+| `allowOrderingOn`                 | `Array<string>` \| `null`       | `null`  | Whitelist of fields that can be used for ordering                                               |
+| `blockOrderingOn`                 | `Array<string>` \| `null`       | `null`  | Blacklist of fields that cannot be used for ordering                                            |
+| `allowOrdering`                   | `boolean`                       | `true`  | Enable/disable query string ordering                                                            |
+| `defaultOrderBy`                  | `string`                        | `'id'`  | Default field to order by                                                                       |
+| `defaultOrderDir`                 | `'ASC'` \| `'DESC'`             | `'ASC'` | Default sort direction                                                                          |
+| `defaultPageSize`                 | `number`                        | `100`   | Default number of records per page                                                              |
+| `maxPageSize`                     | `number`                        | `1000`  | Maximum allowed page size                                                                       |
+| `maxFilterConditions`             | `number`                        | `500`   | Maximum field comparisons in one request's filters. See [Size Limits](filtering.md#size-limits) |
+| `maxInListSize`                   | `number`                        | `1000`  | Maximum values in one `:in` / `:notIn` list. See [Size Limits](filtering.md#size-limits)        |
+| `idMapping`                       | `string`                        | `'id'`  | Field to use as the resource identifier                                                         |
+| `metaShowFilters`                 | `boolean`                       | `false` | Include applied filters in response metadata                                                    |
+| `metaShowOrdering`                | `boolean`                       | `false` | Include ordering info in response metadata                                                      |
+| `middleware`                      | `Array<Function>`               | `[]`    | Express middleware functions to run before the operation                                        |
+| `pre`                             | `Function` \| `Array<Function>` | `null`  | Hook(s) called before query execution. See [Hooks](hooks.md)                                    |
+| `post`                            | `Function` \| `Array<Function>` | `null`  | Hook(s) called after query execution                                                            |
+| `aliases`                         | `Object`                        | `null`  | Map external field names to internal column names. See [Field Aliasing](aliasing.md)            |
+| `relationIdMapping`               | `Object` \| `Array`             | `null`  | Configure ID mapping for related models. See [Relation ID Mapping](relationIdMapping.md)        |
+| `autoRelationIdMapping`           | `boolean`                       | `true`  | Auto-detect ID mappings for related models. See [Relation ID Mapping](relationIdMapping.md)     |
+| `flattening`                      | `Object`                        | `null`  | Configuration for flattening nested relationships. See [Flattening](flattening.md)              |
+| `disableSubqueryOnIncludeRequest` | `boolean`                       | `true`  | Disable subQuery for Sequelize include operations                                               |
 
 #### Filtering Options
 
@@ -348,6 +350,34 @@ app.use(
 
 // GET /items?api:pageSize=500 → page size capped to 200
 ```
+
+#### Filter Size Limits
+
+##### `maxFilterConditions`
+
+- **Type:** `number`
+- **Default:** `500`
+- **Description:** Maximum number of field comparisons in one request. `?price:gte=10&price:lte=50` is two. More is a `400` (`INVALID_QUERY`). `0` turns the limit off.
+
+##### `maxInListSize`
+
+- **Type:** `number`
+- **Default:** `1000`
+- **Description:** Maximum number of values in one `:in` or `:notIn` list. More is a `400` (`INVALID_QUERY`). `0` turns the limit off.
+
+```javascript
+app.use(
+  '/items',
+  list(Item, {
+    maxInListSize: 100,
+  }),
+);
+
+// GET /items?id:in=1,2,3      → 200
+// GET /items?id:in=1,2,...,101 → 400
+```
+
+See [Size Limits](filtering.md#size-limits).
 
 #### ID Mapping
 

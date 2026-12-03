@@ -322,6 +322,7 @@ Filters are matched as described in [How Values Are Matched](filtering.md#how-va
 - Only the related model's own columns can be filtered on. A related-model path such as `?Author.name=` is a `400`.
 - `allowFilteringOn` / `blockFilteringOn` and `aliases` apply as they do for list. A refused field is a `400`, on the dry run as well as the confirmed delete.
 - The records deleted are exactly the ids the request matched, which the response lists.
+- The filters are size-limited: at most `maxFilterConditions` comparisons (default `500`) and `maxInListSize` values in one list (default `1000`). More is a `400`. See [Size Limits](filtering.md#size-limits).
 
 ```javascript
 app.use(

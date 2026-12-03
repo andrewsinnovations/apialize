@@ -182,20 +182,21 @@ errors apialize detects. On member routes it is `req.apialize`. It is
 
 ### Error Codes
 
-| Code                 | Status | When                                                                                                              |
-| -------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
-| `NOT_FOUND`          | 404    | The record, an action's record, or a related route's parent looked up through the single's `idMapping` is missing |
-| `FORBIDDEN`          | 403    | `authorize` returned a falsy value                                                                                |
-| `FIELD_NOT_ALLOWED`  | 400    | A body field is excluded by `allowedFields` / `blockedFields`                                                     |
-| `RELATION_NOT_FOUND` | 400    | A foreign key value matches no related record (see `relationNotFound`)                                            |
-| `VALIDATION_FAILED`  | 400    | [Data type checks](dataTypeValidation.md) or Sequelize model validation failed                                    |
-| `EMPTY_BODY`         | 400    | The request body is missing or empty                                                                              |
-| `INVALID_BODY`       | 400    | The body, or an item of a bulk create, is not an object                                                           |
-| `BULK_NOT_ALLOWED`   | 400    | An array was sent to a create without `allowBulkCreate`                                                           |
-| `INVALID_STATE`      | 409    | An action's record is not in one of its `from` states                                                             |
-| `INVALID_QUERY`      | 400    | A filter, ordering or flattening request could not be applied (thrown)                                            |
-| `BAD_REQUEST`        | 400    | Any other thrown `ValidationError` (or error with `statusCode: 400`)                                              |
-| `INTERNAL`           | 500    | Any other thrown error                                                                                            |
+| Code                 | Status | When                                                                                                                                 |
+| -------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `NOT_FOUND`          | 404    | The record, an action's record, or a related route's parent looked up through the single's `idMapping` is missing                    |
+| `FORBIDDEN`          | 403    | `authorize` returned a falsy value                                                                                                   |
+| `FIELD_NOT_ALLOWED`  | 400    | A body field is excluded by `allowedFields` / `blockedFields`                                                                        |
+| `RELATION_NOT_FOUND` | 400    | A foreign key value matches no related record (see `relationNotFound`)                                                               |
+| `VALIDATION_FAILED`  | 400    | [Data type checks](dataTypeValidation.md) or Sequelize model validation failed                                                       |
+| `EMPTY_BODY`         | 400    | The request body is missing or empty                                                                                                 |
+| `INVALID_BODY`       | 400    | The body, or an item of a bulk create, is not an object                                                                              |
+| `BULK_NOT_ALLOWED`   | 400    | An array was sent to a create without `allowBulkCreate`                                                                              |
+| `BULK_TOO_LARGE`     | 400    | A bulk create has more records than `maxBulkCreate`                                                                                  |
+| `INVALID_STATE`      | 409    | An action's record is not in one of its `from` states                                                                                |
+| `INVALID_QUERY`      | 400    | A filter, ordering or flattening request could not be applied, or a filter is over a [size limit](filtering.md#size-limits) (thrown) |
+| `BAD_REQUEST`        | 400    | Any other thrown `ValidationError` (or error with `statusCode: 400`)                                                                 |
+| `INTERNAL`           | 500    | Any other thrown error                                                                                                               |
 
 ## Examples
 

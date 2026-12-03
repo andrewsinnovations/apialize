@@ -48,6 +48,8 @@ const ERROR_CODES = Object.freeze({
   INVALID_BODY: 'INVALID_BODY',
   /** An array body was sent to a create without `allowBulkCreate` (400). */
   BULK_NOT_ALLOWED: 'BULK_NOT_ALLOWED',
+  /** A bulk create has more items than `maxBulkCreate` (400). */
+  BULK_TOO_LARGE: 'BULK_TOO_LARGE',
   /** A filter, ordering or flattening request could not be applied (400). */
   INVALID_QUERY: 'INVALID_QUERY',
   /** An action's record is not in one of its `from` states (409). */

@@ -367,6 +367,51 @@ describe('Documentation Examples: list.md', () => {
     });
   });
 
+  describe('Configuration Options: Filter Size Limits', () => {
+    const ids = n => Array.from({ length: n }, (_v, i) => i + 1).join(',');
+
+    // Documentation: maxInListSize: 100
+    test('maxInListSize: 3 ids pass, 101 are a 400', async () => {
+      const ctx = await buildAppAndModel({ listOptions: { maxInListSize: 100 } });
+      sequelize = ctx.sequelize;
+
+      // GET /items?id:in=1,2,3 → 200
+      expect((await request(ctx.app).get('/items?id:in=1,2,3')).status).toBe(200);
+      // GET /items?id:in=1,2,...,101 → 400
+      const res = await request(ctx.app).get(`/items?id:in=${ids(101)}`);
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({ success: false });
+    });
+
+    // Documentation: maxInListSize default 1000
+    test('maxInListSize defaults to 1000', async () => {
+      const ctx = await buildAppAndModel();
+      sequelize = ctx.sequelize;
+
+      expect((await request(ctx.app).get(`/items?id:in=${ids(1000)}`)).status).toBe(200);
+      expect((await request(ctx.app).get(`/items?id:notIn=${ids(1001)}`)).status).toBe(400);
+    });
+
+    // Documentation: maxFilterConditions — ?price:gte=10&price:lte=50 is two
+    test('maxFilterConditions counts each comparison', async () => {
+      const ctx = await buildAppAndModel({ listOptions: { maxFilterConditions: 2 } });
+      sequelize = ctx.sequelize;
+
+      expect((await request(ctx.app).get('/items?price:gte=10&price:lte=50')).status).toBe(200);
+      expect(
+        (await request(ctx.app).get('/items?price:gte=10&price:lte=50&category=A')).status,
+      ).toBe(400);
+    });
+
+    // Documentation: 0 turns the limit off
+    test('0 turns a limit off', async () => {
+      const ctx = await buildAppAndModel({ listOptions: { maxInListSize: 0 } });
+      sequelize = ctx.sequelize;
+
+      expect((await request(ctx.app).get(`/items?id:in=${ids(1500)}`)).status).toBe(200);
+    });
+  });
+
   describe('Configuration Options: Metadata', () => {
     // Documentation: metaShowFilters includes filtering in meta
     test('metaShowFilters includes applied filters in response', async () => {

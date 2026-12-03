@@ -63,6 +63,8 @@ const app = express();
 const listOpts: ListOptions = {
   defaultPageSize: 25,
   maxPageSize: 200,
+  maxFilterConditions: 100,
+  maxInListSize: 500,
   allowFilteringOn: ['name'],
   allowOrderingOn: ['name'],
   allowIncludeDeleted: true,
@@ -75,11 +77,12 @@ const listOpts: ListOptions = {
 const createOpts: CreateOptions = {
   validate: true,
   allowBulkCreate: false,
+  maxBulkCreate: 250,
   allowedFields: ['name'],
   blockedFields: ['internal'],
 };
 
-const searchOpts: SearchOptions = { path: '/query' };
+const searchOpts: SearchOptions = { path: '/query', maxFilterDepth: 5 };
 
 const logError: ApializeErrorHandler = (err, info) => {
   void err;
@@ -102,6 +105,8 @@ const authorize: ApializeAuthorize = (req, context) =>
 
 const destroyOpts: DestroyOptions = {
   allowForceDestroy: true,
+  maxFilterConditions: 50,
+  maxInListSize: 100,
 };
 
 app.use(
