@@ -177,6 +177,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `allowedFields` without `allowedClientKeys` throws at setup. Hooks can still
   set key fields. See [`allowedClientKeys`](documentation/create.md#allowedclientkeys).
 
+- **`middleware` accumulates across configuration levels.** It used to be
+  replaced like any other option, so setting `middleware` on a model or at the
+  call site silently dropped middleware set in `createApialize` defaults or a
+  less specific block, such as authentication. Each level's middleware now
+  runs after the less specific levels': `createApialize` `default`, its
+  operation block, the model's `apialize.default`, its operation default, the
+  named context, then the call site. `crud(Product)` also no longer drops
+  model or instance middleware: `crud` always passed a `middleware` list to each
+  operation, even an empty one, which replaced it. Middleware set at a less
+  specific level can no longer be removed at a more specific one. See
+  [Middleware Accumulates](documentation/hooks.md#middleware-accumulates).
+
 ### Changed
 
 - **camelCase is now the canonical spelling of every apialize option.** Apialize
@@ -471,6 +483,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in `src`, so it covers names deprecated later without changes.
 
 ### Fixed
+
+- **Related routes ignored `createApialize` defaults.** Routes from a
+  `single`'s `related` entries were built without the instance configuration,
+  so `apialize.single(User, { related: [...] })` ran none of the instance's
+  `middleware` and none of its other defaults (such as the request size limits)
+  on them. They now get the instance defaults like every other route.
 
 - **Related bulk delete ignored `authorize`, scopes and hooks.**
   `DELETE /parent/:id/<related>` (with `allowBulkDelete`) queried and deleted

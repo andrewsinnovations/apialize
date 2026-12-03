@@ -103,6 +103,20 @@ app.use('/users', apialize.list(User));
 app.use('/users', apialize.list(User, { defaultPageSize: 100 }));
 ```
 
+`middleware` is the exception: it accumulates instead of being overridden.
+Each level's middleware runs after the less specific levels', so middleware
+set here, such as authentication, still runs when a model or route adds its
+own:
+
+```javascript
+const apialize = createApialize({ default: { middleware: [authenticate] } });
+
+// Runs authenticate, then scopeToUser
+app.use('/orders', apialize.list(Order, { middleware: [scopeToUser] }));
+```
+
+See [Middleware Accumulates](hooks.md#middleware-accumulates) for the full order.
+
 ### Setting the model context
 
 `apializeContext` — which selects the per-context block of a model's

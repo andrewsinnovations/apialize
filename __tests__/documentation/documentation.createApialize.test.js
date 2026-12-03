@@ -314,6 +314,26 @@ describe('Documentation: createApialize', () => {
       const res = await request(app).get('/items');
       expect(res.body.data.length).toBe(4);
     });
+
+    // Documentation: middleware accumulates instead of being overridden
+    test('middleware set here still runs when a route adds its own', async () => {
+      const Item = await setup({ default: { middleware: [mark('model')] } });
+      const steps = [];
+      function mark(name) {
+        return (req, res, next) => {
+          steps.push(name);
+          next();
+        };
+      }
+      const apialize = createApialize({ default: { middleware: [mark('authenticate')] } });
+
+      const app = express();
+      app.use('/items', apialize.list(Item, { middleware: [mark('scopeToUser')] }));
+
+      const res = await request(app).get('/items');
+      expect(res.status).toBe(200);
+      expect(steps).toEqual(['authenticate', 'model', 'scopeToUser']);
+    });
   });
 
   describe('createApialize.md - modelOptions', () => {

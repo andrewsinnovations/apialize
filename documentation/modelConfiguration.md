@@ -45,6 +45,8 @@ Apialize merges configurations in the following order (later values override ear
 3. **Named context** (`apialize.{operation}.{context_name}`)
 4. **User-provided options** (passed to the operation function)
 
+`middleware` is the exception: it accumulates in this order instead of being overridden, so `middleware` set in `apialize.default` still runs when an operation, context or call site adds its own. See [Middleware Accumulates](hooks.md#middleware-accumulates).
+
 ```javascript
 apialize: {
   default: {
@@ -503,7 +505,7 @@ app.use('/v2/users', single(User, { apializeContext: 'v2' }));
 
 ## Overriding Model Configuration
 
-User-provided options always override model configuration:
+User-provided options always override model configuration (except `middleware`, which is added to it):
 
 ```javascript
 const Product = sequelize.define(

@@ -114,6 +114,41 @@ describe('Documentation - Model Configuration Examples', () => {
       expect(adminRes.status).toBe(200);
       expect(adminRes.body.data.length).toBe(100);
     });
+
+    // Documentation: middleware accumulates through the hierarchy
+    test('middleware from every level runs, least specific first', async () => {
+      const steps = [];
+      const mark = name => (req, res, next) => {
+        steps.push(name);
+        next();
+      };
+      const Widget = sequelize.define(
+        'Widget',
+        { id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true } },
+        {
+          tableName: 'widgets_hierarchy_mw',
+          timestamps: false,
+          apialize: {
+            default: { middleware: [mark('global')] },
+            list: {
+              default: { middleware: [mark('list')] },
+              admin: { middleware: [mark('admin')] },
+            },
+          },
+        },
+      );
+      await Widget.sync({ force: true });
+
+      const app = express();
+      app.use(
+        '/admin/widgets',
+        list(Widget, { apializeContext: 'admin', middleware: [mark('call')] }),
+      );
+
+      const res = await request(app).get('/admin/widgets');
+      expect(res.status).toBe(200);
+      expect(steps).toEqual(['global', 'list', 'admin', 'call']);
+    });
   });
 
   describe('Global Default Configuration', () => {

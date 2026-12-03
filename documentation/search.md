@@ -405,7 +405,7 @@ app.use(
 
 - **Type:** `Array<Function>`
 - **Default:** `[]`
-- **Description:** Array of Express middleware functions to run before the search operation.
+- **Description:** Express middleware run only for this search route, after `req.apialize` is set up and before `authorize` and the `pre` hooks. Middleware can scope results with `req.apialize.applyWhere()`. See [Hooks vs Middleware](hooks.md#hooks-vs-middleware) for when it runs.
 
 ```javascript
 const authMiddleware = (req, res, next) => {

@@ -18,7 +18,7 @@ Apialize creates production-ready REST API endpoints directly from your Sequeliz
 - **Advanced Filtering**: Query by any field with support for operators and predicates
 - **Relationship Handling**: Automatically include related models and manage foreign keys
 - **Custom ID Fields**: Use UUIDs or any field as resource identifiers
-- **Middleware Hooks**: Add authentication, validation, and transformation logic at any point
+- **Middleware and Hooks**: Run your own logic before an operation (`middleware`) and before or after its database call (`pre` / `post` hooks)
 - **Field Mapping**: Alias external API field names to internal database columns
 - **Nested Flattening**: Flatten relationships into parent responses for cleaner APIs
 - **Complex Search**: Build sophisticated queries with multiple filters and conditions
@@ -92,21 +92,21 @@ Apialize accepts two types of configuration: **Apialize Options** and **Model Op
 
 Configure Apialize-specific behaviors:
 
-| Option                | Type   | Description                                      | Default             | Applies To                        |
-| --------------------- | ------ | ------------------------------------------------ | ------------------- | --------------------------------- |
-| `idMapping`           | string | Use a different field as the resource identifier | `'id'`              | single, update, patch, destroy    |
-| `middleware`          | array  | Custom middleware functions for hooks            | `[]`                | All operations                    |
-| `defaultPageSize`     | number | Default number of records per page               | `100`               | list, search                      |
-| `maxFilterDepth`      | number | Maximum `and` / `or` nesting                     | `10`                | search                            |
-| `maxFilterConditions` | number | Maximum filter comparisons                       | `500`               | list, search, related bulk delete |
-| `maxInListSize`       | number | Maximum values in one `in` list                  | `1000`              | list, search, related bulk delete |
-| `maxBulkCreate`       | number | Maximum records in one bulk create               | `1000`              | create                            |
-| `allowedClientKeys`   | array  | Key fields clients may set                       | `[]` (none)         | create                            |
-| `allowFilteringOn`    | array  | Fields that can be used in filters               | `null` (all fields) | list, search, single, destroy     |
-| `blockFilteringOn`    | array  | Fields that cannot be used in filters            | `null` (none)       | list, search, single, destroy     |
-| `allowOrderingOn`     | array  | Fields that can be used for sorting              | `null` (all fields) | list, search                      |
-| `relationIdMapping`   | object | Map relationship IDs to custom fields            | `null`              | create, update, patch             |
-| `aliases`             | object | Map external field names to database columns     | `null`              | All operations                    |
+| Option                | Type   | Description                                                                 | Default             | Applies To                        |
+| --------------------- | ------ | --------------------------------------------------------------------------- | ------------------- | --------------------------------- |
+| `idMapping`           | string | Use a different field as the resource identifier                            | `'id'`              | single, update, patch, destroy    |
+| `middleware`          | array  | Express middleware run before this operation, with `req.apialize` available | `[]`                | All operations                    |
+| `defaultPageSize`     | number | Default number of records per page                                          | `100`               | list, search                      |
+| `maxFilterDepth`      | number | Maximum `and` / `or` nesting                                                | `10`                | search                            |
+| `maxFilterConditions` | number | Maximum filter comparisons                                                  | `500`               | list, search, related bulk delete |
+| `maxInListSize`       | number | Maximum values in one `in` list                                             | `1000`              | list, search, related bulk delete |
+| `maxBulkCreate`       | number | Maximum records in one bulk create                                          | `1000`              | create                            |
+| `allowedClientKeys`   | array  | Key fields clients may set                                                  | `[]` (none)         | create                            |
+| `allowFilteringOn`    | array  | Fields that can be used in filters                                          | `null` (all fields) | list, search, single, destroy     |
+| `blockFilteringOn`    | array  | Fields that cannot be used in filters                                       | `null` (none)       | list, search, single, destroy     |
+| `allowOrderingOn`     | array  | Fields that can be used for sorting                                         | `null` (all fields) | list, search                      |
+| `relationIdMapping`   | object | Map relationship IDs to custom fields                                       | `null`              | create, update, patch             |
+| `aliases`             | object | Map external field names to database columns                                | `null`              | All operations                    |
 
 ### Model Options
 

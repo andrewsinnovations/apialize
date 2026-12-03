@@ -98,7 +98,7 @@ app.use(
 
 - **Type:** `Array<Function>`
 - **Default:** `[]`
-- **Description:** Array of Express middleware functions to run before the destroy operation. Middleware can scope deletions to specific records using `req.apialize.applyWhere()`.
+- **Description:** Express middleware run only for this destroy route, after `req.apialize` is set up and before `authorize` and the `pre` hooks. Middleware can scope deletions to specific records using `req.apialize.applyWhere()`. See [Hooks vs Middleware](hooks.md#hooks-vs-middleware) for when it runs.
 
 ```javascript
 const scopeToUser = (req, res, next) => {

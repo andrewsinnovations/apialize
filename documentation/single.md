@@ -128,7 +128,7 @@ app.use(
 
 - **Type:** `Array<Function>`
 - **Default:** `[]`
-- **Description:** Array of Express middleware functions to run before the single operation. Middleware can modify `req.apialize` to add filters or other context.
+- **Description:** Express middleware run only for this single route (and its [member routes](singleMemberRoutes.md)), after `req.apialize` is set up and before `authorize` and the `pre` hooks. Middleware can modify `req.apialize` to add filters or other context. See [Hooks vs Middleware](hooks.md#hooks-vs-middleware) for when it runs.
 
 ```javascript
 const scopeToOrganization = (req, res, next) => {

@@ -206,6 +206,7 @@ function coerceToFieldType(value, model, fieldName) {
  * @param {String} [parentParamName='id'] - The parent's route param name
  * @param {Function} [errorLogger] - The resolved logger for related-route errors
  * @param {Object} [parentOptions={}] - The single's resolved options
+ * @param {Object} [instanceConfig={}] - createApialize defaults, applied to the related operations too
  */
 function setupRelatedEndpoints(
   router,
@@ -216,6 +217,7 @@ function setupRelatedEndpoints(
   parentParamName = 'id',
   errorLogger = resolveErrorLogger(),
   parentOptions = {},
+  instanceConfig = {},
 ) {
   const inheritedOptions = inheritedEndpointOptions(parentOptions);
 
@@ -569,7 +571,7 @@ function setupRelatedEndpoints(
         modelOptions: listModelOptions,
         parentFilterForRead,
       } = resolveOpConfig('list');
-      const relatedListRouter = list(relatedModel, listOptions, listModelOptions);
+      const relatedListRouter = list(relatedModel, listOptions, listModelOptions, instanceConfig);
 
       if (parentFilterForRead) {
         relatedRouter.use('/', parentFilterForRead, relatedListRouter);
@@ -585,7 +587,12 @@ function setupRelatedEndpoints(
         modelOptions: searchModelOptions,
         parentFilterForRead,
       } = resolveOpConfig('search');
-      const relatedSearchRouter = search(relatedModel, searchOptions, searchModelOptions);
+      const relatedSearchRouter = search(
+        relatedModel,
+        searchOptions,
+        searchModelOptions,
+        instanceConfig,
+      );
 
       if (parentFilterForRead) {
         relatedRouter.use('/', parentFilterForRead, relatedSearchRouter);
@@ -605,7 +612,12 @@ function setupRelatedEndpoints(
         parentFilterForWrite,
         setForeignKeyMiddleware,
       } = resolveOpConfig('post');
-      const relatedCreateRouter = create(relatedModel, createOptions, postModelOptions);
+      const relatedCreateRouter = create(
+        relatedModel,
+        createOptions,
+        postModelOptions,
+        instanceConfig,
+      );
 
       const writeMiddleware = [];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
@@ -634,7 +646,12 @@ function setupRelatedEndpoints(
       const hasRelatedConfig = Array.isArray(relatedConfig.related);
       childSingleOptions.related = hasRelatedConfig ? relatedConfig.related : [];
 
-      const childSingleRouter = single(relatedModel, childSingleOptions, getModelOptions);
+      const childSingleRouter = single(
+        relatedModel,
+        childSingleOptions,
+        getModelOptions,
+        instanceConfig,
+      );
 
       const nested = express.Router({ mergeParams: true });
       const storeRelatedParentIdMiddleware = function (req, _res, next) {
@@ -663,7 +680,12 @@ function setupRelatedEndpoints(
         parentFilterForWrite,
         setForeignKeyMiddleware,
       } = resolveOpConfig('put');
-      const relatedUpdateRouter = update(relatedModel, updateOptions, putModelOptions || {});
+      const relatedUpdateRouter = update(
+        relatedModel,
+        updateOptions,
+        putModelOptions || {},
+        instanceConfig,
+      );
 
       const writeMiddleware = [storeParentIdMiddleware];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
@@ -680,7 +702,12 @@ function setupRelatedEndpoints(
         parentFilterForWrite,
         setForeignKeyMiddleware,
       } = resolveOpConfig('patch');
-      const relatedPatchRouter = patch(relatedModel, patchOptions, patchModelOptions || {});
+      const relatedPatchRouter = patch(
+        relatedModel,
+        patchOptions,
+        patchModelOptions || {},
+        instanceConfig,
+      );
 
       const writeMiddleware = [storeParentIdMiddleware];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
@@ -700,7 +727,12 @@ function setupRelatedEndpoints(
         parentFilterForWrite,
         setForeignKeyMiddleware,
       } = resolveOpConfig('delete');
-      const relatedDestroyRouter = destroy(relatedModel, destroyOptions, deleteModelOptions || {});
+      const relatedDestroyRouter = destroy(
+        relatedModel,
+        destroyOptions,
+        deleteModelOptions || {},
+        instanceConfig,
+      );
 
       const writeMiddleware = [storeParentIdMiddleware];
       if (parentFilterForWrite) writeMiddleware.push(parentFilterForWrite);
@@ -724,7 +756,7 @@ function setupRelatedEndpoints(
           OPERATION_TYPES.DESTROY,
           bulkDelOptions,
           bulkDelModelOptions || {},
-          {},
+          instanceConfig,
           { bulk: true },
         );
 
@@ -1204,7 +1236,9 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
     instanceOptions,
   );
 
-  const router = baseSingle(model, mergedOptions, modelOptions, instanceConfig);
+  // The base handler merges instance and model configuration itself; handing it
+  // the merged options would add the configured middleware a second time.
+  const router = baseSingle(model, options, modelOptions, instanceConfig);
 
   const idMapping = extractStringOption(mergedOptions, 'idMapping', 'id');
   const paramName = extractStringOption(mergedOptions, 'paramName', 'id');
@@ -1252,6 +1286,7 @@ function single(model, options = {}, modelOptions = {}, instanceConfig = {}) {
       paramName,
       resolveErrorLogger(mergedOptions.error),
       mergedOptions,
+      instanceConfig,
     );
   }
 

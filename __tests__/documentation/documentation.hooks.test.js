@@ -10,7 +10,17 @@ const bodyParser = require('body-parser');
 const request = require('supertest');
 const { DataTypes, Op } = require('sequelize');
 const { createTestDb } = require('../fixtures/sqljsTestHelper');
-const { list, search, single, create, update, patch, destroy } = require('../../src');
+const {
+  list,
+  search,
+  single,
+  create,
+  update,
+  patch,
+  destroy,
+  crud,
+  createApialize,
+} = require('../../src');
 
 describe('Documentation Examples: hooks.md', () => {
   let sequelize;
@@ -1448,6 +1458,144 @@ describe('Documentation Examples: hooks.md', () => {
       expect(failRes.status).toBe(400);
       expect(validationRan).toBe(true);
       expect(sideEffectsRan).toBe(false);
+    });
+  });
+
+  describe('Hooks vs Middleware', () => {
+    async function defineItem(apialize) {
+      sequelize = createTestDb();
+      const Item = sequelize.define(
+        'Item',
+        {
+          id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+          name: DataTypes.STRING,
+        },
+        { tableName: 'hooks_mw_items', timestamps: false, ...(apialize ? { apialize } : {}) },
+      );
+      await sequelize.sync({ force: true });
+      return Item;
+    }
+
+    // Documentation: the order a request runs through
+    test('middleware runs after req.apialize is set up, before authorize and the hooks', async () => {
+      const Item = await defineItem();
+      const steps = [];
+      const app = express();
+      app.use(bodyParser.json());
+      app.use(
+        '/items',
+        create(Item, {
+          middleware: [
+            (req, res, next) => {
+              steps.push(`middleware:${typeof req.apialize.applyWhere}`);
+              next();
+            },
+          ],
+          authorize: () => {
+            steps.push('authorize');
+            return true;
+          },
+          pre: context => {
+            steps.push(`pre:${Boolean(context.transaction)}`);
+          },
+          post: () => {
+            steps.push('post');
+          },
+        }),
+      );
+
+      const res = await request(app).post('/items').send({ name: 'A' });
+
+      expect(res.status).toBe(201);
+      expect(steps).toEqual(['middleware:function', 'authorize', 'pre:true', 'post']);
+    });
+
+    // Documentation: req.apialize does not exist in middleware mounted with Express
+    test('middleware mounted with Express runs before req.apialize exists', async () => {
+      const Item = await defineItem();
+      let seen;
+      const app = express();
+      app.use(
+        '/items',
+        (req, res, next) => {
+          seen = req.apialize;
+          next();
+        },
+        list(Item),
+      );
+
+      await request(app).get('/items');
+
+      expect(seen).toBeUndefined();
+    });
+
+    // Documentation: the option runs only when its operation's route matches
+    test('the option runs only for its own operation', async () => {
+      const Item = await defineItem();
+      const seen = [];
+      const app = express();
+      app.use(bodyParser.json());
+      app.use(
+        '/items',
+        list(Item, {
+          middleware: [
+            (req, res, next) => {
+              seen.push(req.method);
+              next();
+            },
+          ],
+        }),
+      );
+      app.use('/items', create(Item));
+
+      await request(app).post('/items').send({ name: 'A' });
+      await request(app).get('/items');
+
+      expect(seen).toEqual(['GET']);
+    });
+
+    // Documentation: the option can be set in model configuration or createApialize defaults
+    test('model configuration and createApialize middleware apply, including through crud', async () => {
+      const seen = [];
+      const mark = name => (req, res, next) => {
+        seen.push(name);
+        next();
+      };
+      const Item = await defineItem({ default: { middleware: [mark('model')] } });
+      // A model's own configuration takes precedence over createApialize defaults
+      const Plain = sequelize.define(
+        'Plain',
+        { id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true } },
+        { tableName: 'hooks_mw_plain', timestamps: false },
+      );
+      await Plain.sync({ force: true });
+      const api = createApialize({ default: { middleware: [mark('instance')] } });
+      const app = express();
+      app.use('/model', crud(Item));
+      app.use('/instance', api.crud(Plain));
+
+      await request(app).get('/model');
+      await request(app).get('/instance');
+
+      expect(seen).toEqual(['model', 'instance']);
+    });
+
+    // Documentation: Middleware Accumulates example
+    test('createApialize, model and call-site middleware all run, in that order', async () => {
+      const steps = [];
+      const mark = name => (req, res, next) => {
+        steps.push(name);
+        next();
+      };
+      const Order = await defineItem({ default: { middleware: [mark('scopeToTenant')] } });
+      const apialize = createApialize({ default: { middleware: [mark('authenticate')] } });
+      const app = express();
+      app.use('/orders', apialize.list(Order, { middleware: [mark('logRequest')] }));
+
+      const res = await request(app).get('/orders');
+
+      expect(res.status).toBe(200);
+      expect(steps).toEqual(['authenticate', 'scopeToTenant', 'logRequest']);
     });
   });
 });

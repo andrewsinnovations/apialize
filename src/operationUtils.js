@@ -1487,14 +1487,14 @@ function extractModelApializeConfig(model, operationType, context = 'default') {
   // snake_case name in a higher-precedence block still beats a camelCase name in
   // a lower one.
   if (apializeConfig.default && typeof apializeConfig.default === 'object') {
-    Object.assign(config, normalizeOptions(apializeConfig.default, OPTION_ALIASES));
+    assignOptions(config, normalizeOptions(apializeConfig.default, OPTION_ALIASES));
   }
 
   if (apializeConfig[operationType]) {
     const operationConfig = apializeConfig[operationType];
 
     if (operationConfig.default && typeof operationConfig.default === 'object') {
-      Object.assign(config, normalizeOptions(operationConfig.default, OPTION_ALIASES));
+      assignOptions(config, normalizeOptions(operationConfig.default, OPTION_ALIASES));
     }
 
     if (
@@ -1502,7 +1502,7 @@ function extractModelApializeConfig(model, operationType, context = 'default') {
       operationConfig[context] &&
       typeof operationConfig[context] === 'object'
     ) {
-      Object.assign(config, normalizeOptions(operationConfig[context], OPTION_ALIASES));
+      assignOptions(config, normalizeOptions(operationConfig[context], OPTION_ALIASES));
     }
   }
 
@@ -1562,6 +1562,33 @@ function extractModelApializeModelOptions(model, operationType, context = 'defau
 }
 
 /**
+ * Copies option values onto `target` like Object.assign, except that
+ * `middleware` accumulates: a later level's middleware runs after the earlier
+ * levels' instead of replacing them, so adding middleware at one level never
+ * drops middleware set at another.
+ * @param {Object} target - Options merged so far (modified)
+ * @param {Object} source - Options from the next, more specific level
+ * @returns {Object} target
+ */
+function assignOptions(target, source) {
+  if (!source || typeof source !== 'object') {
+    return target;
+  }
+  Object.keys(source).forEach(key => {
+    if (
+      key === 'middleware' &&
+      Array.isArray(target.middleware) &&
+      Array.isArray(source.middleware)
+    ) {
+      target.middleware = target.middleware.concat(source.middleware);
+    } else {
+      target[key] = source[key];
+    }
+  });
+  return target;
+}
+
+/**
  * Resolves the flat option object for an operation from an instance-level
  * configuration created via `createApialize`. The instance config mirrors the
  * model-level apialize shape but is flat: a global `default` block applied to
@@ -1582,12 +1609,12 @@ function resolveInstanceConfig(instanceConfig, operationType) {
   }
 
   if (instanceConfig.default && typeof instanceConfig.default === 'object') {
-    Object.assign(out, normalizeOptions(instanceConfig.default, OPTION_ALIASES));
+    assignOptions(out, normalizeOptions(instanceConfig.default, OPTION_ALIASES));
   }
 
   const operationBlock = operationType && instanceConfig[operationType];
   if (operationBlock && typeof operationBlock === 'object') {
-    Object.assign(out, normalizeOptions(operationBlock, OPTION_ALIASES));
+    assignOptions(out, normalizeOptions(operationBlock, OPTION_ALIASES));
   }
 
   delete out.modelOptions;
@@ -1659,7 +1686,8 @@ function resolveInstanceModelOptions(instanceConfig, operationType) {
 /**
  * Merges model-based apialize configuration with user-provided options
  * Instance-level defaults are applied first, then model configuration, then
- * user options (most specific wins):
+ * user options (most specific wins, except `middleware`, which accumulates in
+ * that order; see assignOptions):
  *
  *   instance defaults < model apialize config < call-site options
  *
@@ -1680,11 +1708,11 @@ function mergeModelAndUserOptions(
   const modelConfig = extractModelApializeConfig(model, operationType, context);
   const merged = {};
 
-  Object.assign(merged, instanceOptions);
+  assignOptions(merged, instanceOptions);
 
-  Object.assign(merged, modelConfig);
+  assignOptions(merged, modelConfig);
 
-  Object.assign(merged, normalizeOptions(userOptions, OPTION_ALIASES));
+  assignOptions(merged, normalizeOptions(userOptions, OPTION_ALIASES));
 
   return merged;
 }
@@ -1742,4 +1770,5 @@ module.exports = {
   resolveInstanceConfig: resolveInstanceConfig,
   resolveInstanceModelOptions: resolveInstanceModelOptions,
   resolveApializeContext: resolveApializeContext,
+  assignOptions: assignOptions,
 };

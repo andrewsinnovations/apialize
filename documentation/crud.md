@@ -171,7 +171,7 @@ crud(model, options, modelOptions);
 
 - **Type:** `Array<Function>`
 - **Default:** `[]`
-- **Description:** Middleware functions that apply to all CRUD routes. Common uses include authentication, logging, and request validation.
+- **Description:** Middleware passed to the `middleware` option of every CRUD operation, so each one runs after `req.apialize` is set up and before `authorize` and the hooks (see [Hooks vs Middleware](hooks.md#hooks-vs-middleware)). Common uses include authentication, logging, scoping and request validation.
 
 ```javascript
 app.use(
@@ -186,7 +186,9 @@ app.use(
 
 - **Type:** `Object`
 - **Default:** `{}`
-- **Description:** Per-route middleware configuration. Keys are route names (`list`, `search`, `single`, `create`, `update`, `patch`, `destroy`), values are arrays of middleware functions.
+- **Description:** Per-route middleware configuration. Keys are route names (`list`, `search`, `single`, `create`, `update`, `patch`, `destroy`), values are arrays of middleware functions. A route's middleware runs after the shared `middleware`.
+
+Both run after any `middleware` from [`createApialize`](createApialize.md) defaults and [model configuration](modelConfiguration.md); they add to it rather than replacing it. See [Middleware Accumulates](hooks.md#middleware-accumulates).
 
 ```javascript
 app.use(

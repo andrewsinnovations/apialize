@@ -464,7 +464,7 @@ app.use(
 - Pre hooks run **after** transaction begins
 - Post hooks run **before** transaction commits
 - If any hook throws an error, the transaction rolls back
-- If you need to commit early, consider using middleware instead
+- Middleware runs before the transaction begins, so its work is not rolled back with the operation
 
 ## Accessing Related Models
 
@@ -691,14 +691,63 @@ app.use(
 
 ## Hooks vs Middleware
 
-| Feature                          | Hooks                          | Middleware                   |
-| -------------------------------- | ------------------------------ | ---------------------------- |
-| Timing                           | Before/after DB operation      | Before route handler         |
-| Transaction access               | Yes (write ops)                | No                           |
-| Access to created/updated record | Yes (post hooks)               | No                           |
-| Can modify response payload      | Yes                            | Indirectly                   |
-| Can short-circuit request        | Yes                            | Yes                          |
-| Best for                         | DB-related logic, side effects | Auth, request transformation |
+Every operation takes a `middleware` option: an array of ordinary Express middleware `(req, res, next)`. A request runs through these steps in order:
+
+1. apialize sets up `req.apialize` (query filters, body values and the [context helpers](contextHelpers.md))
+2. `middleware`
+3. `authorize`
+4. the transaction begins (write operations)
+5. `pre` hooks
+6. the database call
+7. `post` hooks
+8. the transaction commits and the response is sent
+
+| Feature                          | Hooks                          | Middleware                                    |
+| -------------------------------- | ------------------------------ | --------------------------------------------- |
+| Timing                           | Before/after the database call | Before `authorize`, the transaction and hooks |
+| Transaction access               | Yes (write ops)                | No                                            |
+| Access to created/updated record | Yes (post hooks)               | No                                            |
+| Can modify response payload      | Yes                            | Indirectly                                    |
+| Can short-circuit request        | Yes                            | Yes                                           |
+| Best for                         | DB-related logic, side effects | Auth, request transformation                  |
+
+### The `middleware` Option vs Mounting With Express
+
+Middleware that only checks the request, such as authentication, works just as well mounted with Express: `app.use('/items', auth, crud(Item))`. Use the `middleware` option when you need any of these:
+
+- **`req.apialize`.** The option runs after apialize sets up `req.apialize`, so it can call `req.apialize.applyWhere()` or change `req.apialize.values`. Middleware mounted with Express runs before `req.apialize` exists.
+- **One operation only.** `app.use('/items', auth, ...)` runs for every request under `/items`. The option runs only when its operation's route matches, for example `GET /items` for `list`.
+- **Shared configuration.** The option can be set in [model configuration](modelConfiguration.md), a named context or [`createApialize`](createApialize.md) defaults, so every route that uses them gets it.
+
+### Middleware Accumulates
+
+Most options set at a more specific level replace the less specific value. `middleware` instead accumulates: every level's middleware runs, least specific first:
+
+1. `createApialize` `default`
+2. `createApialize` operation block (for example `list`)
+3. Model `apialize.default`
+4. Model operation default (`apialize.list.default`)
+5. Model named context (`apialize.list.admin`), when `apializeContext` selects it
+6. The call site (`list(Item, { middleware: [...] })`)
+
+`crud`'s `middleware`, then its `routes` entry for the operation, run as the call site. On a `single`, member routes run the single's middleware and then their own. [Related routes](singleRelatedModels.md) run the `createApialize` and related model middleware, then the related entry's `options.middleware`, then its `perOperation` middleware; they do not run the parent single's middleware, since that scopes the parent model's query.
+
+```javascript
+const apialize = createApialize({ default: { middleware: [authenticate] } });
+
+const Order = sequelize.define(
+  'Order',
+  {/* ... */},
+  {
+    apialize: { default: { middleware: [scopeToTenant] } },
+  },
+);
+
+// Runs authenticate, scopeToTenant, then logRequest
+app.use('/orders', apialize.list(Order, { middleware: [logRequest] }));
+```
+
+Because nothing is replaced, middleware set at a less specific level cannot be removed at a more specific one. Put middleware that only some routes need at the level that covers just those routes.
 
 Use **middleware** for:
 

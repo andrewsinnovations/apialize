@@ -257,7 +257,7 @@ app.use(
 
 - **Type:** `Array<Function>`
 - **Default:** `[]`
-- **Description:** Array of Express middleware functions to run before the update operation. Middleware can modify `req.apialize.values` to override field values or apply additional filters.
+- **Description:** Express middleware run only for this update route, after `req.apialize` is set up and before `authorize` and the `pre` hooks. Middleware can modify `req.apialize.values` to override field values or apply additional filters. See [Hooks vs Middleware](hooks.md#hooks-vs-middleware) for when it runs.
 
 ```javascript
 const enforceOwnership = (req, res, next) => {
