@@ -212,7 +212,7 @@ describe('Documentation: single.md examples', () => {
       expect(preHookCalled).toBe(true);
     });
 
-    test('post hook can access preResult and modify payload', async () => {
+    test('post hook can access lastPreResult and modify payload', async () => {
       sequelize = createTestDb();
       const User = sequelize.define(
         'User',
@@ -238,8 +238,8 @@ describe('Documentation: single.md examples', () => {
             return { startTime: Date.now() };
           },
           post: async context => {
-            expect(context.preResult).toBeDefined();
-            expect(context.preResult.startTime).toBeDefined();
+            expect(context.lastPreResult).toBeDefined();
+            expect(context.lastPreResult.startTime).toBeDefined();
             expect(context.record).toBeDefined();
             context.payload.meta = { fetchTime: Date.now() };
           },
@@ -252,7 +252,7 @@ describe('Documentation: single.md examples', () => {
       expect(res.body.meta.fetchTime).toBeDefined();
     });
 
-    test('multiple pre hooks execute in order, last result becomes preResult', async () => {
+    test('multiple pre hooks execute in order, last result becomes lastPreResult', async () => {
       sequelize = createTestDb();
       const User = sequelize.define(
         'User',
@@ -287,7 +287,7 @@ describe('Documentation: single.md examples', () => {
             },
           ],
           post: async context => {
-            expect(context.preResult).toEqual({ step: 2, finalPre: true });
+            expect(context.lastPreResult).toEqual({ step: 2, finalPre: true });
           },
         }),
       );
@@ -828,7 +828,7 @@ describe('Documentation: single.md examples', () => {
             return { startTime: Date.now() };
           },
           post: async context => {
-            const duration = Date.now() - context.preResult.startTime;
+            const duration = Date.now() - context.lastPreResult.startTime;
             context.payload.meta = { queryTime: `${duration}ms` };
 
             // Optionally modify the record

@@ -260,7 +260,7 @@ describe('update operation: comprehensive options coverage', () => {
           return { ok: true };
         },
         post: async context => {
-          expect(context.preResult).toEqual({ ok: true });
+          expect(context.lastPreResult).toEqual({ ok: true });
           context.payload.hook = 'post';
         },
       },
@@ -302,7 +302,7 @@ describe('update operation: comprehensive options coverage', () => {
         post: [
           async context => {
             executionOrder.push('post1');
-            expect(context.preResult).toEqual({ step: 3, finalPre: true });
+            expect(context.lastPreResult).toEqual({ step: 3, finalPre: true });
             context.payload.hook1 = 'executed';
           },
           async context => {

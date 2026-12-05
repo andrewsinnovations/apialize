@@ -488,17 +488,17 @@ describe('Documentation Examples: update.md', () => {
       expect(transactionExists).toBe(true);
     });
 
-    // Documentation: post hook can access preResult and modify payload
-    test('post hook can access preResult and modify payload', async () => {
+    // Documentation: post hook can access lastPreResult and modify payload
+    test('post hook can access lastPreResult and modify payload', async () => {
       const ctx = await buildAppAndModel({
         updateOptions: {
           pre: async _context => {
             return { startTime: 12345 };
           },
           post: async context => {
-            expect(context.preResult).toEqual({ startTime: 12345 });
+            expect(context.lastPreResult).toEqual({ startTime: 12345 });
             context.payload.updated = true;
-            context.payload.timestamp = context.preResult.startTime;
+            context.payload.timestamp = context.lastPreResult.startTime;
           },
         },
       });

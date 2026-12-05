@@ -301,15 +301,15 @@ describe('Documentation Examples: destroy.md', () => {
       expect(res.body.recordId).toBe(String(id));
     });
 
-    // Documentation: post hook can access preResult
-    test('post hook can access preResult from pre hook', async () => {
+    // Documentation: post hook can access lastPreResult
+    test('post hook can access lastPreResult from pre hook', async () => {
       const ctx = await buildAppAndModel({
         destroyOptions: {
           pre: async context => {
             return { deletedId: context.id, timestamp: Date.now() };
           },
           post: async context => {
-            context.payload.preData = context.preResult;
+            context.payload.preData = context.lastPreResult;
           },
         },
       });
@@ -393,7 +393,7 @@ describe('Documentation Examples: destroy.md', () => {
     // Documentation: the `pre` example under Hooks, as written
     test('documented pre example logs the id, where and transaction and passes data on', async () => {
       const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
-      let preResult;
+      let lastPreResult;
       try {
         const ctx = await buildAppAndModel({
           destroyOptions: {
@@ -404,7 +404,7 @@ describe('Documentation Examples: destroy.md', () => {
               return { deletedId: context.id };
             },
             post: async context => {
-              preResult = context.preResult;
+              lastPreResult = context.lastPreResult;
             },
           },
         });
@@ -421,7 +421,7 @@ describe('Documentation Examples: destroy.md', () => {
           expect.objectContaining({ id: String(id) }),
         );
         expect(logSpy).toHaveBeenCalledWith('Transaction:', expect.anything());
-        expect(preResult).toEqual({ deletedId: String(id) });
+        expect(lastPreResult).toEqual({ deletedId: String(id) });
       } finally {
         logSpy.mockRestore();
       }

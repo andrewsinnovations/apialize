@@ -584,9 +584,11 @@ describe('Documentation - Model Configuration Examples', () => {
             default: {
               idMapping: 'order_number',
               pre: async context => {
-                // Add tenant filtering to all operations
-                const tenantId = context.req.user.tenant_id;
-                context.applyWhere({ tenant_id: tenantId });
+                // Add tenant filtering to all operations, except for platform admins.
+                // Hooks accumulate, so every operation and context below runs this.
+                if (!context.req.user.isPlatformAdmin) {
+                  context.applyWhere({ tenant_id: context.req.user.tenant_id });
+                }
               },
             },
             list: {
@@ -598,14 +600,14 @@ describe('Documentation - Model Configuration Examples', () => {
               },
               admin: {
                 defaultPageSize: 100,
-                allowFilteringOn: ['status', 'tenant_id'],
-                pre: [], // Override global pre-hook for admins
+                allowFilteringOn: ['status', 'tenant_id'], // Admins can filter by tenant
               },
             },
             create: {
               default: {
                 allowedFields: ['order_number', 'total'],
                 allowedClientKeys: ['order_number'],
+                // Runs after the default block's tenant hook
                 pre: async context => {
                   context.setMultipleValues({
                     tenant_id: context.req.user.tenant_id,
@@ -644,13 +646,20 @@ describe('Documentation - Model Configuration Examples', () => {
       app.use(bodyParser.json());
 
       // Middleware to simulate user
+      let user = { tenant_id: 1 }; // Tenant 1
       app.use((req, res, next) => {
-        req.user = { tenant_id: 1 }; // Tenant 1
+        req.user = user;
         next();
       });
 
       app.use('/orders', list(Order));
       app.use('/orders', create(Order));
+      app.use('/admin/orders', list(Order, { apializeContext: 'admin' }));
+
+      // The admin context still runs the tenant hook: a tenant user sees only
+      // their own orders there too
+      const tenantOnAdmin = await request(app).get('/admin/orders');
+      expect(tenantOnAdmin.body.data.map(o => o.tenant_id)).toEqual([1, 1]);
 
       // List should only show tenant 1 orders
       const listRes = await request(app).get('/orders');
@@ -669,6 +678,13 @@ describe('Documentation - Model Configuration Examples', () => {
       const createdOrder = verifyRes.body.data.find(o => o.id === 'ORD-004');
       expect(createdOrder.tenant_id).toBe(1);
       expect(createdOrder.status).toBe('pending');
+
+      // A platform admin sees every tenant's orders and can filter by tenant
+      user = { isPlatformAdmin: true };
+      const adminRes = await request(app).get('/admin/orders');
+      expect(adminRes.body.data.length).toBe(4);
+      const tenant2 = await request(app).get('/admin/orders?tenant_id=2');
+      expect(tenant2.body.data.map(o => o.id)).toEqual(['ORD-003']);
     });
   });
 

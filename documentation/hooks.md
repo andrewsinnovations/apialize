@@ -58,7 +58,7 @@ app.use(
     post: async context => {
       console.log('Record created:', context.created);
       // Access pre hook result
-      const duration = Date.now() - context.preResult.startTime;
+      const duration = Date.now() - context.lastPreResult.startTime;
       // Modify response payload
       context.payload.duration = duration;
     },
@@ -72,16 +72,17 @@ The context object provides access to the request, response, models, and operati
 
 ### Common Properties (All Operations)
 
-| Property               | Type       | Description                                         |
-| ---------------------- | ---------- | --------------------------------------------------- |
-| `context.model`        | `Model`    | The Sequelize model for the operation               |
-| `context.models`       | `Object`   | All Sequelize models keyed by name                  |
-| `context.req`          | `Request`  | Express request object                              |
-| `context.res`          | `Response` | Express response object                             |
-| `context.preResult`    | `any`      | Return value from the last pre hook (in post hooks) |
-| `context.payload`      | `Object`   | Response payload (modifiable in post hooks)         |
-| `context.idMapping`    | `string`   | The ID mapping field name                           |
-| `context.modelOptions` | `Object`   | The modelOptions passed to the operation            |
+| Property                | Type       | Description                                     |
+| ----------------------- | ---------- | ----------------------------------------------- |
+| `context.model`         | `Model`    | The Sequelize model for the operation           |
+| `context.models`        | `Object`   | All Sequelize models keyed by name              |
+| `context.req`           | `Request`  | Express request object                          |
+| `context.res`           | `Response` | Express response object                         |
+| `context.lastPreResult` | `any`      | What the last pre hook returned (in post hooks) |
+| `context.allPreResults` | `Array`    | Every pre hook's return value, in run order     |
+| `context.payload`       | `Object`   | Response payload (modifiable in post hooks)     |
+| `context.idMapping`     | `string`   | The ID mapping field name                       |
+| `context.modelOptions`  | `Object`   | The modelOptions passed to the operation        |
 
 ### Operation-Specific Properties
 
@@ -232,7 +233,7 @@ app.use(
       console.log('Created:', context.created.id);
 
       // Access pre hook result
-      console.log('Started at:', context.preResult.startTime);
+      console.log('Started at:', context.lastPreResult.startTime);
 
       // Modify the response payload
       context.payload.createdAt = new Date().toISOString();
@@ -251,7 +252,7 @@ app.use(
       return { startTime: Date.now() };
     },
     post: async context => {
-      const duration = Date.now() - context.preResult.startTime;
+      const duration = Date.now() - context.lastPreResult.startTime;
       context.payload.duration = `${duration}ms`;
     },
   }),
@@ -273,7 +274,7 @@ app.use(
       },
       async context => {
         console.log('Pre hook 2');
-        // This return value becomes context.preResult
+        // This return value becomes context.lastPreResult
         return { step: 2, finalPre: true };
       },
     ],
@@ -291,7 +292,14 @@ app.use(
 );
 ```
 
-**Important:** Only the return value of the **last** pre hook is available in `context.preResult`.
+What the pre hooks return is available to the hooks after them:
+
+- `context.lastPreResult` is what the last pre hook returned, or `undefined` if it returned nothing. Here it is `{ step: 2, finalPre: true }`.
+- `context.allPreResults` is every pre hook's return value in the order the hooks ran, one entry per hook, with `undefined` for a hook that returned nothing. Here it is `[{ step: 1 }, { step: 2, finalPre: true }]`. It includes hooks from other configuration levels, so a hook's position can change when hooks are added elsewhere; to read one hook's value, search for it rather than counting positions, for example `context.allPreResults.find(r => r && r.startTime)`.
+
+`context.preResult` is a deprecated name for `context.lastPreResult`; it still works and logs a deprecation warning the first time it is read.
+
+Hooks set at other configuration levels run as well: `pre` and `post` hooks from [`createApialize`](createApialize.md) defaults and [model configuration](modelConfiguration.md) run before the ones passed to the operation. See [Middleware and Hooks Accumulate](#middleware-and-hooks-accumulate).
 
 ## Common Use Cases
 
@@ -305,7 +313,7 @@ app.use(
       return { startTime: Date.now() };
     },
     post: async context => {
-      const duration = Date.now() - context.preResult.startTime;
+      const duration = Date.now() - context.lastPreResult.startTime;
       console.log(`List operation took ${duration}ms`);
     },
   }),
@@ -719,9 +727,9 @@ Middleware that only checks the request, such as authentication, works just as w
 - **One operation only.** `app.use('/items', auth, ...)` runs for every request under `/items`. The option runs only when its operation's route matches, for example `GET /items` for `list`.
 - **Shared configuration.** The option can be set in [model configuration](modelConfiguration.md), a named context or [`createApialize`](createApialize.md) defaults, so every route that uses them gets it.
 
-### Middleware Accumulates
+### Middleware and Hooks Accumulate
 
-Most options set at a more specific level replace the less specific value. `middleware` instead accumulates: every level's middleware runs, least specific first:
+Most options set at a more specific level replace the less specific value. `middleware`, `pre` and `post` instead accumulate: every level's middleware and hooks run, least specific first:
 
 1. `createApialize` `default`
 2. `createApialize` operation block (for example `list`)
@@ -730,7 +738,7 @@ Most options set at a more specific level replace the less specific value. `midd
 5. Model named context (`apialize.list.admin`), when `apializeContext` selects it
 6. The call site (`list(Item, { middleware: [...] })`)
 
-`crud`'s `middleware`, then its `routes` entry for the operation, run as the call site. On a `single`, member routes run the single's middleware and then their own. [Related routes](singleRelatedModels.md) run the `createApialize` and related model middleware, then the related entry's `options.middleware`, then its `perOperation` middleware; they do not run the parent single's middleware, since that scopes the parent model's query.
+`crud`'s `middleware`, then its `routes` entry for the operation, run as the call site, and so do `crud`'s `pre` and `post`. On a `single`, member routes run the single's middleware and then their own. [Related routes](singleRelatedModels.md) run the `createApialize` and related model middleware and hooks, then the related entry's `options`, then its `perOperation` block; they do not run the parent single's middleware or hooks, since those scope the parent model's query.
 
 ```javascript
 const apialize = createApialize({ default: { middleware: [authenticate] } });
@@ -747,7 +755,26 @@ const Order = sequelize.define(
 app.use('/orders', apialize.list(Order, { middleware: [logRequest] }));
 ```
 
-Because nothing is replaced, middleware set at a less specific level cannot be removed at a more specific one. Put middleware that only some routes need at the level that covers just those routes.
+Hooks accumulate the same way, and run in the same order:
+
+```javascript
+const apialize = createApialize({ default: { pre: [startTimer] } });
+
+// Runs startTimer, then audit. audit ran last, so context.lastPreResult is what
+// it returned; find startTimer's value in context.allPreResults
+app.use(
+  '/orders',
+  apialize.create(Order, {
+    pre: [audit],
+    post: context => {
+      const { startTime } = context.allPreResults.find(r => r && r.startTime);
+      context.payload.duration = Date.now() - startTime;
+    },
+  }),
+);
+```
+
+Because nothing is replaced, middleware or a hook set at a less specific level cannot be removed at a more specific one, and `pre: []` does not switch one off. Put middleware and hooks that only some routes need at the level that covers just those routes, or have the hook check the request and return early.
 
 Use **middleware** for:
 

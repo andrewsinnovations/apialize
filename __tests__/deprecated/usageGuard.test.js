@@ -36,6 +36,7 @@ const DEPRECATED_NAMES = [
   'count_only',
   'model_options',
   'id_mapping',
+  'preResult',
   'create_apialize',
 ];
 

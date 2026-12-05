@@ -182,7 +182,7 @@ app.use(
       },
       async context => {
         console.log('Pre hook 2');
-        return { step: 2, finalPre: true }; // This becomes context.preResult
+        return { step: 2, finalPre: true }; // This becomes context.lastPreResult
       },
     ],
   }),
@@ -201,7 +201,7 @@ app.use(
   single(User, {
     post: async context => {
       // Access pre hook result
-      console.log('Pre result:', context.preResult);
+      console.log('Pre result:', context.lastPreResult);
       // Access the raw record
       console.log('Record:', context.record);
       // Modify payload
@@ -213,14 +213,15 @@ app.use(
 
 The context object available to hooks:
 
-| Property            | Description                                     |
-| ------------------- | ----------------------------------------------- |
-| `context.model`     | The Sequelize model                             |
-| `context.req`       | Express request object                          |
-| `context.res`       | Express response object                         |
-| `context.preResult` | Return value from pre hook(s)                   |
-| `context.record`    | The fetched Sequelize instance (after query)    |
-| `context.payload`   | The response payload (modifiable in post hooks) |
+| Property                | Description                                     |
+| ----------------------- | ----------------------------------------------- |
+| `context.model`         | The Sequelize model                             |
+| `context.req`           | Express request object                          |
+| `context.res`           | Express response object                         |
+| `context.lastPreResult` | What the last pre hook returned                 |
+| `context.allPreResults` | Every pre hook's return value, in run order     |
+| `context.record`        | The fetched Sequelize instance (after query)    |
+| `context.payload`       | The response payload (modifiable in post hooks) |
 
 #### Field Aliases
 
@@ -519,7 +520,7 @@ app.use(
       return { startTime: Date.now() };
     },
     post: async context => {
-      const duration = Date.now() - context.preResult.startTime;
+      const duration = Date.now() - context.lastPreResult.startTime;
       context.payload.meta = { queryTime: `${duration}ms` };
 
       // Optionally modify the record

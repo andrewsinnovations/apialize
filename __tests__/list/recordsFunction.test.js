@@ -207,7 +207,7 @@ describe('list: records function in place of a model', () => {
     const app = buildApp(
       context => {
         calls.push('records');
-        expect(context.preResult).toBe('from-pre');
+        expect(context.lastPreResult).toBe('from-pre');
         return RECORDS.slice(0, 2);
       },
       {

@@ -871,8 +871,8 @@ describe('VRM Multi-Tenant Application', () => {
               return { preExecuted: true, timestamp: Date.now() };
             },
             post: async context => {
-              expect(context.preResult).toBeDefined();
-              expect(context.preResult.preExecuted).toBe(true);
+              expect(context.lastPreResult).toBeDefined();
+              expect(context.lastPreResult.preExecuted).toBe(true);
               context.payload.meta.hookExecuted = true;
               context.payload.meta.recordCount = context.payload.data.length;
             },

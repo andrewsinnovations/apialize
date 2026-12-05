@@ -453,7 +453,7 @@ app.use(
   search(Item, {
     post: async context => {
       // Access pre hook result
-      console.log('Pre result:', context.preResult);
+      console.log('Pre result:', context.lastPreResult);
       // Modify payload
       context.payload.meta.custom = 'value';
     },
@@ -853,7 +853,7 @@ app.use(
       return { startTime: Date.now() };
     },
     post: async context => {
-      const duration = Date.now() - context.preResult.startTime;
+      const duration = Date.now() - context.lastPreResult.startTime;
       context.payload.meta.queryTime = duration;
     },
   }),

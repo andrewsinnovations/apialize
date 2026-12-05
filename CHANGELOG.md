@@ -10,6 +10,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
 > 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
 
+## [0.10.0] - 2026-12-04
+
+### Breaking
+
+- **`pre` and `post` hooks accumulate across configuration levels,** like
+  `middleware`. A hook set on a model, a named context or the call site used to
+  replace hooks from less specific levels, so adding a logging hook at a route
+  silently dropped a tenant filter set in the model's `apialize.default`. Every
+  level's hooks now run, least specific first. `pre: []` no longer switches
+  inherited hooks off; check the request in the hook instead. `crud` now passes
+  its `pre` and `post` to every operation (they were ignored), and a related
+  route's `perOperation` hooks run after its `options` hooks instead of
+  replacing them. See
+  [Middleware and Hooks Accumulate](documentation/hooks.md#middleware-and-hooks-accumulate).
+
+### Deprecated
+
+- **`context.preResult` is now `context.lastPreResult`.** The old name still
+  works as an alias and logs a deprecation warning the first time it is read.
+  Because hooks now accumulate, the last pre hook may come from another
+  configuration level; use `context.allPreResults` to find an earlier hook's
+  value.
+
+### Added
+
+- **`context.allPreResults`:** every pre hook's return value, in the order the
+  hooks ran, one entry per hook. See
+  [Multiple Hooks](documentation/hooks.md#multiple-hooks).
+
 ## [0.9.0] - 2026-12-02
 
 ### Breaking
@@ -187,7 +216,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   model or instance middleware: `crud` always passed a `middleware` list to each
   operation, even an empty one, which replaced it. Middleware set at a less
   specific level can no longer be removed at a more specific one. See
-  [Middleware Accumulates](documentation/hooks.md#middleware-accumulates).
+  [Middleware and Hooks Accumulate](documentation/hooks.md#middleware-and-hooks-accumulate).
 
 - **`relationIdMapping` must be an array.** The docs and type definitions
   also described an object form (`{ category: 'external_id' }`), but it was

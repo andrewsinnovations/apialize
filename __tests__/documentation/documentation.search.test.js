@@ -1260,7 +1260,7 @@ describe('Documentation Examples: search.md', () => {
           post: async context => {
             postHookCalled = true;
             // Verify pre result is accessible
-            expect(context.preResult).toEqual({ timestamp: 12345 });
+            expect(context.lastPreResult).toEqual({ timestamp: 12345 });
             // Modify payload as shown in docs
             context.payload.meta.custom = 'value';
           },
@@ -1287,7 +1287,7 @@ describe('Documentation Examples: search.md', () => {
             return { startTime: Date.now() };
           },
           post: async context => {
-            const duration = Date.now() - context.preResult.startTime;
+            const duration = Date.now() - context.lastPreResult.startTime;
             context.payload.meta.queryTime = duration;
           },
         },

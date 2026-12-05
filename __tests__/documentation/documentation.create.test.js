@@ -724,15 +724,15 @@ describe('Documentation Examples: create.md', () => {
       expect(res.body.createdName).toBe('Product');
     });
 
-    // Documentation: post hook can access preResult
-    test('post hook can access preResult from pre hook', async () => {
+    // Documentation: post hook can access lastPreResult
+    test('post hook can access lastPreResult from pre hook', async () => {
       const ctx = await buildAppAndModel({
         createOptions: {
           pre: async _context => {
             return { startTime: Date.now() };
           },
           post: async context => {
-            const duration = Date.now() - context.preResult.startTime;
+            const duration = Date.now() - context.lastPreResult.startTime;
             context.payload.creationTime = duration;
           },
         },
@@ -1184,7 +1184,7 @@ describe('Documentation Examples: create.md', () => {
             return { startTime: Date.now() };
           },
           post: async context => {
-            const duration = Date.now() - context.preResult.startTime;
+            const duration = Date.now() - context.lastPreResult.startTime;
             context.payload.creationTime = duration;
           },
         },

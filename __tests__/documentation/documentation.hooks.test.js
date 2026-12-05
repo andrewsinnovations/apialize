@@ -270,7 +270,7 @@ describe('Documentation Examples: hooks.md', () => {
         expect(hasRes).toBe(true);
       });
 
-      test('context.preResult is available in post hooks', async () => {
+      test('context.lastPreResult is available in post hooks', async () => {
         const { Item, app } = await buildItemApp();
 
         let capturedPreResult = null;
@@ -282,7 +282,7 @@ describe('Documentation Examples: hooks.md', () => {
               return { startTime: 12345, custom: 'data' };
             },
             post: async context => {
-              capturedPreResult = context.preResult;
+              capturedPreResult = context.lastPreResult;
             },
           }),
         );
@@ -743,7 +743,7 @@ describe('Documentation Examples: hooks.md', () => {
             return { startTime: Date.now() };
           },
           post: async context => {
-            const duration = Date.now() - context.preResult.startTime;
+            const duration = Date.now() - context.lastPreResult.startTime;
             context.payload.duration = `${duration}ms`;
           },
         }),
@@ -756,11 +756,12 @@ describe('Documentation Examples: hooks.md', () => {
   });
 
   describe('Multiple Hooks', () => {
-    test('pre hooks execute in order, last return value becomes preResult', async () => {
+    test('pre hooks execute in order, last return value becomes lastPreResult', async () => {
       const { Item, app } = await buildItemApp();
 
       const executionOrder = [];
       let capturedPreResult = null;
+      let capturedAll = null;
 
       app.use(
         '/items',
@@ -776,7 +777,8 @@ describe('Documentation Examples: hooks.md', () => {
             },
           ],
           post: async context => {
-            capturedPreResult = context.preResult;
+            capturedPreResult = context.lastPreResult;
+            capturedAll = context.allPreResults;
           },
         }),
       );
@@ -785,6 +787,7 @@ describe('Documentation Examples: hooks.md', () => {
 
       expect(executionOrder).toEqual(['pre1', 'pre2']);
       expect(capturedPreResult).toEqual({ step: 2, finalPre: true });
+      expect(capturedAll).toEqual([{ step: 1 }, { step: 2, finalPre: true }]);
     });
 
     test('post hooks execute in order and can modify payload', async () => {
@@ -863,7 +866,7 @@ describe('Documentation Examples: hooks.md', () => {
               return { startTime: Date.now() };
             },
             post: async context => {
-              duration = Date.now() - context.preResult.startTime;
+              duration = Date.now() - context.lastPreResult.startTime;
             },
           }),
         );
@@ -1580,7 +1583,7 @@ describe('Documentation Examples: hooks.md', () => {
       expect(seen).toEqual(['model', 'instance']);
     });
 
-    // Documentation: Middleware Accumulates example
+    // Documentation: Middleware and Hooks Accumulate example
     test('createApialize, model and call-site middleware all run, in that order', async () => {
       const steps = [];
       const mark = name => (req, res, next) => {
@@ -1596,6 +1599,43 @@ describe('Documentation Examples: hooks.md', () => {
 
       expect(res.status).toBe(200);
       expect(steps).toEqual(['authenticate', 'scopeToTenant', 'logRequest']);
+    });
+
+    // Documentation: Middleware and Hooks Accumulate hook example
+    test('createApialize and call-site pre hooks both run; allPreResults has the earlier value', async () => {
+      const steps = [];
+      let lastPreResult;
+      let duration;
+      const startTimer = () => {
+        steps.push('startTimer');
+        return { startTime: 1 };
+      };
+      const audit = () => {
+        steps.push('audit');
+      };
+      const Order = await defineItem({});
+      const apialize = createApialize({ default: { pre: [startTimer] } });
+      const app = express();
+      app.use(bodyParser.json());
+      app.use(
+        '/orders',
+        apialize.create(Order, {
+          pre: [audit],
+          post: context => {
+            lastPreResult = context.lastPreResult;
+            const { startTime } = context.allPreResults.find(r => r && r.startTime);
+            context.payload.duration = Date.now() - startTime;
+            duration = context.payload.duration;
+          },
+        }),
+      );
+
+      const res = await request(app).post('/orders').send({ name: 'x' });
+
+      expect(res.status).toBe(201);
+      expect(steps).toEqual(['startTimer', 'audit']);
+      expect(lastPreResult).toBeUndefined();
+      expect(duration).toBeGreaterThan(0);
     });
   });
 });

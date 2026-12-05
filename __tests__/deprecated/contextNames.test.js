@@ -1,5 +1,5 @@
 /**
- * Deprecated snake_case context property names
+ * Deprecated context property names
  *
  * Hooks and records functions read camelCase context properties. The
  * snake_case spellings are still readable: each one is a non-enumerable alias of
@@ -226,5 +226,52 @@ describe('records function context: count_only and ordering order_by', () => {
     await request(app).get('/items');
 
     expect(warnings).toEqual([]);
+  });
+});
+
+describe('context.preResult', () => {
+  let sequelize;
+  let Item;
+
+  beforeEach(async () => {
+    sequelize = createTestDb();
+    Item = sequelize.define(
+      'Item',
+      {
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        name: { type: DataTypes.STRING(50), allowNull: false },
+      },
+      { tableName: 'items', timestamps: false },
+    );
+    await sequelize.sync({ force: true });
+  });
+
+  afterEach(async () => {
+    await sequelize.close();
+  });
+
+  test('is a non-enumerable alias of lastPreResult, reported once', async () => {
+    let seen;
+    const app = express();
+    app.use(bodyParser.json());
+    app.use(
+      '/items',
+      create(Item, {
+        pre: () => ({ startTime: 1 }),
+        post: context => {
+          seen = {
+            legacy: context.preResult,
+            again: context.preResult,
+            enumerable: Object.keys(context).includes('preResult'),
+          };
+        },
+      }),
+    );
+
+    const res = await request(app).post('/items').send({ name: 'One' });
+
+    expect(res.status).toBe(201);
+    expect(seen).toEqual({ legacy: { startTime: 1 }, again: { startTime: 1 }, enumerable: false });
+    expect(warnings).toEqual(['context property:preResult']);
   });
 });

@@ -75,15 +75,15 @@ action handlers receive (`req`, `res`, `options`, `applyWhere`,
 `cancelOperation`, …) — extended with the resolved request intent, so it never
 has to re-parse the query string or the search body:
 
-| Property            | Description                                                                            |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `context.filtering` | The requested filters, alias-resolved and validated against the allow/block lists      |
-| `context.ordering`  | `[{ orderBy, direction }]`, defaults applied                                           |
-| `context.paging`    | `{ page, size, limit, offset }` — the window the caller asked for                      |
-| `context.countOnly` | `true` when only a count was requested (`?api:countOnly=1` or `{ "countOnly": true }`) |
-| `context.preResult` | Whatever the `pre` hook returned                                                       |
-| `context.req`       | The Express request (`req.query`, `req.params`, `req.user`, …)                         |
-| `context.model`     | `null` — there is no model behind this endpoint                                        |
+| Property                | Description                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `context.filtering`     | The requested filters, alias-resolved and validated against the allow/block lists      |
+| `context.ordering`      | `[{ orderBy, direction }]`, defaults applied                                           |
+| `context.paging`        | `{ page, size, limit, offset }` — the window the caller asked for                      |
+| `context.countOnly`     | `true` when only a count was requested (`?api:countOnly=1` or `{ "countOnly": true }`) |
+| `context.lastPreResult` | Whatever the `pre` hook returned                                                       |
+| `context.req`           | The Express request (`req.query`, `req.params`, `req.user`, …)                         |
+| `context.model`         | `null` — there is no model behind this endpoint                                        |
 
 The filter shape matches what the query path would have built. For `list`,
 `?name:contains=al&category=A` arrives as:

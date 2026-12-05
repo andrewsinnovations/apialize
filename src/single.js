@@ -23,6 +23,7 @@ const {
   mergeModelAndUserOptions,
   resolveInstanceConfig,
   resolveApializeContext,
+  assignOptions,
 } = require('./operationUtils');
 const { resolveErrorLogger } = require('./logger');
 const { assertQueryFiltersAllowed } = require('./queryFilters');
@@ -529,7 +530,11 @@ function setupRelatedEndpoints(
       const relatedMiddleware = getRelatedMiddleware(relatedOptions);
       const mergedMiddleware = mergeMiddleware(relatedMiddleware, opMiddleware);
 
-      const mergedOptions = Object.assign({}, inheritedOptions, relatedOptions, op);
+      // pre and post hooks accumulate: the entry's options, then perOperation.
+      const mergedOptions = assignOptions(
+        assignOptions(Object.assign({}, inheritedOptions), relatedOptions),
+        op,
+      );
       mergedOptions.middleware = mergedMiddleware;
 
       const allowBulkDelete = typeof op.allowBulkDelete === 'boolean' ? op.allowBulkDelete : false;

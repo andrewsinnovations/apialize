@@ -312,3 +312,16 @@ const badMiddleware: CreateApializeConfig = {
   default: { middleware: 'auth' },
 };
 void badMiddleware;
+
+// Pre hook results: the last one, and every one in run order.
+app.use(
+  '/results',
+  list(Item, {
+    post: (ctx: ApializeContext) => {
+      const last: unknown = ctx.lastPreResult;
+      const all: unknown[] = ctx.allPreResults;
+      void last;
+      void all;
+    },
+  }),
+);

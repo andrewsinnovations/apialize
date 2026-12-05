@@ -359,7 +359,7 @@ app.use(
   create(Item, {
     post: async context => {
       console.log('Created record:', context.created);
-      console.log('Pre hook result:', context.preResult);
+      console.log('Pre hook result:', context.lastPreResult);
       // Modify the response payload
       context.payload.extra = 'custom data';
     },
@@ -641,7 +641,7 @@ app.use(
       return { startTime: Date.now() };
     },
     post: async context => {
-      const duration = Date.now() - context.preResult.startTime;
+      const duration = Date.now() - context.lastPreResult.startTime;
       console.log(`Record created in ${duration}ms`);
       context.payload.creationTime = duration;
     },

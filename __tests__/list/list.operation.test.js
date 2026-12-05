@@ -466,7 +466,7 @@ describe('list operation: comprehensive options coverage', () => {
         post: async context => {
           calls.post++;
           // Ensure pre result is available
-          expect(context.preResult).toEqual({ tag: 'from-pre' });
+          expect(context.lastPreResult).toEqual({ tag: 'from-pre' });
           // Mutate payload meta
           context.payload.meta.hook = 'post';
         },
@@ -514,7 +514,7 @@ describe('list operation: comprehensive options coverage', () => {
         post: [
           async context => {
             executionOrder.push('post1');
-            expect(context.preResult).toEqual({ step: 3, finalPre: true });
+            expect(context.lastPreResult).toEqual({ step: 3, finalPre: true });
             context.payload.meta.hook1 = 'executed';
           },
           async context => {

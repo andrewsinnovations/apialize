@@ -162,10 +162,12 @@ crud(model, options, modelOptions);
 
 ### Options Parameter
 
-| Option       | Type              | Default | Description                                |
-| ------------ | ----------------- | ------- | ------------------------------------------ |
-| `middleware` | `Array<Function>` | `[]`    | Middleware functions applied to all routes |
-| `routes`     | `Object`          | `{}`    | Per-route middleware configuration         |
+| Option       | Type                            | Default | Description                                 |
+| ------------ | ------------------------------- | ------- | ------------------------------------------- |
+| `middleware` | `Array<Function>`               | `[]`    | Middleware functions applied to all routes  |
+| `routes`     | `Object`                        | `{}`    | Per-route middleware configuration          |
+| `pre`        | `Function` \| `Array<Function>` | `null`  | [Pre hook(s)](hooks.md) run by every route  |
+| `post`       | `Function` \| `Array<Function>` | `null`  | [Post hook(s)](hooks.md) run by every route |
 
 #### `middleware`
 
@@ -188,7 +190,7 @@ app.use(
 - **Default:** `{}`
 - **Description:** Per-route middleware configuration. Keys are route names (`list`, `search`, `single`, `create`, `update`, `patch`, `destroy`), values are arrays of middleware functions. A route's middleware runs after the shared `middleware`.
 
-Both run after any `middleware` from [`createApialize`](createApialize.md) defaults and [model configuration](modelConfiguration.md); they add to it rather than replacing it. See [Middleware Accumulates](hooks.md#middleware-accumulates).
+Both run after any `middleware` from [`createApialize`](createApialize.md) defaults and [model configuration](modelConfiguration.md); they add to it rather than replacing it. See [Middleware and Hooks Accumulate](hooks.md#middleware-and-hooks-accumulate).
 
 ```javascript
 app.use(

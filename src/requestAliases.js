@@ -261,13 +261,20 @@ function normalizeSearchBody(body) {
  * @param {String} legacy - The deprecated property name
  * @param {String} canonical - The property it stands for
  * @param {String} kind - What the property belongs to, e.g. `'context property'`
+ * @param {String} [note] - The warning's last sentence; defaults to the
+ *   snake_case notice
  */
-function defineDeprecatedProperty(target, legacy, canonical, kind) {
+function defineDeprecatedProperty(
+  target,
+  legacy,
+  canonical,
+  kind,
+  note = 'Snake_case names will stop being provided in a future release.',
+) {
   const report = () => {
     warnOnce(
       `${kind}:${legacy}`,
-      `[Apialize] The '${legacy}' ${kind} is deprecated, use '${canonical}' instead. ` +
-        'Snake_case names will stop being provided in a future release.',
+      `[Apialize] The '${legacy}' ${kind} is deprecated, use '${canonical}' instead. ${note}`,
     );
   };
 

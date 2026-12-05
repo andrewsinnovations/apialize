@@ -64,6 +64,14 @@ export interface ApializeContext<TModel extends ApializeModel = ApializeModel> {
   /** The operation that produced this context (e.g. `'list'`, `'create'`). */
   operationType?: OperationType;
   transaction: unknown;
+  /**
+   * Every pre hook's return value, in the order the hooks ran (one entry per
+   * hook, `undefined` for a hook that returned nothing).
+   */
+  allPreResults: unknown[];
+  /** What the last pre hook returned (`undefined` if it returned nothing). */
+  lastPreResult: unknown;
+  /** @deprecated Use `lastPreResult` instead. */
   preResult: unknown;
   payload: unknown;
   /**
@@ -321,9 +329,15 @@ export interface ApializeBaseOptions<TModel extends ApializeModel = ApializeMode
    * any query; a falsy return responds 403 Forbidden and stops the operation.
    */
   authorize?: ApializeAuthorize<TModel>;
-  /** Pre-hook (or array of hooks) executed inside the transaction. */
+  /**
+   * Pre-hook (or array of hooks) executed inside the transaction. Accumulates
+   * across configuration levels like `middleware`.
+   */
   pre?: ApializeHookList<TModel>;
-  /** Post-hook (or array of hooks) executed inside the transaction. */
+  /**
+   * Post-hook (or array of hooks) executed inside the transaction. Accumulates
+   * across configuration levels like `middleware`.
+   */
   post?: ApializeHookList<TModel>;
   /** Maps an external API field name → internal database column. */
   aliases?: Record<string, string>;
@@ -858,8 +872,8 @@ export type InstanceOperationConfig = Record<string, unknown> & {
  *
  *   built-in defaults < instance defaults < model apialize config < call-site options
  *
- * `middleware` is the exception: it accumulates in that order instead of being
- * overridden.
+ * `middleware`, `pre` and `post` are the exception: they accumulate in that
+ * order instead of being overridden.
  */
 export interface CreateApializeConfig {
   /**

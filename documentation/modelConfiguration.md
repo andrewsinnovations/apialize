@@ -45,7 +45,7 @@ Apialize merges configurations in the following order (later values override ear
 3. **Named context** (`apialize.{operation}.{context_name}`)
 4. **User-provided options** (passed to the operation function)
 
-`middleware` is the exception: it accumulates in this order instead of being overridden, so `middleware` set in `apialize.default` still runs when an operation, context or call site adds its own. See [Middleware Accumulates](hooks.md#middleware-accumulates).
+`middleware`, `pre` and `post` are the exception: they accumulate in this order instead of being overridden, so middleware or a hook set in `apialize.default` still runs when an operation, context or call site adds its own. See [Middleware and Hooks Accumulate](hooks.md#middleware-and-hooks-accumulate).
 
 ```javascript
 apialize: {
@@ -348,9 +348,11 @@ const Order = sequelize.define(
       default: {
         idMapping: 'order_number',
         pre: async context => {
-          // Add tenant filtering to all operations
-          const tenantId = context.req.user.tenant_id;
-          context.applyWhere({ tenant_id: tenantId });
+          // Add tenant filtering to all operations, except for platform admins.
+          // Hooks accumulate, so every operation and context below runs this.
+          if (!context.req.user.isPlatformAdmin) {
+            context.applyWhere({ tenant_id: context.req.user.tenant_id });
+          }
         },
       },
       list: {
@@ -363,13 +365,13 @@ const Order = sequelize.define(
         admin: {
           defaultPageSize: 100,
           allowFilteringOn: ['status', 'tenant_id'], // Admins can filter by tenant
-          pre: [], // Override global pre-hook for admins
         },
       },
       create: {
         default: {
           allowedFields: ['order_number', 'total'],
           allowedClientKeys: ['order_number'],
+          // Runs after the default block's tenant hook
           pre: async context => {
             context.setMultipleValues({
               tenant_id: context.req.user.tenant_id,
@@ -505,7 +507,7 @@ app.use('/v2/users', single(User, { apializeContext: 'v2' }));
 
 ## Overriding Model Configuration
 
-User-provided options always override model configuration (except `middleware`, which is added to it):
+User-provided options always override model configuration (except `middleware`, `pre` and `post`, which are added to it):
 
 ```javascript
 const Product = sequelize.define(

@@ -1132,7 +1132,7 @@ describe('Documentation Examples: list.md', () => {
           post: async context => {
             postHookCalled = true;
             // Verify pre result is accessible
-            expect(context.preResult).toEqual({ timestamp: 12345 });
+            expect(context.lastPreResult).toEqual({ timestamp: 12345 });
             // Modify payload as shown in docs
             context.payload.meta.custom = 'value';
           },

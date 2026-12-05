@@ -175,7 +175,7 @@ describe('single operation: comprehensive options coverage', () => {
         post: [
           async context => {
             executionOrder.push('post1');
-            expect(context.preResult).toEqual({ step: 3, finalPre: true });
+            expect(context.lastPreResult).toEqual({ step: 3, finalPre: true });
             context.payload.hook1 = 'executed';
           },
           async context => {

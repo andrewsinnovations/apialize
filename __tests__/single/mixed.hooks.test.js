@@ -135,7 +135,7 @@ describe('mixed hooks: single functions and arrays together', () => {
         ],
         post: async ctx => {
           ctx.payload.includeClauseModified = true;
-          ctx.payload.preResult = ctx.preResult;
+          ctx.payload.lastPreResult = ctx.lastPreResult;
         },
       }),
     );
@@ -150,7 +150,7 @@ describe('mixed hooks: single functions and arrays together', () => {
     expect(response.body.record.category.description).toBe('Electronic items');
     expect(response.body.record.category.id).toBeUndefined(); // Should be excluded due to attributes filter
     expect(response.body.includeClauseModified).toBe(true);
-    expect(response.body.preResult).toEqual({ step: 2, includeModified: true });
+    expect(response.body.lastPreResult).toEqual({ step: 2, includeModified: true });
   });
 
   test('pre hooks can modify attributes clause to control returned fields', async () => {
@@ -186,7 +186,7 @@ describe('mixed hooks: single functions and arrays together', () => {
         ],
         post: async ctx => {
           ctx.payload.attributesClauseModified = true;
-          ctx.payload.preResult = ctx.preResult;
+          ctx.payload.lastPreResult = ctx.lastPreResult;
         },
       }),
     );
@@ -204,7 +204,7 @@ describe('mixed hooks: single functions and arrays together', () => {
     expect(response.body.record.price).toBeUndefined();
     expect(response.body.record.category_id).toBeUndefined();
     expect(response.body.attributesClauseModified).toBe(true);
-    expect(response.body.preResult).toEqual({
+    expect(response.body.lastPreResult).toEqual({
       step: 2,
       attributesModified: true,
     });

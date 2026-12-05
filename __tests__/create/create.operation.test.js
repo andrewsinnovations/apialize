@@ -112,7 +112,7 @@ describe('create operation: comprehensive options coverage', () => {
           return { ran: true };
         },
         post: async ctx => {
-          expect(ctx.preResult).toEqual({ ran: true });
+          expect(ctx.lastPreResult).toEqual({ ran: true });
           ctx.payload.extra = 'ok';
         },
       },
@@ -149,7 +149,7 @@ describe('create operation: comprehensive options coverage', () => {
         post: [
           async ctx => {
             executionOrder.push('post1');
-            expect(ctx.preResult).toEqual({ step: 3, finalPre: true });
+            expect(ctx.lastPreResult).toEqual({ step: 3, finalPre: true });
             ctx.payload.hook1 = 'executed';
           },
           async ctx => {

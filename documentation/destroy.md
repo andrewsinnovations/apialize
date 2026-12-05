@@ -150,7 +150,7 @@ app.use(
   destroy(Item, {
     post: async context => {
       console.log('Deleted record:', context.id);
-      console.log('Pre hook result:', context.preResult);
+      console.log('Pre hook result:', context.lastPreResult);
       // Modify the response payload
       context.payload.deletedAt = new Date().toISOString();
     },

@@ -324,7 +324,7 @@ app.use(
   '/items',
   update(Item, {
     post: async context => {
-      console.log('Pre hook result:', context.preResult);
+      console.log('Pre hook result:', context.lastPreResult);
       // Modify the response payload
       context.payload.updated = true;
     },
@@ -531,7 +531,7 @@ app.use(
       return { startTime: Date.now() };
     },
     post: async context => {
-      const duration = Date.now() - context.preResult.startTime;
+      const duration = Date.now() - context.lastPreResult.startTime;
       context.payload.duration = duration;
     },
   }),

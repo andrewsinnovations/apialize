@@ -220,7 +220,7 @@ describe('Model-based apialize configuration', () => {
   });
 
   describe('custom apialize context', () => {
-    test('should use non-default context for create operation hooks', async () => {
+    test('should add the named context hooks after the default context hooks', async () => {
       const hooksRan = [];
 
       const CreateContextModel = sequelize.define(
@@ -279,11 +279,11 @@ describe('Model-based apialize configuration', () => {
       expect(defaultRes.status).toBe(201);
       expect(hooksRan).toEqual(['default-pre', 'default-post']);
 
-      // Create using admin context
+      // Create using admin context: its hooks run after the default context's
       hooksRan.length = 0;
       const adminRes = await request(testApp).post('/admin-items').send({ name: 'Admin Item' });
       expect(adminRes.status).toBe(201);
-      expect(hooksRan).toEqual(['admin-pre', 'admin-post']);
+      expect(hooksRan).toEqual(['default-pre', 'admin-pre', 'default-post', 'admin-post']);
     });
   });
 

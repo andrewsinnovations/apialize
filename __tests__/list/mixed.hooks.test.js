@@ -155,7 +155,7 @@ describe('mixed hooks: single functions and arrays together', () => {
         ],
         post: async ctx => {
           ctx.payload.meta.whereClauseModified = true;
-          ctx.payload.meta.preResult = ctx.preResult;
+          ctx.payload.meta.lastPreResult = ctx.lastPreResult;
         },
       }),
     );
@@ -167,7 +167,7 @@ describe('mixed hooks: single functions and arrays together', () => {
     expect(response.body.data).toHaveLength(2); // Only laptop and novel (active + price > 20)
     expect(response.body.data.map(item => item.name).sort()).toEqual(['Laptop', 'Novel']);
     expect(response.body.meta.whereClauseModified).toBe(true);
-    expect(response.body.meta.preResult).toEqual({
+    expect(response.body.meta.lastPreResult).toEqual({
       step: 2,
       whereModified: true,
     });

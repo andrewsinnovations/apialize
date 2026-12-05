@@ -224,7 +224,16 @@ function createBaseContext(params) {
   defineReadOnlyWhere(ctx);
 
   ctx.transaction = undefined;
-  ctx.preResult = undefined;
+  // What the pre hooks returned: every value in run order, and the last one.
+  ctx.allPreResults = [];
+  ctx.lastPreResult = undefined;
+  defineDeprecatedProperty(
+    ctx,
+    'preResult',
+    'lastPreResult',
+    'context property',
+    "'preResult' will stop being provided in a future release.",
+  );
   ctx.payload = null;
 
   const hasApializeContext = params.req && params.req.apialize;
@@ -994,11 +1003,15 @@ async function setupTransaction(model, context, useReqOptionsTransaction, req) {
   return transaction;
 }
 
+// Every pre hook's return value is added to context.allPreResults, in run
+// order, and context.lastPreResult is the last hook's, even when it returned
+// nothing.
 async function executeSinglePreHook(preHook, context) {
   const isFunction = typeof preHook === 'function';
   if (isFunction) {
     const result = await preHook(context);
-    context.preResult = result;
+    context.allPreResults.push(result);
+    context.lastPreResult = result;
   }
 }
 
@@ -1021,7 +1034,7 @@ async function executePreHooks(context, options) {
 
   const isSingleFunction = typeof options.pre === 'function';
   if (isSingleFunction) {
-    context.preResult = await options.pre(context);
+    await executeSinglePreHook(options.pre, context);
     return;
   }
 
@@ -1566,10 +1579,26 @@ function extractModelApializeModelOptions(model, operationType, context = 'defau
 }
 
 /**
+ * Options that accumulate across configuration levels instead of the more
+ * specific level replacing them: each level's entries run after the earlier
+ * levels'.
+ */
+const ACCUMULATED_OPTIONS = ['middleware', 'pre', 'post'];
+
+/**
+ * A hook option (a function or an array of them) as an array.
+ * @param {Function|Array} value - The option value
+ * @returns {Array} The value as an array
+ */
+function asHookList(value) {
+  return Array.isArray(value) ? value : [value];
+}
+
+/**
  * Copies option values onto `target` like Object.assign, except that
- * `middleware` accumulates: a later level's middleware runs after the earlier
- * levels' instead of replacing them, so adding middleware at one level never
- * drops middleware set at another.
+ * `middleware`, `pre` and `post` accumulate: a later level's entries run after
+ * the earlier levels' instead of replacing them, so adding middleware or a hook
+ * at one level never drops one set at another.
  * @param {Object} target - Options merged so far (modified)
  * @param {Object} source - Options from the next, more specific level
  * @returns {Object} target
@@ -1579,12 +1608,14 @@ function assignOptions(target, source) {
     return target;
   }
   Object.keys(source).forEach(key => {
-    if (
-      key === 'middleware' &&
-      Array.isArray(target.middleware) &&
-      Array.isArray(source.middleware)
-    ) {
-      target.middleware = target.middleware.concat(source.middleware);
+    const accumulates =
+      ACCUMULATED_OPTIONS.indexOf(key) !== -1 &&
+      target[key] !== undefined &&
+      target[key] !== null &&
+      source[key] !== undefined &&
+      source[key] !== null;
+    if (accumulates) {
+      target[key] = asHookList(target[key]).concat(asHookList(source[key]));
     } else {
       target[key] = source[key];
     }
@@ -1690,8 +1721,8 @@ function resolveInstanceModelOptions(instanceConfig, operationType) {
 /**
  * Merges model-based apialize configuration with user-provided options
  * Instance-level defaults are applied first, then model configuration, then
- * user options (most specific wins, except `middleware`, which accumulates in
- * that order; see assignOptions):
+ * user options (most specific wins, except `middleware`, `pre` and `post`,
+ * which accumulate in that order; see assignOptions):
  *
  *   instance defaults < model apialize config < call-site options
  *
