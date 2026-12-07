@@ -266,6 +266,16 @@ app.use('/products', single(Product)); // Any product
 app.use('/products/active', single(Product, { apializeContext: 'activeOnly' }));
 ```
 
+A scope's conditions are ANDed with everything else on the query, including
+client filters on the same field. By default Sequelize itself lets a query's
+condition replace a scope's condition on the same field; apialize does not rely
+on that merge for its own queries. See [Sequelize Scopes](multiTenancy.md#sequelize-scopes).
+
+`modelOptions` are ordinary options: a `modelOptions` set at a more specific
+level replaces the less specific one rather than adding to it, as the admin
+context below shows. Don't use them for access control such as tenant
+isolation; see [Multi-Tenancy](multiTenancy.md).
+
 ### Global Model Options
 
 You can also set model options at the global level to apply to all operations:
@@ -347,6 +357,7 @@ const Order = sequelize.define(
     apialize: {
       default: {
         idMapping: 'order_number',
+        // See Multi-Tenancy (multiTenancy.md) for the recommended middleware setup
         pre: async context => {
           // Add tenant filtering to all operations, except for platform admins.
           // Hooks accumulate, so every operation and context below runs this.

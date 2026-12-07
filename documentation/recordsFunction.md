@@ -81,7 +81,8 @@ has to re-parse the query string or the search body:
 | `context.ordering`      | `[{ orderBy, direction }]`, defaults applied                                           |
 | `context.paging`        | `{ page, size, limit, offset }` — the window the caller asked for                      |
 | `context.countOnly`     | `true` when only a count was requested (`?api:countOnly=1` or `{ "countOnly": true }`) |
-| `context.lastPreResult` | Whatever the `pre` hook returned                                                       |
+| `context.lastPreResult` | What the last `pre` hook returned                                                      |
+| `context.allPreResults` | Every `pre` hook's return value, in run order                                          |
 | `context.req`           | The Express request (`req.query`, `req.params`, `req.user`, …)                         |
 | `context.model`         | `null` — there is no model behind this endpoint                                        |
 

@@ -246,6 +246,16 @@ describe('pre and post hooks accumulate across configuration levels', () => {
     expect(all).toEqual(['instance', undefined, undefined, 'call']);
   });
 
+  test('pre: [] does not switch off hooks from other levels', async () => {
+    const app = express();
+    app.use(express.json());
+    app.use('/items', createApialize().list(Item, { pre: [], post: [] }));
+
+    await request(app).get('/items');
+
+    expect(seen).toEqual(expected(['model:default', 'model:list']));
+  });
+
   test('a cancelled pre hook stops the hooks after it', async () => {
     const api = createApialize({
       default: {

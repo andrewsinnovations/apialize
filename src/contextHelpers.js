@@ -723,6 +723,8 @@ function createHelpers(req, model, ctx) {
 }
 
 module.exports = {
+  getOp,
+  whereKeys,
   applyWhere,
   applyScope,
   applyMultipleWhere,

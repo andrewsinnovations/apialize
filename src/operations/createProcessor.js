@@ -311,7 +311,11 @@ async function processCreateRequest(context, config, req, _res) {
     }
   }
 
-  const mergedCreateOptions = mergeReqOptionsIntoModelOptions(req, context.modelOptions);
+  const mergedCreateOptions = mergeReqOptionsIntoModelOptions(
+    req,
+    context.modelOptions,
+    context.model,
+  );
 
   if (typeof config.validate !== 'undefined') {
     mergedCreateOptions.validate = config.validate;

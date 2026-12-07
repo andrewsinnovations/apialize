@@ -6,7 +6,7 @@ The `related` option allows you to create nested CRUD endpoints for associated m
 
 - [Basic Usage](#basic-usage)
 - [Configuration](#configuration)
-- [Operations](#operations)
+- [Operations](#operations-array)
 - [Path Generation](#path-generation)
 - [Foreign Key Configuration](#foreign-key-configuration)
 - [Per-Operation Configuration](#per-operation-configuration)

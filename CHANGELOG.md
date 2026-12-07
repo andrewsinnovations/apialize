@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > (for example, several points between 0.1.11 → 0.3.2, 0.4.5 → 0.4.10, and
 > 0.4.11 → 0.4.13) are rolled into the surrounding visible release.
 
-## [0.10.0] - 2026-12-04
+## [0.10.0] - 2026-12-06
 
 ### Breaking
 
@@ -35,9 +35,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Multi-tenancy guide.** [Multi-Tenancy](documentation/multiTenancy.md)
+  describes the recommended setup (middleware with `applyWhere` and
+  `setValue`), the order in which configuration layers combine, what not to use
+  for tenancy, and how Sequelize merges scope conditions.
+
 - **`context.allPreResults`:** every pre hook's return value, in the order the
   hooks ran, one entry per hook. See
   [Multiple Hooks](documentation/hooks.md#multiple-hooks).
+
+### Fixed
+
+- **Tenant and scope conditions could be replaced, exposing other tenants'
+  records.** Where conditions from every source are now ANDed, so none can be
+  replaced or widened by another:
+  - On `list` and `search`, `modelOptions.where` dropped every
+    `applyWhere` condition (they were ignored when merging), and an
+    `applyWhere(..., { mode: 'fallback' })` on the same field replaced
+    `modelOptions.where`.
+  - On a `list` or `search` with `flattening`, any client filter dropped the
+    `applyWhere` conditions.
+  - Sequelize 6 lets a query's condition replace a scope's condition on the
+    same field. A client filter such as `?tenant_id=2`, or an `applyWhere`
+    fallback, replaced the condition of a model's `defaultScope` or a
+    `modelOptions.scopes` scope. Apialize now ANDs scope conditions with the
+    query on every query it runs.
 
 ## [0.9.0] - 2026-12-02
 

@@ -75,10 +75,99 @@ function applySchemaToModel(effectiveModel, schema) {
   }
 }
 
+function isPlainWhere(where) {
+  if (!where || typeof where !== 'object') {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(where);
+  return proto === Object.prototype || proto === null;
+}
+
+function whereKeyList(where) {
+  return Object.keys(where).concat(Object.getOwnPropertySymbols(where));
+}
+
+/**
+ * ANDs the model's scope `where` into a query's `where` when Sequelize would
+ * otherwise let the query replace it.
+ *
+ * Sequelize 6 merges a scope's `where` into the query's key by key, and the
+ * query's condition wins (its default `whereMergeStrategy`, 'overwrite'). So a
+ * client filter, or an applyWhere fallback, on the field a scope restricts,
+ * such as `tenant_id`, would replace the scope's condition instead of
+ * narrowing it. When the two share a key, or either is not a plain object (a
+ * `sequelize.where(...)` value, which Sequelize merges by replacing), the query
+ * becomes `{ [Op.and]: [scopeWhere, queryWhere] }`, which keeps every
+ * condition whichever way Sequelize then merges it. Disjoint plain objects are
+ * left alone: Sequelize keeps both.
+ *
+ * @param {Object} model - The (scoped) model running the query
+ * @param {Object} options - The query options Sequelize is about to scope
+ *   (Sequelize's own copy)
+ */
+function andScopeWhere(model, options) {
+  const scopeWhere = model._scope && model._scope.where;
+  if (!options || !scopeWhere || !options.where) {
+    return;
+  }
+  const queryWhere = options.where;
+  if (isPlainWhere(queryWhere) && whereKeyList(queryWhere).length === 0) {
+    return;
+  }
+  if (isPlainWhere(scopeWhere) && isPlainWhere(queryWhere)) {
+    const shared = whereKeyList(scopeWhere).some(key =>
+      Object.prototype.hasOwnProperty.call(queryWhere, key),
+    );
+    if (!shared) {
+      return;
+    }
+  }
+  const Sequelize = (model.sequelize && model.sequelize.constructor) || require('sequelize');
+  const Utils = Sequelize.Utils || require('sequelize').Utils;
+  options.where = {
+    [getSequelizeOperator(model).and]: [Utils.cloneDeep(scopeWhere), queryWhere],
+  };
+}
+
+/** Models already wrapped by withScopeWhereAnded, so they are wrapped once. */
+const scopeGuardedModels = new WeakMap();
+
+/**
+ * Returns `model` as a subclass whose queries AND the scope's `where` into the
+ * query's (see andScopeWhere), so no condition from the query can replace a
+ * condition from the model's default scope or a scope applied with
+ * `modelOptions.scopes`. Sequelize's own `Model.scope()` returns a subclass the
+ * same way, and scopes applied to the returned model later are guarded too.
+ * A model without a scope `where` is returned unchanged.
+ *
+ * @param {Object} model - A Sequelize model, possibly scoped
+ * @returns {Object} The model to query with
+ */
+function withScopeWhereAnded(model) {
+  const scopeWhere = model && model._scope && model._scope.where;
+  if (!scopeWhere || typeof model._injectScope !== 'function' || model._apializeScopeGuard) {
+    return model;
+  }
+  const cached = scopeGuardedModels.get(model);
+  if (cached) {
+    return cached;
+  }
+  const Guarded = class extends model {
+    static _injectScope(options) {
+      andScopeWhere(this, options);
+      return super._injectScope(options);
+    }
+  };
+  Object.defineProperty(Guarded, 'name', { value: model.name });
+  Object.defineProperty(Guarded, '_apializeScopeGuard', { value: true });
+  scopeGuardedModels.set(model, Guarded);
+  return Guarded;
+}
+
 function applyEndpointConfiguration(model, modelOptions) {
   const hasValidOptions = isValidModelOptions(modelOptions);
   if (!hasValidOptions) {
-    return model;
+    return withScopeWhereAnded(model);
   }
 
   let effectiveModel = model;
@@ -89,7 +178,7 @@ function applyEndpointConfiguration(model, modelOptions) {
     effectiveModel.apialize = model.apialize;
   }
 
-  return effectiveModel;
+  return withScopeWhereAnded(effectiveModel);
 }
 
 const READ_ONLY_WHERE_MESSAGE =

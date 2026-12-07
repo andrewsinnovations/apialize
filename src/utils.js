@@ -1,5 +1,5 @@
 const express = require('express');
-const { createHelpers } = require('./contextHelpers');
+const { createHelpers, getOp, whereKeys } = require('./contextHelpers');
 const { ERROR_CODES, sendErrorResponse, sendContextError } = require('./errorResponses');
 const { QUERY_PARAM_ALIASES, normalizeQuery, normalizeSearchBody } = require('./requestAliases');
 
@@ -389,7 +389,30 @@ function getIdFromInstance(instance, idMapping) {
   return tryGetValueFromInstance(instance, primaryKey);
 }
 
-function mergeReqOptionsIntoModelOptions(req, baseModelOptions) {
+/**
+ * True when `where` is an object with at least one condition (string or symbol
+ * key: Sequelize operators such as Op.and are symbols).
+ * @param {*} where - A where clause
+ * @returns {boolean} Whether it has conditions
+ */
+function hasWhereConditions(where) {
+  return Boolean(where) && typeof where === 'object' && whereKeys(where).length > 0;
+}
+
+/**
+ * The endpoint's modelOptions with the request's options (req.apialize.options)
+ * on top. Request options replace modelOptions, except `where`: the two are
+ * ANDed, so neither a request condition on the same key nor applyWhere's Op.and
+ * list replaces modelOptions.where. The request's conditions stay at the top
+ * level, where later steps look for query filters by key, and modelOptions.where
+ * is added to the top-level Op.and list.
+ *
+ * @param {Object} req - Express request
+ * @param {Object} baseModelOptions - The endpoint's modelOptions
+ * @param {Object} [model] - The model, for its Sequelize operators
+ * @returns {Object} The merged options (a new object)
+ */
+function mergeReqOptionsIntoModelOptions(req, baseModelOptions, model) {
   const merged = Object.assign({}, baseModelOptions || {});
   if (req && req.apialize && req.apialize.options && typeof req.apialize.options === 'object') {
     const requestOptions = req.apialize.options;
@@ -403,16 +426,20 @@ function mergeReqOptionsIntoModelOptions(req, baseModelOptions) {
       }
     }
 
-    if (baseWhere && typeof baseWhere === 'object' && Object.keys(baseWhere).length > 0) {
-      if (
-        requestWhere &&
-        typeof requestWhere === 'object' &&
-        Object.keys(requestWhere).length > 0
-      ) {
-        merged.where = Object.assign({}, baseWhere, requestWhere);
-      } else {
-        merged.where = baseWhere;
+    if (hasWhereConditions(baseWhere) && hasWhereConditions(requestWhere)) {
+      const Op = getOp(model);
+      const where = Object.assign({}, requestWhere);
+      const existing = where[Op.and];
+      let list = [];
+      if (Array.isArray(existing)) {
+        list = existing.slice();
+      } else if (existing !== undefined) {
+        list = [existing];
       }
+      where[Op.and] = [baseWhere].concat(list);
+      merged.where = where;
+    } else if (hasWhereConditions(baseWhere)) {
+      merged.where = baseWhere;
     } else if (requestWhere) {
       merged.where = requestWhere;
     }

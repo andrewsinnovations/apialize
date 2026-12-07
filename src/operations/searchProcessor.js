@@ -1474,7 +1474,11 @@ async function processSearchRequest(context, config, req, _res) {
   const body = normalizeSearchBody(rawBody) || {};
   const { filters, ordering, paging } = extractSearchParameters(body);
 
-  const mergedReqOptions = mergeReqOptionsIntoModelOptions(req, context.modelOptions);
+  const mergedReqOptions = mergeReqOptionsIntoModelOptions(
+    req,
+    context.modelOptions,
+    context.model,
+  );
   req.apialize.options = mergedReqOptions;
 
   const { page, pageSize } = processPaging(paging, config.defaultPageSize, config.maxPageSize);
@@ -1596,11 +1600,14 @@ async function processSearchRequest(context, config, req, _res) {
     const existingWhere = req.apialize.options.where || {};
 
     if (config.flattening) {
+      // Drops query filters on flattened fields, which the where tree now
+      // covers. Symbol keys (Op.and, holding applyWhere conditions and
+      // modelOptions.where) are never flattened fields and are kept.
       const cleanedWhere = {};
-      for (const [key, value] of Object.entries(existingWhere)) {
-        const isFlattened = isFlattenedField(key, config.flattening);
+      for (const key of Reflect.ownKeys(existingWhere)) {
+        const isFlattened = typeof key === 'string' && isFlattenedField(key, config.flattening);
         if (!isFlattened) {
-          cleanedWhere[key] = value;
+          cleanedWhere[key] = existingWhere[key];
         }
       }
 

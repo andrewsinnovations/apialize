@@ -51,7 +51,7 @@ app.use('/users', crud(User));
 sequelize.sync().then(() => app.listen(3000));
 ```
 
-> **This is a minimal example, not a production setup.** It has no authentication or authorization and no data security: anyone who can reach the server can read, change and delete every user. Before exposing an API, add authentication, gate each call with [`authorize`](./documentation/authorization.md), scope queries to what the caller may see (see [Hooks vs Middleware](./documentation/hooks.md#hooks-vs-middleware)), and limit writable fields with `allowedFields` / `blockedFields` (see [create](./documentation/create.md#field-control-options)).
+> **This is a minimal example, not a production setup.** It has no authentication or authorization and no data security: anyone who can reach the server can read, change and delete every user. Before exposing an API, add authentication, gate each call with [`authorize`](./documentation/authorization.md), scope queries to what the caller may see (see [Multi-Tenancy](./documentation/multiTenancy.md)), and limit writable fields with `allowedFields` / `blockedFields` (see [create](./documentation/create.md#field-control-options)).
 
 To mount only some endpoints, use the individual operations (`list`, `single`, `create`, ...) instead of `crud`. For application-wide defaults, start from the [Quick Start guide](./documentation/index.md#quick-start), which uses [`createApialize`](./documentation/createApialize.md).
 
@@ -108,7 +108,7 @@ Sequelize query options applied to the operation's query:
 
 ## Common Use Cases
 
-- **Scoping to the current user:** add a where condition in [`middleware`](./documentation/hooks.md#hooks-vs-middleware) or a `pre` hook with [`applyWhere`](./documentation/contextHelpers.md#applywhere), so every query only sees that user's records.
+- **Scoping to a tenant or the current user:** add the condition in [`middleware`](./documentation/hooks.md#hooks-vs-middleware) with [`applyWhere`](./documentation/contextHelpers.md#applywhere), so every query only sees that tenant's records and nothing else can widen it. See [Multi-Tenancy](./documentation/multiTenancy.md).
 - **Custom ID fields:** identify records by a UUID or external id instead of the primary key with [`idMapping`](./documentation/single.md).
 - **Field aliases:** expose different field names than your database columns, in requests, responses and filters, with [`aliases`](./documentation/aliasing.md).
 - **Including relationships:** return related records with the `include` [model option](./documentation/list.md#model-options-parameter), or expose them as routes with [related models](./documentation/singleRelatedModels.md).
@@ -119,6 +119,7 @@ Sequelize query options applied to the operation's query:
 For detailed information on advanced features, see the full documentation:
 
 - **[Authorization](./documentation/authorization.md)**: Gate access to each call with an `authorize` function
+- **[Multi-Tenancy](./documentation/multiTenancy.md)**: Keep each tenant to its own records
 - **[Hooks & Middleware](./documentation/hooks.md)**: Add custom logic before and after operations
 - **[Filtering](./documentation/filtering.md)**: Complex query filters and operators
 - **[Flattening](./documentation/flattening.md)**: Flatten nested relationships into parent responses
@@ -162,6 +163,7 @@ https://github.com/andrewsinnovations/apialize
 
 - [filtering.md](./documentation/filtering.md) - Query filtering and operators
 - [authorization.md](./documentation/authorization.md) - Gate access to each call
+- [multiTenancy.md](./documentation/multiTenancy.md) - Keep each tenant to its own records
 - [hooks.md](./documentation/hooks.md) - Middleware and lifecycle hooks
 - [aliasing.md](./documentation/aliasing.md) - Field name aliasing
 - [flattening.md](./documentation/flattening.md) - Flatten nested relationships

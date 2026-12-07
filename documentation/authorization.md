@@ -18,8 +18,8 @@ model `apialize` config < call-site options.
 
 > `authorize` is a **call-level** gate — it decides whether the request is
 > allowed, before any record is loaded. For row-level rules (e.g. "users only
-> see their own rows"), scope the query with `modelOptions.where` or a `pre`
-> hook instead.
+> see their own rows"), scope the query with `req.apialize.applyWhere()` in
+> middleware instead. See [Multi-Tenancy](multiTenancy.md).
 
 ## Basic usage
 
